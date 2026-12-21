@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "harbour_taxis",
+      "front_man": "taxi_dispatcher",
+      "aliases": [
+        "harbour_taxis",
+        "taxi_dispatcher"
+      ],
+      "url": "harbour_taxis"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

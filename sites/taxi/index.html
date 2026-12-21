@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Book a taxi – Harbour Taxis</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/assistant.css">
+</head>
+<body data-page="home">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<div class="wrap bar">
+<a class="wordmark" href="index.html">Harbour Taxis</a>
+<nav aria-label="Main"><ul><li><a href="index.html" aria-current="page">Home</a></li><li><a href="booking.html">Find a booking</a></li><li><a href="index.html#assistant">Ask the assistant</a></li></ul></nav>
+</div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+<noscript><p class="notice">This demonstration needs JavaScript to show fares and book rides. Turn it on, then reload this page.</p></noscript>
+<div class="hero">
+<div class="hero-text">
+<h1 class="display">Harbour Taxis</h1>
+<p class="lede">Rides between 6 stops around the harbour. The fare is set by the distance, so you see the full price before you book.</p>
+<section class="panel" id="ride" aria-labelledby="ride-h">
+<h2 id="ride-h">Get a fare</h2>
+<section class="error-summary" tabindex="-1" aria-labelledby="error-summary-h" hidden>
+<h2 id="error-summary-h">There is a problem</h2>
+<ul></ul>
+
+</section>
+<form class="ride-form" method="get" action="quote.html" novalidate>
+<div class="fields">
+<div class="field">
+<label for="pickup">Where do you start?</label>
+<select id="pickup" name="pickup"><option value="">Choose a stop</option><option value="airport">Harbour Airport</option><option value="seabreeze">Seabreeze Hotel</option><option value="station">Railway station</option><option value="pier">Old Pier ferry stop</option><option value="market">Market Square</option><option value="lighthouse">Lighthouse Point</option></select>
+</div>
+<div class="field">
+<label for="dropoff">Where are you going?</label>
+<select id="dropoff" name="dropoff"><option value="">Choose a stop</option><option value="airport">Harbour Airport</option><option value="seabreeze">Seabreeze Hotel</option><option value="station">Railway station</option><option value="pier">Old Pier ferry stop</option><option value="market">Market Square</option><option value="lighthouse">Lighthouse Point</option></select>
+</div>
+<div class="field">
+<label for="pickupDate">What day?</label>
+<p class="hint" id="pickupDate-hint">For example, 14 March</p>
+<input id="pickupDate" name="pickupDate" type="date" aria-describedby="pickupDate-hint">
+</div>
+<div class="field">
+<label for="pickupTime">What time?</label>
+<p class="hint" id="pickupTime-hint">For example, 09:30 on a 24-hour clock</p>
+<input id="pickupTime" name="pickupTime" type="time" aria-describedby="pickupTime-hint">
+</div>
+<div class="field">
+<label for="passengers">How many passengers?</label>
+<p class="hint" id="passengers-hint">Up to 4</p>
+<select id="passengers" name="passengers" aria-describedby="passengers-hint"><option value="1">1 passenger</option><option value="2">2 passengers</option><option value="3">3 passengers</option><option value="4">4 passengers</option></select>
+</div>
+</div>
+<div class="check">
+<input id="stepFree" name="stepFree" type="checkbox" value="1" aria-describedby="stepFree-hint">
+<label for="stepFree">I need a wheelchair-accessible vehicle</label>
+<p class="hint" id="stepFree-hint">Wheelchair-accessible vehicles need 2 hours&#39; notice. The fare is the same.</p>
+</div>
+<button class="btn" type="submit">Show the fare</button>
+</form>
+</section>
+</div>
+<section class="example" aria-labelledby="fares-h">
+<h2 id="fares-h">How fares work</h2>
+<p>A fare is a base fare plus a rate for each kilometre. This is a worked example.</p>
+<div class="slip-wrap">
+<table class="slip" id="example">
+<caption>Example: Harbour Airport to Seabreeze Hotel</caption>
+<thead><tr><th scope="col">Charge</th><th scope="col" class="num">Amount</th></tr></thead>
+<tbody>
+<tr><th scope="row">Base fare</th><td class="num" id="example-base">₹150</td></tr>
+<tr><th scope="row" id="example-distance-label">Distance: 18 km at ₹22 a km</th><td class="num" id="example-distance">₹396</td></tr>
+</tbody>
+<tfoot><tr><th scope="row">Total</th><td class="num" id="example-total">₹546</td></tr></tfoot>
+</table>
+</div>
+</section>
+</div>
+<section aria-labelledby="know-h">
+<h2 id="know-h">Good to know</h2>
+<ul class="facts"><li>Free cancellation until 1 hour before pickup.</li><li>Wheelchair-accessible vehicles need 2 hours&#39; notice.</li><li>A standard car needs at least 30 minutes&#39; notice.</li><li>You can book up to 60 days ahead.</li></ul>
+<p>If you are not sure a booking went through, you can check it. <a href="booking.html">Find a booking</a></p>
+</section>
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+<h2 id="assistant-heading">Ask the assistant</h2>
+<p>The assistant can work out a fare, explain the rules and look up a booking. It asks you before it books or cancels a ride.</p>
+<p class="assistant-note">Your messages go to an AI service, either the one run for this site or the provider whose key you add in the assistant&#39;s settings. The assistant is not given your name or phone number. Do not type them in this chat. The fare page asks for them and does not keep them.</p>
+<p id="assistant-status" role="status">Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly.</p>
+<div id="agent-app">
+<div data-ns-slot="header"></div>
+<div class="assistant-panels">
+<div data-ns-slot="chat"></div>
+<div data-ns-slot="agents"></div>
+</div>
+<div data-ns-slot="settings"></div>
+</div>
+</section>
+</main>
+<footer class="site-footer">
+<div class="wrap"><p>Harbour Taxis is a fictional taxi service made for a demonstration. No real rides are booked.</p></div>
+</footer>
+<script type="module" src="js/request.js"></script>
+<script type="module" src="js/assistant.js"></script>
+</body>
+</html>

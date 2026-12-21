@@ -1,0 +1,69 @@
+# Security and sharing headers for Cloudflare Pages (docs/security.md 4 and 9J, skill bundle_and_hosting.md).
+# Every URL matches at most one rule that sets a header: Cloudflare joins the values of a header that
+# several rules set with a comma, and two Content-Security-Policy values would both apply.
+#
+# VERIFY IN CLOUDFLARE: _headers accepts "#" comment lines.
+# VERIFY IN CLOUDFLARE: a rule written as /quote* matches both /quote and /quote.html (Pages serves pages
+#   without the .html), and / is the home page. test/headers.test.mjs models these rules.
+# VERIFY IN CLOUDFLARE: _headers applies to the files of a Pages project and the limits hold (100 rules, 2000 characters a line).
+#
+# The home page mounts the reference runtime (and, once the glue is built, the SHAPESHIFT engine). The runtime builds <style>
+# elements and style="" attributes (runtime/ui.js), so style-src needs unsafe-inline. It starts its sandbox
+# worker from this origin (worker-src), calls the model proxy at /llm/v1 (connect-src self) and makes HTML only
+# through its Trusted Types policy agentify-website. SHAPESHIFT's audit sandbox makes one more Trusted Types
+# policy, ss-audit-axe, which accepts only the same-origin audit-axe.js URL (D-77), so every rule that enforces
+# Trusted Types lists both names.
+#
+# Bring your own key (D-104, D-104a; spec section 4, static BYOK): the runtime sends a key it recognises, and its
+# Connect buttons, straight to that key's provider, so connect-src names exactly the seven providers the runtime panel
+# has a button for, and no other origin. script-src stays self, so no third-party script can read the key. frame-src
+# and every other directive are unchanged. No forwarder is built. The bridge rule below keeps connect-src self: no
+# key is used there. The pages use no camera or microphone, so Permissions-Policy turns both off (the hotel allows self, for SHAPESHIFT voice and head input).
+
+# Pages
+/
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=()
+  X-Content-Type-Options: nosniff
+/index*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=()
+  X-Content-Type-Options: nosniff
+/quote*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=()
+  X-Content-Type-Options: nosniff
+/booking*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=()
+  X-Content-Type-Options: nosniff
+
+# Action bridge. Other sites load bridge/action-bridge.html in a hidden frame, so it sends no frame-ancestors
+# and no X-Frame-Options (skill linking.md). It needs no CORS header: the caller talks to it by postMessage.
+/bridge/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+
+# The sandbox worker keeps its own policy: it may run only the host-made blob module and has no network.
+/runtime/sandbox-worker.js
+  Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'
+
+# Public discovery files. Other sites read these cross-origin before they call the taxi service (runtime/remote.js,
+# engine.js). They hold nothing private. No CORS header on data, copy, js or any other path.
+/agent-manifest.json
+  Access-Control-Allow-Origin: *
+/harbour_taxis.network.json
+  Access-Control-Allow-Origin: *
+/links.json
+  Access-Control-Allow-Origin: *
+/agent-mcp.json
+  Access-Control-Allow-Origin: *
+/.well-known/nsdeploy.json
+  Access-Control-Allow-Origin: *
+/.well-known/nsdeploy-agent.json
+  Access-Control-Allow-Origin: *

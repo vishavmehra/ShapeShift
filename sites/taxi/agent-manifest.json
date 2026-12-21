@@ -1,0 +1,80 @@
+{
+  "brand": "Harbour Taxis Assistant",
+  "networks": [
+    {
+      "name": "harbour_taxis",
+      "front_man": "taxi_dispatcher",
+      "hocon": "./harbour_taxis.network.json",
+      "description": "Ask about fares between the harbour's stops, the notice a wheelchair-accessible vehicle needs and the cancellation rule, look up a booking, and book or cancel a ride.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What is the fare from the airport to Seabreeze Hotel on 20 March 2027 at 14:30 for two passengers?",
+        "How much notice does a wheelchair-accessible vehicle need?",
+        "Until when can I cancel a ride for free?",
+        "Look up booking HT-3150."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "/llm/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Other sites may call this network through its action bridge; it calls no one."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "harbour_taxis",
+    "front_man": "taxi_dispatcher",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0b5a46"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "harbour_taxis",
+        "front_man": "taxi_dispatcher",
+        "aliases": [
+          "harbour_taxis",
+          "taxi_dispatcher"
+        ],
+        "url": "harbour_taxis"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_service_info",
+      "get_ride_quote",
+      "get_booking",
+      "book_ride",
+      "cancel_booking"
+    ]
+  }
+}

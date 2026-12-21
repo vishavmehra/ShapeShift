@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Your booking – Harbour Taxis</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body data-page="booking">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<div class="wrap bar">
+<a class="wordmark" href="index.html">Harbour Taxis</a>
+<nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="booking.html" aria-current="page">Find a booking</a></li><li><a href="index.html#assistant">Ask the assistant</a></li></ul></nav>
+</div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+<noscript><p class="notice">This demonstration needs JavaScript to show fares and book rides. Turn it on, then reload this page.</p></noscript>
+<h1>Your booking</h1>
+<section class="error-summary" tabindex="-1" aria-labelledby="error-summary-h" hidden>
+<h2 id="error-summary-h">There is a problem</h2>
+<ul></ul>
+
+</section>
+<p class="notice" id="booking-missing" hidden>No booking has that reference. Check it and try again.</p>
+<section class="panel" id="booking-find" aria-labelledby="find-h" hidden>
+<h2 id="find-h">Find a booking</h2>
+<form method="get" action="booking.html" id="find-form" novalidate>
+<div class="field">
+<label for="booking">Booking reference</label>
+<p class="hint" id="booking-hint">For example, HT-3150</p>
+<input id="booking" name="booking" type="text" autocomplete="off" aria-describedby="booking-hint">
+</div>
+<button class="btn" type="submit">Find the booking</button>
+</form>
+</section>
+<div id="booking-main" hidden>
+<p class="notice" id="booking-new" hidden>Your ride is booked</p>
+<dl class="facts-list">
+<dt>Reference</dt><dd id="b-ref"></dd><dt>Status</dt><dd id="b-status"></dd><dt>From</dt><dd id="b-from"></dd><dt>To</dt><dd id="b-to"></dd><dt>Pickup</dt><dd id="b-pickup"></dd><dt>Passengers</dt><dd id="b-passengers"></dd><dt>Vehicle</dt><dd id="b-vehicle"></dd><dt>Total</dt><dd id="b-total"></dd>
+</dl>
+<p id="b-cancel" tabindex="-1"></p>
+<p><button class="btn btn-secondary" id="cancel-btn" type="button" hidden>Cancel this ride</button></p>
+<p><a href="index.html">Back to the home page</a></p>
+</div>
+<dialog id="confirm" aria-labelledby="confirm-h">
+<form method="dialog">
+<h2 id="confirm-h" tabindex="-1">Cancel this ride?</h2>
+<p id="confirm-body"></p>
+<div class="actions">
+<button class="btn btn-secondary" value="no">No, keep the ride</button>
+<button class="btn" value="yes">Yes, cancel the ride</button>
+</div>
+</form>
+</dialog>
+</main>
+<footer class="site-footer">
+<div class="wrap"><p>Harbour Taxis is a fictional taxi service made for a demonstration. No real rides are booked.</p></div>
+</footer>
+<script type="module" src="js/booking.js"></script>
+</body>
+</html>

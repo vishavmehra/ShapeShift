@@ -1,0 +1,620 @@
+{
+  "meta": {
+    "locale": "en-IN",
+    "version": 1,
+    "reviewedBy": "pending"
+  },
+  "title.page": {
+    "text": "⟦P1⟧ – ⟦P2⟧",
+    "params": [
+      "page",
+      "site"
+    ]
+  },
+  "a11y.skip": {
+    "text": "Skip to main content"
+  },
+  "nav.label": {
+    "text": "Main"
+  },
+  "nav.home": {
+    "text": "Home"
+  },
+  "nav.find": {
+    "text": "Find a booking"
+  },
+  "nav.assistant": {
+    "text": "Ask the assistant"
+  },
+  "footer.fiction": {
+    "text": "⟦P1⟧ is a fictional taxi service made for a demonstration. No real rides are booked.",
+    "params": [
+      "taxis"
+    ]
+  },
+  "noscript": {
+    "text": "This demonstration needs JavaScript to show fares and book rides. Turn it on, then reload this page."
+  },
+  "home.title": {
+    "text": "Book a taxi"
+  },
+  "home.h1": {
+    "text": "⟦P1⟧",
+    "params": [
+      "taxis"
+    ]
+  },
+  "home.lede": {
+    "text": "Rides between ⟦N1⟧ stops around the harbour. The fare is set by the distance, so you see the full price before you book.",
+    "params": [
+      "placeCount"
+    ]
+  },
+  "ride.title": {
+    "text": "Get a fare"
+  },
+  "ride.from.label": {
+    "text": "Where do you start?"
+  },
+  "ride.to.label": {
+    "text": "Where are you going?"
+  },
+  "ride.choose": {
+    "text": "Choose a stop"
+  },
+  "ride.date.label": {
+    "text": "What day?"
+  },
+  "ride.date.hint": {
+    "text": "For example, 14 March"
+  },
+  "ride.time.label": {
+    "text": "What time?"
+  },
+  "ride.time.hint": {
+    "text": "For example, 09:30 on a 24-hour clock"
+  },
+  "ride.passengers.label": {
+    "text": "How many passengers?"
+  },
+  "ride.passengers.hint": {
+    "text": "Up to ⟦N1⟧",
+    "params": [
+      "maxPassengers"
+    ]
+  },
+  "ride.stepFree.label": {
+    "text": "I need a wheelchair-accessible vehicle"
+  },
+  "ride.stepFree.hint": {
+    "text": "⟦T1⟧. The fare is the same.",
+    "params": [
+      "stepFreeNotice"
+    ],
+    "noModel": true
+  },
+  "ride.submit": {
+    "text": "Show the fare"
+  },
+  "fares.title": {
+    "text": "How fares work"
+  },
+  "fares.intro": {
+    "text": "A fare is a base fare plus a rate for each kilometre. This is a worked example."
+  },
+  "fares.caption": {
+    "text": "Example: ⟦P1⟧ to ⟦P2⟧",
+    "params": [
+      "from",
+      "to"
+    ]
+  },
+  "slip.col.charge": {
+    "text": "Charge",
+    "noModel": true
+  },
+  "slip.col.amount": {
+    "text": "Amount",
+    "noModel": true
+  },
+  "slip.base": {
+    "text": "Base fare",
+    "noModel": true
+  },
+  "slip.distance": {
+    "text": "Distance: ⟦N1⟧ km at ⟦N2⟧ a km",
+    "params": [
+      "distanceKm",
+      "perKm"
+    ],
+    "noModel": true
+  },
+  "slip.total": {
+    "text": "Total",
+    "noModel": true
+  },
+  "know.title": {
+    "text": "Good to know"
+  },
+  "know.cancel": {
+    "text": "⟦T1⟧.",
+    "params": [
+      "cancellationTerm"
+    ],
+    "noModel": true
+  },
+  "know.stepFree": {
+    "text": "⟦T1⟧.",
+    "params": [
+      "stepFreeNotice"
+    ],
+    "noModel": true
+  },
+  "know.notice": {
+    "text": "A standard car needs at least ⟦N1⟧ minutes' notice.",
+    "params": [
+      "minNoticeMinutes"
+    ],
+    "noModel": true
+  },
+  "know.window": {
+    "text": "You can book up to ⟦N1⟧ days ahead.",
+    "params": [
+      "bookableToDays"
+    ],
+    "noModel": true
+  },
+  "know.find": {
+    "text": "If you are not sure a booking went through, you can check it."
+  },
+  "know.find.link": {
+    "text": "Find a booking"
+  },
+  "quote.title": {
+    "text": "Your fare"
+  },
+  "quote.h1": {
+    "text": "Your fare"
+  },
+  "quote.ride.title": {
+    "text": "Your ride"
+  },
+  "quote.label.from": {
+    "text": "From"
+  },
+  "quote.label.to": {
+    "text": "To"
+  },
+  "quote.label.pickup": {
+    "text": "Pickup"
+  },
+  "quote.label.passengers": {
+    "text": "Passengers"
+  },
+  "quote.label.vehicle": {
+    "text": "Vehicle"
+  },
+  "quote.fare.title": {
+    "text": "The fare"
+  },
+  "quote.fare.caption": {
+    "text": "Fare for this ride"
+  },
+  "quote.cancel": {
+    "text": "⟦T1⟧.",
+    "params": [
+      "cancellationTerm"
+    ],
+    "noModel": true
+  },
+  "quote.notice": {
+    "text": "⟦T1⟧.",
+    "params": [
+      "stepFreeNotice"
+    ],
+    "noModel": true
+  },
+  "quote.details.title": {
+    "text": "Your details"
+  },
+  "quote.name.label": {
+    "text": "Your full name"
+  },
+  "quote.phone.label": {
+    "text": "Your phone number"
+  },
+  "quote.phone.hint": {
+    "text": "For example, 98765 43210"
+  },
+  "quote.privacy": {
+    "text": "Your name and phone number are used to book this ride. This demonstration does not keep them."
+  },
+  "quote.change": {
+    "text": "Change the ride"
+  },
+  "action.book_ride.label": {
+    "text": "Book this ride",
+    "boundTo": "book_ride",
+    "noModel": true
+  },
+  "confirm.title": {
+    "text": "Book this ride?",
+    "noModel": true
+  },
+  "confirm.body": {
+    "text": "⟦P1⟧ to ⟦P2⟧, ⟦D1⟧ at ⟦D2⟧. Total ⟦N1⟧. ⟦T1⟧.",
+    "params": [
+      "from",
+      "to",
+      "pickupDate",
+      "pickupTime",
+      "total",
+      "cancellationTerm"
+    ],
+    "noModel": true
+  },
+  "confirm.yes": {
+    "text": "Yes, book it",
+    "noModel": true
+  },
+  "confirm.no": {
+    "text": "No, go back",
+    "noModel": true
+  },
+  "booking.title": {
+    "text": "Your booking"
+  },
+  "booking.h1": {
+    "text": "Your booking"
+  },
+  "booking.new": {
+    "text": "Your ride is booked"
+  },
+  "booking.find.title": {
+    "text": "Find a booking"
+  },
+  "booking.ref.label": {
+    "text": "Booking reference"
+  },
+  "booking.ref.hint": {
+    "text": "For example, HT-3150"
+  },
+  "booking.find.submit": {
+    "text": "Find the booking"
+  },
+  "booking.missing": {
+    "text": "No booking has that reference. Check it and try again."
+  },
+  "booking.label.ref": {
+    "text": "Reference"
+  },
+  "booking.label.status": {
+    "text": "Status"
+  },
+  "booking.label.total": {
+    "text": "Total"
+  },
+  "booking.status.confirmed": {
+    "text": "Confirmed"
+  },
+  "booking.status.cancelled": {
+    "text": "Cancelled"
+  },
+  "booking.cancel.until": {
+    "text": "⟦T1⟧: ⟦D1⟧ at ⟦D2⟧.",
+    "params": [
+      "cancellationTerm",
+      "freeCancelDate",
+      "freeCancelTime"
+    ],
+    "noModel": true
+  },
+  "booking.cancel.late": {
+    "text": "Free cancellation has ended. This ride stays booked.",
+    "noModel": true
+  },
+  "booking.cancelled": {
+    "text": "This ride is cancelled.",
+    "noModel": true
+  },
+  "booking.home": {
+    "text": "Back to the home page"
+  },
+  "action.cancel_booking.label": {
+    "text": "Cancel this ride",
+    "boundTo": "cancel_booking",
+    "noModel": true
+  },
+  "confirm.cancel.title": {
+    "text": "Cancel this ride?",
+    "noModel": true
+  },
+  "confirm.cancel.body": {
+    "text": "⟦P1⟧ to ⟦P2⟧, ⟦D1⟧ at ⟦D2⟧.",
+    "params": [
+      "from",
+      "to",
+      "pickupDate",
+      "pickupTime"
+    ],
+    "noModel": true
+  },
+  "confirm.cancel.yes": {
+    "text": "Yes, cancel the ride",
+    "noModel": true
+  },
+  "confirm.cancel.no": {
+    "text": "No, keep the ride",
+    "noModel": true
+  },
+  "fmt.pickupAt": {
+    "text": "⟦D1⟧ at ⟦D2⟧",
+    "params": [
+      "pickupDate",
+      "pickupTime"
+    ]
+  },
+  "fmt.distanceFare": {
+    "text": "⟦N1⟧ (⟦N2⟧ km at ⟦N3⟧ a km)",
+    "params": [
+      "distanceFare",
+      "distanceKm",
+      "perKm"
+    ],
+    "noModel": true
+  },
+  "count.passengers": {
+    "text": "⟦N1⟧ passengers",
+    "params": [
+      "count"
+    ]
+  },
+  "count.passengers.one": {
+    "text": "⟦N1⟧ passenger",
+    "params": [
+      "count"
+    ]
+  },
+  "vehicle.standard": {
+    "text": "Standard car"
+  },
+  "vehicle.stepFree": {
+    "text": "Wheelchair-accessible vehicle"
+  },
+  "error.prefix": {
+    "text": "Error:"
+  },
+  "error.summary.title": {
+    "text": "There is a problem"
+  },
+  "error.from.required": {
+    "text": "Choose where you start."
+  },
+  "error.to.required": {
+    "text": "Choose where you are going."
+  },
+  "error.to.same": {
+    "text": "Choose a different stop to go to."
+  },
+  "error.date.required": {
+    "text": "Enter a day. For example, 14 March."
+  },
+  "error.date.range": {
+    "text": "Choose a day from today to ⟦D1⟧.",
+    "params": [
+      "lastDay"
+    ]
+  },
+  "error.time.required": {
+    "text": "Enter a pickup time. For example, 09:30."
+  },
+  "error.time.soon": {
+    "text": "Choose a time at least ⟦N1⟧ minutes from now. The earliest is ⟦D1⟧ at ⟦D2⟧.",
+    "params": [
+      "minutes",
+      "earliestDate",
+      "earliestTime"
+    ]
+  },
+  "error.time.soon.stepFree": {
+    "text": "A wheelchair-accessible vehicle needs at least ⟦N1⟧ hours' notice. The earliest is ⟦D1⟧ at ⟦D2⟧.",
+    "params": [
+      "hours",
+      "earliestDate",
+      "earliestTime"
+    ]
+  },
+  "error.ride.invalid": {
+    "text": "This link does not describe a ride. Change the ride and try again."
+  },
+  "error.name.required": {
+    "text": "Enter your full name."
+  },
+  "error.phone.required": {
+    "text": "Enter your phone number."
+  },
+  "error.phone.invalid": {
+    "text": "Enter a phone number with digits, spaces and an optional +. For example, 98765 43210."
+  },
+  "error.ref.required": {
+    "text": "Enter a booking reference. For example, HT-3150."
+  },
+  "error.quote.changed": {
+    "text": "The ride or the fare changed since you saw it. Check the fare, then book again."
+  },
+  "error.quote.used": {
+    "text": "This ride is already booked. You can find the booking with its reference."
+  },
+  "error.book.failed": {
+    "text": "We couldn't confirm the booking. Check whether it went through before you try again."
+  },
+  "error.cancel.failed": {
+    "text": "We couldn't cancel the ride. Check the booking before you try again."
+  },
+  "assistant.title": {
+    "text": "Ask the assistant"
+  },
+  "assistant.intro": {
+    "text": "The assistant can work out a fare, explain the rules and look up a booking. It asks you before it books or cancels a ride."
+  },
+  "assistant.note": {
+    "text": "Your messages go to an AI service, either the one run for this site or the provider whose key you add in the assistant's settings. The assistant is not given your name or phone number. Do not type them in this chat. The fare page asks for them and does not keep them."
+  },
+  "assistant.status.loading": {
+    "text": "Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly."
+  },
+  "assistant.status.needsKey": {
+    "text": "The assistant needs an AI key to answer. Add yours in the assistant's settings, or use the page directly."
+  },
+  "assistant.status.ready": {
+    "text": "The assistant is connected to this page."
+  },
+  "assistant.status.failed": {
+    "text": "The assistant could not load. You can still use the page directly."
+  },
+  "assistant.greeting": {
+    "text": "I can work out a fare between two stops, explain the rules and look up a booking. I ask before I book or cancel anything. You enter your name and phone number on the fare page, not here."
+  },
+  "assistant.bundle": {
+    "text": "Nothing ran. \"⟦P1⟧\" needs its own confirmation, so ask the assistant to do that on its own.",
+    "params": [
+      "action"
+    ]
+  },
+  "assistant.technical": {
+    "text": "Technical details"
+  },
+  "assistant.input.label": {
+    "text": "Type a request…"
+  },
+  "assistant.dialog.book_ride.title": {
+    "text": "Book this ride?",
+    "noModel": true
+  },
+  "assistant.dialog.book_ride.sentence": {
+    "text": "We will book this ride. The total is ⟦N1⟧. ⟦T1⟧.",
+    "params": [
+      "total",
+      "cancellationTerm"
+    ],
+    "noModel": true
+  },
+  "assistant.dialog.book_ride.confirm": {
+    "text": "Book the ride",
+    "noModel": true
+  },
+  "assistant.dialog.book_ride.decline": {
+    "text": "Don't book",
+    "noModel": true
+  },
+  "assistant.dialog.cancel_booking.title": {
+    "text": "Cancel this ride?",
+    "noModel": true
+  },
+  "assistant.dialog.cancel_booking.sentence": {
+    "text": "We will cancel this booking. ⟦T1⟧.",
+    "params": [
+      "cancellationTerm"
+    ],
+    "noModel": true
+  },
+  "assistant.dialog.cancel_booking.confirm": {
+    "text": "Cancel the ride",
+    "noModel": true
+  },
+  "assistant.dialog.cancel_booking.decline": {
+    "text": "Keep the ride",
+    "noModel": true
+  },
+  "assistant.label.pickup": {
+    "text": "From"
+  },
+  "assistant.label.dropoff": {
+    "text": "To"
+  },
+  "assistant.label.pickupAt": {
+    "text": "Pickup"
+  },
+  "assistant.label.passengers": {
+    "text": "Passengers"
+  },
+  "assistant.label.vehicle": {
+    "text": "Vehicle"
+  },
+  "assistant.label.baseFare": {
+    "text": "Base fare",
+    "noModel": true
+  },
+  "assistant.label.distanceFare": {
+    "text": "Distance fare",
+    "noModel": true
+  },
+  "assistant.label.total": {
+    "text": "Total",
+    "noModel": true
+  },
+  "assistant.label.cancellation": {
+    "text": "Cancellation"
+  },
+  "assistant.label.bookingId": {
+    "text": "Booking reference"
+  },
+  "reason.VALIDATION": {
+    "text": "The request was refused. Check ⟦P1⟧ and try again.",
+    "params": [
+      "field"
+    ]
+  },
+  "reason.PLACE_UNKNOWN": {
+    "text": "There is no such stop. Use a place id from the service info."
+  },
+  "reason.SAME_PLACE": {
+    "text": "Pickup and drop-off are the same stop. Ask the visitor for a different drop-off."
+  },
+  "reason.DATE_RANGE": {
+    "text": "Pickup must be on a day from today to ⟦D1⟧ (⟦D2⟧), in the service's local time. Ask the visitor for another date.",
+    "params": [
+      "lastDay",
+      "lastDayIso"
+    ]
+  },
+  "reason.TOO_SOON": {
+    "text": "Pickup must be at least ⟦N1⟧ minutes from now. The earliest is ⟦D1⟧ (⟦D2⟧) at ⟦D3⟧. Ask the visitor for a later time.",
+    "params": [
+      "minutes",
+      "earliestDate",
+      "earliestIso",
+      "earliestTime"
+    ]
+  },
+  "reason.TOO_SOON_STEP_FREE": {
+    "text": "A wheelchair-accessible vehicle needs at least ⟦N1⟧ hours' notice. The earliest is ⟦D1⟧ (⟦D2⟧) at ⟦D3⟧. Ask the visitor for a later time.",
+    "params": [
+      "hours",
+      "earliestDate",
+      "earliestIso",
+      "earliestTime"
+    ]
+  },
+  "reason.QUOTE_CHANGED": {
+    "text": "The ride or the fare differs from the quote. Nothing was booked. Get a new quote and use its quoteId."
+  },
+  "reason.QUOTE_USED": {
+    "text": "That quote is already booked. Look the booking up with its quoteId."
+  },
+  "reason.DETAILS_INVALID": {
+    "text": "The assistant cannot see the passenger's name and phone number, so it cannot book. Tell the visitor to finish the booking on the fare page, which opens from the bookingPage link of the quote. Do not ask for them in the chat."
+  },
+  "reason.BOOKING_UNKNOWN": {
+    "text": "No booking has that reference."
+  },
+  "reason.ALREADY_CANCELLED": {
+    "text": "That booking is already cancelled."
+  },
+  "reason.CANCEL_TOO_LATE": {
+    "text": "Free cancellation has ended, so the booking cannot be cancelled here. Tell the visitor."
+  },
+  "reason.DECLINED": {
+    "text": "The visitor chose not to do this. Nothing changed."
+  }
+}

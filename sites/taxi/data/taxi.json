@@ -1,0 +1,40 @@
+{
+  "v": 1,
+  "currency": "INR",
+  "locale": "en-IN",
+  "timeZone": "Asia/Kolkata",
+  "baseFare": 150,
+  "perKm": 22,
+  "maxPassengers": 4,
+  "minNoticeMinutes": 30,
+  "stepFreeNoticeHours": 2,
+  "cancelNoticeHours": 1,
+  "bookableToDays": 60,
+  "bookingPrefix": "HT-",
+  "bookingSeqStart": 3150,
+  "places": [
+    "airport",
+    "seabreeze",
+    "station",
+    "pier",
+    "market",
+    "lighthouse"
+  ],
+  "distanceKm": {
+    "airport|seabreeze": 18,
+    "airport|station": 14,
+    "airport|pier": 20,
+    "airport|market": 15,
+    "airport|lighthouse": 24,
+    "seabreeze|station": 5,
+    "pier|seabreeze": 2,
+    "market|seabreeze": 3,
+    "lighthouse|seabreeze": 7,
+    "pier|station": 6,
+    "market|station": 2,
+    "lighthouse|station": 11,
+    "market|pier": 3,
+    "lighthouse|pier": 8,
+    "lighthouse|market": 9
+  }
+}

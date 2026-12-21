@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Your fare – Harbour Taxis</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body data-page="quote">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<div class="wrap bar">
+<a class="wordmark" href="index.html">Harbour Taxis</a>
+<nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="booking.html">Find a booking</a></li><li><a href="index.html#assistant">Ask the assistant</a></li></ul></nav>
+</div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+<noscript><p class="notice">This demonstration needs JavaScript to show fares and book rides. Turn it on, then reload this page.</p></noscript>
+<h1>Your fare</h1>
+<section class="error-summary" tabindex="-1" aria-labelledby="error-summary-h" hidden>
+<h2 id="error-summary-h">There is a problem</h2>
+<ul></ul>
+<p id="error-links" hidden><a href="booking.html">Find a booking</a></p>
+</section>
+<p><a href="index.html#ride">Change the ride</a></p>
+<div id="quote-main" hidden>
+<section aria-labelledby="ride-sum-h">
+<h2 id="ride-sum-h">Your ride</h2>
+<dl class="facts-list">
+<dt>From</dt><dd id="q-from"></dd><dt>To</dt><dd id="q-to"></dd><dt>Pickup</dt><dd id="q-pickup"></dd><dt>Passengers</dt><dd id="q-passengers"></dd><dt>Vehicle</dt><dd id="q-vehicle"></dd>
+</dl>
+</section>
+<section aria-labelledby="fare-h">
+<h2 id="fare-h">The fare</h2>
+<div class="slip-wrap">
+<table class="slip" id="slip">
+<caption>Fare for this ride</caption>
+<thead><tr><th scope="col">Charge</th><th scope="col" class="num">Amount</th></tr></thead>
+<tbody>
+<tr><th scope="row">Base fare</th><td class="num" id="slip-base"></td></tr>
+<tr><th scope="row" id="slip-distance-label"></th><td class="num" id="slip-distance"></td></tr>
+</tbody>
+<tfoot><tr><th scope="row">Total</th><td class="num" id="slip-total"></td></tr></tfoot>
+</table>
+</div>
+<p id="q-cancel"></p>
+<p id="q-notice" hidden></p>
+</section>
+<section class="panel" aria-labelledby="details-h">
+<h2 id="details-h">Your details</h2>
+<form id="details-form" novalidate>
+<p class="hint" id="book-privacy">Your name and phone number are used to book this ride. This demonstration does not keep them.</p>
+<div class="fields">
+<div class="field">
+<label for="passengerName">Your full name</label>
+<input id="passengerName" name="passengerName" type="text" autocomplete="name" aria-describedby="book-privacy">
+</div>
+<div class="field">
+<label for="passengerPhone">Your phone number</label>
+<p class="hint" id="passengerPhone-hint">For example, 98765 43210</p>
+<input id="passengerPhone" name="passengerPhone" type="tel" autocomplete="tel" aria-describedby="passengerPhone-hint">
+</div>
+</div>
+<button class="btn" type="submit">Book this ride</button>
+</form>
+</section>
+</div>
+<dialog id="confirm" aria-labelledby="confirm-h">
+<form method="dialog">
+<h2 id="confirm-h" tabindex="-1">Book this ride?</h2>
+<p id="confirm-body"></p>
+<div class="actions">
+<button class="btn btn-secondary" value="no">No, go back</button>
+<button class="btn" value="yes">Yes, book it</button>
+</div>
+</form>
+</dialog>
+</main>
+<footer class="site-footer">
+<div class="wrap"><p>Harbour Taxis is a fictional taxi service made for a demonstration. No real rides are booked.</p></div>
+</footer>
+<script type="module" src="js/quote.js"></script>
+</body>
+</html>

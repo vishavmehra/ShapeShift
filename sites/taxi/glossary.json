@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "names": {
+    "taxis": { "en": "Harbour Taxis", "hi": "Harbour Taxis" },
+    "airport": { "en": "Harbour Airport", "hi": "Harbour Airport" },
+    "seabreeze": { "en": "Seabreeze Hotel", "hi": "Seabreeze Hotel" },
+    "station": { "en": "Railway station", "hi": "Railway station" },
+    "pier": { "en": "Old Pier ferry stop", "hi": "Old Pier ferry stop" },
+    "market": { "en": "Market Square", "hi": "Market Square" },
+    "lighthouse": { "en": "Lighthouse Point", "hi": "Lighthouse Point" }
+  },
+  "locked": {
+    "T.freeCancel1h": {
+      "en": "Free cancellation until 1 hour before pickup",
+      "hi": "पिकअप से 1 घंटे पहले तक मुफ़्त रद्दीकरण"
+    },
+    "T.wavAdvance": {
+      "en": "Wheelchair-accessible vehicles need 2 hours' notice",
+      "hi": "व्हीलचेयर वाली गाड़ी के लिए 2 घंटे पहले बताना होगा"
+    }
+  }
+}
