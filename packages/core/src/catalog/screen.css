@@ -23,6 +23,15 @@
   font-family: var(--ss-font);
   font-size: var(--ss-text-base);
   line-height: var(--ss-line-height);
+  /* D-122. Every token pair is measured against --ss-bg, and the tokens follow the OS colour scheme
+     while the host page follows itself (a dark OS on a light page gave light text on white). The
+     screen therefore paints the background its text was measured on. Where host and tokens agree
+     the paint is invisible; where they differ the column is a panel in its own colours.
+     The padding is not decoration: axe only trusts a painted background that fully encompasses the
+     text rectangles, and text flush with the edge (a total's right edge sat 0.02 px outside) made
+     Firefox report "partially obscured", which the audit gate reads as "unsure, no screen". */
+  padding: var(--ss-gap);
+  background: var(--ss-bg);
   color: var(--ss-fg);
 }
 

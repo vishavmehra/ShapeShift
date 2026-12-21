@@ -9,7 +9,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { FixtureSpec } from './fixture/entry';
-import { axeMatrix, EXPECTED, MODES, openFixture, reflowMatrix } from './harness';
+import { axeMatrix, EXPECTED, expectAxeClean, MODES, openFixture, reflowMatrix, rootToken } from './harness';
 
 const screen = (...children: FixtureSpec[]): readonly FixtureSpec[] => [
   { tag: 'div', attrs: { 'data-ss-screen': '', lang: 'en' }, children },
@@ -88,6 +88,19 @@ for (const mode of MODES) {
     // The empty live region sits between the last field and the first button: it adds no gap.
     expect(e.primary.top - e.email.bottom, 'last field to first button, empty status between').toBeCloseTo(gap * 2, 0);
     expect(e.back.top - e.primary.bottom, 'button to button').toBeCloseTo(gap, 0);
+  });
+
+  test(`the painted background has one gap of slack round the text, so axe can trust it (${mode})`, async ({
+    page,
+  }, testInfo) => {
+    // axe takes a painted background only if it fully encompasses the text rectangles. A total flush
+    // with the right edge sat 0.02 px outside in Firefox and came back "partially obscured" (D-122).
+    await openFixture(page, testInfo, { mode, theme: 'light', specs: SPECS, viewport: { width: 1440, height: 900 } });
+    const e = await edges(page);
+    expect(e.heading.left - e.screen.left, 'left').toBeGreaterThanOrEqual(gap - 0.01);
+    expect(e.screen.right - e.primary.right, 'right').toBeGreaterThanOrEqual(gap - 0.01);
+    expect(e.heading.top - e.screen.top, 'top').toBeGreaterThanOrEqual(gap - 0.01);
+    expect(e.screen.bottom - e.back.bottom, 'bottom').toBeGreaterThanOrEqual(gap - 0.01);
   });
 
   test(`an empty ss-status adds no gap but stays a live region; with a message it takes its place (${mode})`, async ({
@@ -174,3 +187,24 @@ test('the part-of line under the title is quieter than the body, and says so in 
   expect(colours.part).toBe(colours.muted);
   await expect(page.getByText('Part 2 of 3')).toBeVisible(); // the cue is text, never colour alone
 });
+
+// D-122. The tokens answer to the OS colour scheme, but the host page answers to itself. A dark OS
+// with a light host used to give light catalog text on a light page: every token pair is measured
+// against --ss-bg, so the screen has to paint --ss-bg itself.
+for (const mode of MODES) {
+  test(`dark OS on a light host page: the screen paints its own background, axe is clean (${mode})`, async ({
+    page,
+  }, testInfo) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await openFixture(page, testInfo, { mode, specs: SPECS, viewport: { width: 1440, height: 900 } });
+    // The host page keeps its own light colours whatever the OS says.
+    await page.addStyleTag({ content: 'body { background: #ffffff; color: #1a1d21; }' });
+    // The setup is real: no explicit theme, so the OS decides and the tokens are the dark ones.
+    expect(await rootToken(page, '--ss-bg')).toBe('#121417');
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(255, 255, 255)');
+    expect(await page.locator('[data-ss-screen]').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+      'rgb(18, 20, 23)', // #121417, the dark --ss-bg
+    );
+    await expectAxeClean(page);
+  });
+}
