@@ -352,6 +352,35 @@ for (const mode of MODES) {
   });
 }
 
+// The shell sets data-ss-mode on the presenter itself (shell/modes.ts) because a dialog that sits in
+// <body> has no ancestor that carries it. The stacking rule must work from that alone.
+for (const mode of ['lean', ...MODES.filter((m) => m !== 'lean')] as const) {
+  test(`buttons stack from the mode on the presenter alone, with no mode on any ancestor (${mode})`, async ({ page }, testInfo) => {
+    await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+    await page.evaluate((m) => {
+      document.documentElement.removeAttribute('data-ss-mode');
+      document.querySelector('ss-dialog-presenter')?.setAttribute('data-ss-mode', m);
+    }, mode);
+    expect(await page.locator('ss-dialog-presenter').evaluate((el) => el.parentElement?.closest('[data-ss-mode]') ?? null)).toBeNull();
+    await open(page, CONFIRM);
+    // The buttons are full width in these modes, so a wrapping row also looks stacked; the direction is what the rule sets.
+    const direction = await page.locator('ss-dialog-presenter .ss-dialog-actions').evaluate((el) => getComputedStyle(el).flexDirection);
+    expect(direction).toBe(mode === 'lean' ? 'row' : 'column');
+    const [a, b] = [await page.getByRole('button', { name: 'No, go back' }).boundingBox(), await page.getByRole('button', { name: 'Yes, book it' }).boundingBox()];
+    if (a === null || b === null) throw new Error('buttons have no box');
+    expect(a.height).toBeGreaterThanOrEqual(EXPECTED[mode].target);
+    const EPSILON = 0.01; // box positions are floats (see the per-mode test above)
+    if (mode === 'lean') {
+      expect(b.x).toBeGreaterThan(a.x + a.width); // side by side, as before
+      expect(Math.abs(a.y - b.y)).toBeLessThan(1);
+    } else {
+      expect(b.y - (a.y + a.height)).toBeGreaterThanOrEqual(EXPECTED[mode].gap * 2 - EPSILON); // "No" above "Yes"
+      expect(Math.abs(a.x - b.x)).toBeLessThan(1);
+      expect(Math.abs(a.width - b.width)).toBeLessThan(1);
+    }
+  });
+}
+
 test('the heading ring shows when the dialog is opened by keyboard', async ({ page }, testInfo) => {
   await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
   await page.keyboard.press('Tab'); // keyboard modality

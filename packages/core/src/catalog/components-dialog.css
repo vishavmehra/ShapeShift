@@ -78,7 +78,11 @@ ss-dialog-presenter .ss-dialog-actions {
   margin-block-start: var(--ss-gap);
 }
 
+/* The mode is on an ancestor (the page) or on the presenter itself: a dialog that sits in <body>
+   has no ancestor that carries it, so the shell sets it on the presenter (shell/modes.ts). */
 [data-ss-mode="large-simple"] ss-dialog-presenter .ss-dialog-actions,
-[data-ss-mode="one-step"] ss-dialog-presenter .ss-dialog-actions {
+[data-ss-mode="one-step"] ss-dialog-presenter .ss-dialog-actions,
+ss-dialog-presenter[data-ss-mode="large-simple"] .ss-dialog-actions,
+ss-dialog-presenter[data-ss-mode="one-step"] .ss-dialog-actions {
   flex-direction: column;
 }
