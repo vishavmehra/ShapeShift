@@ -2,6 +2,9 @@
 // the handful of Node members the e2e support code uses, so `tsc -p tests` stays strict.
 declare module 'node:fs' {
   export function readFileSync(path: string | URL, encoding: 'utf8'): string;
+  export function writeFileSync(path: string, data: string): void;
+  export function mkdirSync(path: string, options: { recursive: true }): void;
+  export function existsSync(path: string): boolean;
   export function readdirSync(path: URL, options: { recursive: true }): string[];
 }
 declare module 'node:module' {

@@ -13,26 +13,28 @@
  *
  * Servers: ONE static server process (tests/support/serve.mjs, node:http, no dependencies) with one
  * port per site, so each site is its own origin as in production: hotel 8781, taxi 8782, steward
- * 8783 (ports live in tests/support/sites.ts). Chosen over one port with path prefixes because
+ * 8783 (ports live in tests/support/sites.ts; SS_E2E_PORT_BASE moves all three for a parallel run). Chosen over one port with path prefixes because
  * origin isolation matters for the privacy tests (profile stays in its origin) and root-absolute
  * URLs such as /llm/v1 must work unchanged.
  */
 import { defineConfig, devices } from '@playwright/test';
-import { SITE_PORTS, SITE_URLS } from './tests/support/sites';
+import { DEFAULT_PORT_BASE, PORT_BASE, SITE_PORTS, SITE_URLS } from './tests/support/sites';
 
 const ports = Object.entries(SITE_PORTS).map(([name, port]) => `${name}=${port}`);
 const e2e = { testDir: 'tests/e2e', use: { baseURL: SITE_URLS.hotel } } as const;
+const ownRun = PORT_BASE !== DEFAULT_PORT_BASE; // SS_E2E_PORT_BASE set: a parallel run with its own server and folder
 
 export default defineConfig({
   globalSetup: './tests/support/global-setup.ts', // bundles the core modules for the seam test page
   fullyParallel: true,
+  outputDir: ownRun ? `.cache/e2e-${PORT_BASE}` : 'test-results', // a run clears its folder when it starts; two runs must not share one
   forbidOnly: !!process.env.CI,
   retries: 0, // flaky-test policy (docs/testing.md §13): find the cause, never mask it
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   webServer: {
     command: `node tests/support/serve.mjs ${ports.join(' ')}`,
     url: `http://127.0.0.1:${SITE_PORTS.hotel}/`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI && !ownRun, // a parallel run starts its own server, and fails loudly if its port is taken
     timeout: 15_000,
   },
   projects: [
