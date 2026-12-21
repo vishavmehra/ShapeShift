@@ -85,6 +85,7 @@ export const PEER_TABLE_MAX_ROWS_FEW = 5; // §10C one/few chunking
 export const PEER_TABLE_MAX_ROWS_ALL = 20; // §10C all chunking
 export const PEER_CHOICE_CARDS_MAX = CARDS_MAX; // §10C consistency with CARDS_MAX
 export const PEER_TEXT_MAX_CHARS = 2_000; // §10C per block; "Read more"
+export const PEER_TOTAL_MAX_CHARS = 20_000; // §10C all peer text on one screen, ten blocks (D-149); the rest is listed as not adapted
 
 // ---- §10D Storage limits -------------------------------------------------------------------
 export const PROFILE_MAX_BYTES = 2_048; // §10D small, inspectable
@@ -109,7 +110,7 @@ export const T = {
   PLAN_MAX_BYTES, AUDIT_TIMEOUT_MS, MODEL_TEXT_MAX_CHARS, PEER_NAME_MAX_CHARS, DATE_DEFAULT_WINDOW_DAYS,
   PRESET_PREFIX_MAX_CHARS, PLAN_CACHE_DAYS, ANALYTICS_K_MIN,
   ANNOUNCE_MIN_GAP_MS, MAX_LIVE_REGIONS_PER_SCREEN,
-  PEER_TABLE_MAX_ROWS_FEW, PEER_TABLE_MAX_ROWS_ALL, PEER_CHOICE_CARDS_MAX, PEER_TEXT_MAX_CHARS,
+  PEER_TABLE_MAX_ROWS_FEW, PEER_TABLE_MAX_ROWS_ALL, PEER_CHOICE_CARDS_MAX, PEER_TEXT_MAX_CHARS, PEER_TOTAL_MAX_CHARS,
   PROFILE_MAX_BYTES, PLAN_CACHE_MAX_ENTRIES, FLOW_EVENTS_MAX, VAULT_MAX_FIELDS,
 } as const;
 
@@ -154,7 +155,8 @@ const RANGES: Readonly<Record<string, readonly [number, number]>> = {
   ANNOUNCE_MIN_GAP_MS: [100, 1_000], // no doc range: sanity bound
   MAX_LIVE_REGIONS_PER_SCREEN: [2, 2], // §10B predictability: log plus status
   PEER_TABLE_MAX_ROWS_FEW: POS, PEER_TABLE_MAX_ROWS_ALL: POS, PEER_CHOICE_CARDS_MAX: [2, 4],
-  PEER_TEXT_MAX_CHARS: POS, PROFILE_MAX_BYTES: POS, PLAN_CACHE_MAX_ENTRIES: POS,
+  PEER_TEXT_MAX_CHARS: POS, PEER_TOTAL_MAX_CHARS: [4_000, 100_000], // D-149: two blocks at the least, a book chapter at the most
+  PROFILE_MAX_BYTES: POS, PLAN_CACHE_MAX_ENTRIES: POS,
   FLOW_EVENTS_MAX: POS, VAULT_MAX_FIELDS: POS,
 };
 
