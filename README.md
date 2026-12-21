@@ -20,24 +20,24 @@ SHAPESHIFT takes a different route: **the original page stays accessible and one
 
 | Mode | Who installs it | What it does |
 | --- | --- | --- |
-| **Steward mode** | The visitor | The visitor's own agent (itself an agentic site) calls a listed agentic site as a peer, after a consent card, and renders that site's answers in the visitor's chosen form. The site installs nothing. It gets at most a preset label such as `large-simple` (nothing if sharing is off), plus what any website already sees: your IP address, your browser and the page you came from. |
-| **Site mode** | The site owner | One script and a flow file. Visitors get direct actions with no model in the loop, adapted confirmations and per-screen audit evidence. |
+| **Steward mode** (planned, not built yet) | The visitor | The design: the visitor's own agent (itself an agentic site) calls a listed agentic site as a peer, after a consent card, and renders that site's answers in the visitor's chosen form. The site installs nothing. It gets at most a preset label such as `large-simple` (nothing if sharing is off), plus what any website already sees: your IP address, your browser and the page you came from. |
+| **Site mode** (in progress) | The site owner | One script and a flow file. Visitors get direct actions with no model in the loop, adapted confirmations and per-screen audit evidence. The engine runs the demo hotel's booking in tests; the hotel's own pages do not load it yet. |
 
 ## How it works
 
-- **Deterministic core, agents at the edges.** A flow graph inferred from the site's action schemas runs every tap with zero model calls. Agents handle only open-ended language: free speech, questions and cross-site calls.
-- **Ability-based layout.** A solver in the SUPPLE tradition computes screens from a person's measured pointing ability (Fitts' and Hick–Hyman laws).
-- **Searched and signed layouts.** Layouts for known steps are found at build time with MAP-Elites (a quality-diversity evolutionary search), audited, and shipped with Ed25519-signed audit records.
-- **Correct by construction.** Models never write markup, never see your name or other personal details, and never decide or perform a booking or any other change. Eight compiler invariants are enforced in code and property-tested, including information parity ("simpler, never less") and honest labels.
-- **Verified.** Unseen screens are audited in a sandbox before display; real screen readers run in CI.
+- **Deterministic core, agents at the edges.** A flow graph describes the site's steps and runs every tap with zero model calls. Agents handle only open-ended language: free speech, questions and cross-site calls. Inferring the graph from the site's action schemas (`shapeshift infer`) is planned; the hotel's graph is not produced by the command line tool yet.
+- **Ability-based layout.** A solver in the SUPPLE tradition computes screens from a person's pointing ability (Fitts' and Hick–Hyman laws).
+- **Searched and signed layouts (planned, not built yet).** The plan is to find layouts for known steps at build time with MAP-Elites (a quality-diversity evolutionary search), audit them, and ship them with Ed25519-signed audit records. The engine's audit code exists; the build-time search and the signing step do not.
+- **Design rules the code is written to enforce.** Models never write markup, and a model never decides or performs a booking or any other change: the flow graph and the site's own confirmation do. Prices, dates and other commitment text are fixed copy that a model cannot reword, and names and other personal details are kept out of prompts (they stay in an on-device vault and reach actions only as `sly_data`). Eight compiler invariants are checked in code and property-tested, including information parity ("simpler, never less") and honest labels. We have not proved that no path breaks these rules, and the checks cover only the screens SHAPESHIFT builds.
+- **Audited.** Each screen is audited with axe-core in a sandboxed frame before it is shown. Runs with real screen readers (VoiceOver, NVDA) are planned and have not been done yet; automated tools catch only part of the problems.
 - **The runtime stays untouched.** SHAPESHIFT uses only public seams of the reference runtime; CI proves the runtime files are byte-identical to upstream.
 
 ## Privacy
 
 - The needs profile stays on the device. It is never sent to a model, a site or our servers.
 - Sites and models get at most a preset label such as `large-simple` (nothing if sharing is off), sent visibly and only after consent. Sites also see what any website already sees: your IP address, your browser and the page you came from. They never get the needs profile or ability values.
-- Name and email are never put in a prompt; they go only to the site you book with, as in any booking. A question you type is sent to an AI service to answer it; we do not keep it, and the service's own data terms apply.
-- Voice and camera processing run on the device and only when the person turns them on.
+- By design, name and email are never put in a prompt; they go only to the site you book with, as in any booking. A question you type is sent to an AI service to answer it; we do not keep it, and the service's own data terms apply.
+- Planned, not built yet: voice and camera input. Both are meant to run on the device and only when the person turns them on.
 - SHAPESHIFT never detects or fingerprints assistive technology.
 
 ## What we never claim
@@ -48,13 +48,13 @@ SHAPESHIFT does not make a site "compliant". We publish measured results: automa
 
 ```
 packages/core     SHAPESHIFT engine (browser, ES modules)
-packages/cli      shapeshift infer | lint | build | audit
+packages/cli      shapeshift infer | lint | build | audit (a stub; planned, not built yet)
 packages/proxy    same-origin model proxy (Cloudflare Pages Functions + Durable Object)
 sites/steward     the visitor's Steward (an agentic site); planned, not built yet
 sites/hotel       demo hotel (Site mode)
-sites/taxi        demo taxi partner (peer); planned, not built yet
-tests/            end-to-end, screen-reader, regression and fault-injection suites
-tools/            runtime integrity, model lock, hooks
+sites/taxi        demo taxi partner (a peer site)
+tests/            end-to-end (three browser engines) and runtime-seam tests; screen-reader, regression and fault-injection suites are planned
+tools/            runtime integrity, static guards, build and CI scripts, git hooks
 ```
 
 ## Getting started
@@ -73,7 +73,7 @@ In progress, not available yet: bring your own model key.
 
 - The Open Agentic Web spec and reference runtime by Cognizant AI Lab and contributors.
 - Ability-based interface research by Gajos, Wobbrock and Weld (SUPPLE, SUPPLE++).
-- axe-core, MediaPipe, Transformers.js, Moonshine, Playwright, Guidepup and the other open-source projects listed in `THIRD_PARTY` notices.
+- axe-core, Playwright and the other open-source projects in the package files.
 
 ## Licence
 
