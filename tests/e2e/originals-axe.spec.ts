@@ -3,14 +3,15 @@
  * WCAG 2.2 A/AA tags, in light, dark, forced-colors and reduced-motion, and at 320 px width
  * (no horizontal scroll, WCAG 1.4.10). docs/accessibility.md §2 and §12: originals must be AA-clean
  * by automated checks before SHAPESHIFT touches them. Automated only: not a compliance claim.
- * Pages are discovered from sites/hotel/**\/*.html (not runtime/, not plans/), in their cold
+ * Pages are discovered from sites/hotel/**\/*.html (not runtime/, plans/ or bridge/), in their cold
  * state: no query string, empty storage.
  */
 import { readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { expectAxeClean, forcedColorsActive } from '../support/a11y';
 
-const EXCLUDED_DIRS = new Set(['runtime', 'plans']);
+// bridge/ is a hidden-frame helper that build_network.mjs copies in (not a page a visitor sees).
+const EXCLUDED_DIRS = new Set(['runtime', 'plans', 'bridge']);
 const HOTEL_DIR = new URL('../../sites/hotel/', import.meta.url);
 
 const PAGES = readdirSync(HOTEL_DIR, { recursive: true })

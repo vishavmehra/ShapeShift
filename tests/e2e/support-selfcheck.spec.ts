@@ -27,6 +27,37 @@ test.describe('support: axe helper', () => {
   });
 });
 
+test.describe('support: runtime UI partition (#agent-app)', () => {
+  const runtimeNote = (type: string) => test.info().annotations.filter((a) => a.type === type);
+
+  test('a finding inside #agent-app is tagged and annotated, but does not fail', async ({ page: p }) => {
+    await p.setContent(page('<h1>Hello</h1><div id="agent-app"><img src="x.png"></div>'));
+    const all = await axeFindings(p);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatch(/^\[runtime UI\] violation image-alt/);
+    await expectAxeClean(p, 'selfcheck runtime ui');
+    expect(runtimeNote('runtime-ui-axe')).toHaveLength(1);
+  });
+
+  test('the same finding outside #agent-app still fails', async ({ page: p }) => {
+    await p.setContent(page('<h1>Hello</h1><div id="agent-app"></div><img src="x.png">'));
+    await expect(expectAxeClean(p, 'selfcheck site finding')).rejects.toThrow(/violation image-alt/);
+  });
+
+  test.describe('under forced colors', () => {
+    test.use({ forcedColors: 'active' });
+
+    test('low-contrast text inside #agent-app is tagged, outside it fails', async ({ page: p }) => {
+      const low = 'forced-color-adjust:none;color:#777;background:#888';
+      await p.setContent(page(`<h1>Hi</h1><div id="agent-app"><p style="${low}">In runtime</p></div>`));
+      await expectAxeClean(p, 'selfcheck forced runtime');
+      expect(runtimeNote('runtime-ui-axe')[0]?.description).toMatch(/forced-colors contrast \| p [^|]*In runtime/);
+      await p.setContent(page(`<h1>Hi</h1><div id="agent-app"></div><p style="${low}">On site</p>`));
+      await expect(expectAxeClean(p, 'selfcheck forced site')).rejects.toThrow(/forced-colors contrast \| p [^|]*On site/);
+    });
+  });
+});
+
 test.describe('support: focus helper', () => {
   test('passes when the h1 (tabindex -1) has focus', async ({ page: p }) => {
     await p.setContent(page('<h1 tabindex="-1">Choose a room</h1>'));
@@ -74,8 +105,34 @@ test.describe('support: forced-colors contrast check (replaces axe color-contras
     expect(findings[0]).toMatch(/cannot measure: background-image/);
   });
 
+  test('text elements: low-contrast paragraph and heading fail, naming the element', async ({ page: p }) => {
+    const { findings } = await measure(
+      p,
+      '<p style="color:#777;background:#888">Low text</p><div style="background:#000"><h2 style="color:#222">Dark</h2></div>',
+    );
+    expect(findings).toHaveLength(2);
+    expect(findings[0]).toMatch(/p [^|]*Low text[^|]* \| ratio 1\.\d\d:1 < 4\.5:1/);
+    expect(findings[1]).toMatch(/h2 [^|]*Dark[^|]* \| ratio 1\.\d\d:1 < 4\.5:1/);
+  });
+
+  test('text elements: only direct non-blank text is measured, not wrappers or blanks', async ({ page: p }) => {
+    // The <p> only wraps a span (no own text), the <div> holds only whitespace: neither is measured.
+    const r = await measure(
+      p,
+      '<p style="color:#777;background:#888"><span style="color:#000;background:#fff">ok</span></p><div style="color:#777;background:#888"> </div>',
+    );
+    expect(r).toEqual({ checked: 1, findings: [] });
+  });
+
   test.describe('under forced colors', () => {
     test.use({ forcedColors: 'active' });
+
+    test('low-contrast body text that opts out of forced colours fails', async ({ page: p }) => {
+      await p.setContent(page('<h1>Hi</h1><p style="forced-color-adjust:none;color:#777;background:#888">Quiet text</p>'));
+      await expect(expectAxeClean(p, 'selfcheck forced text')).rejects.toThrow(
+        /forced-colors contrast \| p [^|]*Quiet text[^|]* \| ratio [\d.]+:1 < 4\.5:1/,
+      );
+    });
 
     test('the browser colours pass, with no axe color-contrast incomplete', async ({ page: p }) => {
       await p.setContent(page('<h1>Hi</h1><button style="color:#fff;background:#0b4a6f">Show rooms</button>'));
