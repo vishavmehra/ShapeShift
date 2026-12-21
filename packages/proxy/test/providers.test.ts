@@ -56,6 +56,17 @@ describe('real provider requests (stubbed fetch; no live call has been made)', (
     expect(body['response_format']).toEqual({ type: 'json_object' });
   });
 
+  // U-10 run (2026-12-21): Nebius sends no usage in a stream unless asked, so every real call logged tokens null.
+  // Asked with stream_options.include_usage it adds a usage object to the frames, which the runtime (llm.js:200) and
+  // UsageTap both accept. Only providers proven that way get the option: an unknown field can be a provider 400.
+  it('asks Nebius for usage (proven live) and no other provider (not yet proven)', async () => {
+    const { calls, fetchFn } = capture();
+    const table = buildProviders(testConfig({ NEBIUS_API_KEY: 'n-key', NVIDIA_API_KEY: 'v-key' }), fetchFn);
+    for (const id of ['nebius', 'gemini', 'workers-ai', 'nvidia'] as const) await table[id]?.(REQ, new AbortController().signal);
+    const opts = calls.map((c) => (JSON.parse(String(c.init.body)) as Record<string, unknown>)['stream_options']);
+    expect(opts).toEqual([{ include_usage: true }, undefined, undefined, undefined]);
+  });
+
   it('builds each provider URL from its own credentials', async () => {
     const { calls, fetchFn } = capture();
     const table = buildProviders(testConfig({ NEBIUS_API_KEY: 'n', NVIDIA_API_KEY: 'v', CF_ACCOUNT_ID: 'acct/1' }), fetchFn);
