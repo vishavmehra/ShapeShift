@@ -4,6 +4,7 @@
  */
 import { expect, test } from '@playwright/test';
 import type { FixtureSpec } from './fixture/entry';
+import { HI_COPY, installCopySwitch, setCopy } from './copy-switch';
 import { axeMatrix, EXPECTED, MODES, openFixture, readFocusRing, reflowMatrix } from './harness';
 
 const ERROR = 'Enter a phone number with at least 10 digits.';
@@ -17,7 +18,10 @@ const SPECS: readonly FixtureSpec[] = [
     tag: 'ss-text',
     attrs: { label: 'Email address', name: 'email', type: 'email', autocomplete: 'email', required: '' },
   },
-  { tag: 'ss-text', attrs: { label: 'Phone number', name: 'phone', type: 'tel', autocomplete: 'tel', error: ERROR } },
+  {
+    tag: 'ss-text',
+    attrs: { label: 'Phone number', name: 'phone', type: 'tel', autocomplete: 'tel', required: '', error: ERROR },
+  },
   { tag: 'ss-text', attrs: { label: 'Access needs', name: 'notes', multiline: '', rows: '3' } },
 ];
 
@@ -29,20 +33,19 @@ test('accessibility tree: role, name, description and state', async ({ page }, t
   await expect(page.locator('main')).toMatchAriaSnapshot(`
     - heading "Your details" [level=1]
     - paragraph: As on your ID.
-    - textbox "Full name"
+    - textbox "Full name (optional)"
     - textbox "Email address"
-    - paragraph: ${ERROR}
+    - paragraph: "Error: ${ERROR}"
     - textbox "Phone number"
-    - textbox "Access needs"
+    - textbox "Access needs (optional)"
   `);
   const name = page.getByRole('textbox', { name: 'Full name' });
   await expect(name).toHaveAccessibleDescription('As on your ID.');
   await expect(name).toHaveAttribute('autocomplete', 'name');
   await expect(page.getByRole('textbox', { name: 'Email address' })).toHaveAttribute('type', 'email');
-  await expect(page.getByRole('textbox', { name: 'Email address' })).toHaveAttribute('aria-required', 'true');
   const phone = page.getByRole('textbox', { name: 'Phone number' });
   await expect(phone).toHaveAttribute('aria-invalid', 'true');
-  await expect(phone).toHaveAccessibleDescription(ERROR);
+  await expect(phone).toHaveAccessibleDescription(`Error: ${ERROR}`);
 });
 
 test('markup: one native control and a real label per field; no placeholder, no aria-label', async ({
@@ -143,11 +146,17 @@ test('error path: icon + words + thicker border, described and invalid; clears c
   expect(await border(phone)).toBe('3px'); // 3 x --ss-border-width: not colour alone
 
   const error = page.locator('ss-text .ss-error:not([hidden])');
-  await expect(error).toHaveText(ERROR);
+  await expect(error).toHaveText(`Error: ${ERROR}`);
   await expect(error.locator('svg')).toHaveAttribute('aria-hidden', 'true');
   expect(await error.evaluate((el) => getComputedStyle(el).fontWeight)).toBe('700');
   // The describing nodes are the hint and error elements of the same field, in that order.
   expect(await phone.getAttribute('aria-describedby')).toBe(await error.getAttribute('id'));
+  // The "Error:" word is for assistive technology only; what sighted people see is icon + message.
+  const prefix = await error.locator('.ss-sr-only').evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { text: el.textContent, position: style.position, clip: style.clipPath };
+  });
+  expect(prefix).toEqual({ text: 'Error: ', position: 'absolute', clip: 'inset(50%)' });
 
   // Typing and focus survive an attribute change; hint and error accumulate in aria-describedby.
   await name.focus();
@@ -156,7 +165,7 @@ test('error path: icon + words + thicker border, described and invalid; clears c
   await expect(name).toBeFocused();
   await expect(name).toHaveValue('Asha');
   await expect(name).toHaveAttribute('aria-invalid', 'true');
-  await expect(name).toHaveAccessibleDescription('As on your ID. Enter your full name.');
+  await expect(name).toHaveAccessibleDescription('As on your ID. Error: Enter your full name.');
 
   await host.evaluate((el) => el.removeAttribute('error'));
   await expect(name).not.toHaveAttribute('aria-invalid', /.*/);
@@ -185,7 +194,7 @@ test('host API: value get and set, attribute changes update the control', async 
     host.setAttribute('label', 'Name on booking');
     return { value: host.value, label: host.querySelector('label')?.textContent };
   });
-  expect(result).toEqual({ value: 'Priya', label: 'Name on booking' });
+  expect(result).toEqual({ value: 'Priya', label: 'Name on booking (optional)' });
   await expect(page.getByRole('textbox', { name: 'Name on booking' })).toHaveValue('Priya');
 });
 
@@ -201,10 +210,108 @@ test('text is inert: markup in label, hint or error is shown as text, never pars
       { tag: 'ss-text', attrs: { label: hostile, hint: hostile, error: hostile, value: hostile } },
     ],
   });
-  await expect(page.locator('ss-text label')).toHaveText(hostile);
+  await expect(page.locator('ss-text label')).toHaveText(`${hostile} (optional)`);
   await expect(page.locator('ss-text .ss-hint')).toHaveText(hostile);
-  await expect(page.locator('ss-text .ss-error')).toHaveText(hostile);
+  await expect(page.locator('ss-text .ss-error')).toHaveText(`Error: ${hostile}`);
   await expect(page.locator('ss-text input')).toHaveValue(hostile);
   expect(await page.locator('ss-text').evaluate((el) => el.querySelectorAll('img, b').length)).toBe(0);
   expect(await page.evaluate(() => 'pwned' in window)).toBe(false);
+});
+
+test('required: the native attribute, no aria-required; "(optional)" is visible text on the others (D-51, SC 3.3.2)', async ({
+  page,
+}, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+  const read = (): Promise<{ label: string | null; required: boolean; ariaRequired: string | null }[]> =>
+    page.locator('ss-text').evaluateAll((hosts) =>
+      hosts.map((host) => {
+        const control = host.querySelector('input, textarea') as HTMLInputElement;
+        return {
+          label: host.querySelector('label')?.textContent ?? null,
+          required: control.required,
+          ariaRequired: control.getAttribute('aria-required'),
+        };
+      }),
+    );
+  expect(await read()).toEqual([
+    { label: 'Full name (optional)', required: false, ariaRequired: null },
+    { label: 'Email address', required: true, ariaRequired: null },
+    { label: 'Phone number', required: true, ariaRequired: null },
+    { label: 'Access needs (optional)', required: false, ariaRequired: null },
+  ]);
+  // The attribute is the single switch: removing it marks the field optional in words as well.
+  await page.locator('ss-text').nth(1).evaluate((el) => el.removeAttribute('required'));
+  await page.locator('ss-text').first().evaluate((el) => el.setAttribute('required', ''));
+  const after = await read();
+  expect(after[0]).toEqual({ label: 'Full name', required: true, ariaRequired: null });
+  expect(after[1]).toEqual({ label: 'Email address (optional)', required: false, ariaRequired: null });
+});
+
+test('required: an untouched required field is not exposed as invalid (all three engines)', async ({
+  page,
+}, testInfo) => {
+  // Playwright's accessibility snapshot reads each engine's own tree, so this holds in
+  // Chromium, Firefox and WebKit (it replaced a Chromium-only CDP probe).
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+  const snapshot = await page.getByRole('textbox', { name: 'Email address' }).ariaSnapshot();
+  expect(snapshot).toContain('[required]');
+  expect(snapshot).not.toContain('[invalid]');
+});
+
+test('value is a property: never written to an attribute or the markup, also before connecting (D-56, R6)', async ({
+  page,
+}, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+  const result = await page.evaluate(() => {
+    type Host = HTMLElement & { value: string };
+    const host = document.querySelector('ss-text') as Host;
+    host.value = 'Asha 98765';
+    const early = document.createElement('ss-text') as Host;
+    early.setAttribute('label', 'Early');
+    early.value = 'early 4321';
+    const before = early.value;
+    document.querySelector('main')?.append(early);
+    return {
+      value: host.value,
+      hostAttr: host.hasAttribute('value'),
+      hostHtml: host.outerHTML.includes('98765'),
+      before,
+      after: early.value,
+      shown: (early.querySelector('input') as HTMLInputElement).value,
+      earlyAttr: early.hasAttribute('value'),
+      earlyHtml: early.outerHTML.includes('4321'),
+    };
+  });
+  expect(result).toEqual({
+    value: 'Asha 98765',
+    hostAttr: false,
+    hostHtml: false,
+    before: 'early 4321',
+    after: 'early 4321',
+    shown: 'early 4321',
+    earlyAttr: false,
+    earlyHtml: false,
+  });
+  // The caller's own `value` attribute still works as a default, and changing it updates the control.
+  const viaAttribute = await page.evaluate(() => {
+    const host = document.querySelectorAll('ss-text')[1] as HTMLElement & { value: string };
+    host.setAttribute('value', 'a@b.example');
+    return { value: host.value, shown: (host.querySelector('input') as HTMLInputElement).value };
+  });
+  expect(viaAttribute).toEqual({ value: 'a@b.example', shown: 'a@b.example' });
+});
+
+test('language switch: the optional word and the error word follow the copy table (D-54)', async ({
+  page,
+}, testInfo) => {
+  await installCopySwitch(page, testInfo);
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+  const name = page.getByRole('textbox', { name: 'Full name' });
+  await name.fill('Asha');
+  await setCopy(page, HI_COPY);
+  await expect(page.locator('ss-text label').first()).toHaveText('Full name (वैकल्पिक)');
+  await expect(page.locator('ss-text .ss-error:not([hidden])')).toHaveText(`त्रुटि: ${ERROR}`);
+  await expect(name).toHaveValue('Asha'); // typing survives the redraw
+  await setCopy(page, { meta: { locale: 'en-IN', version: 1 }, 'field.optional': { text: '(optional)' } });
+  await expect(page.locator('ss-text label').first()).toHaveText('Full name (optional)');
 });

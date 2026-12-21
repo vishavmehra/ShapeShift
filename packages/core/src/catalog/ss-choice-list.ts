@@ -1,6 +1,6 @@
 /**
  * <ss-choice-list legend="..." name="..." [mode="radio|immediate"] [value="..."]
- *                 [hint="..."] [error="..."]>   + the `items` property
+ *                 [hint="..."] [error="..."] [required]>   + the `items` property
  *
  * Contract: docs/accessibility.md §5.3. Light DOM. Renders a <fieldset> whose <legend> is
  * `legend`, then the options in one of two forms (accessibility.md §3.1: used in lean mode and
@@ -20,12 +20,25 @@
  * is the checked radio; "" when none. Native `change` bubbles from the radios; immediate mode
  * fires CustomEvent('ss-choose', { detail: { value }, bubbles: true }) (field-parts.ts).
  *
+ * Radio mode is a radiogroup (D-52): the fieldset carries role="radiogroup" (a role HTML allows on
+ * fieldset; the legend still names it), aria-required while `required`, and aria-invalid while
+ * `error` is set. aria-invalid and aria-required are not allowed on a native radio or on a plain
+ * group, and one `required` per radio would be read once per option. Immediate mode stays a plain
+ * group with none of these: pressing a button is the action, so there is nothing to require.
+ * A group that is not `required` ends its legend with "(optional)" (copy key field.optional,
+ * D-51); immediate mode never does.
+ *
+ * VERIFY IN SCREEN READER: a fieldset with role="radiogroup" is named by its legend and reads
+ * aria-required and aria-invalid (NVDA + Firefox/Chrome, VoiceOver + Safari).
+ *
  * `error`: icon + words + a thicker left border (field-parts.ts); the error is tied to the
- * group with aria-describedby on the fieldset. aria-invalid is not allowed on a radio or a
- * group, so the description is the only programmatic signal. Choosing "required" is stated in
- * the legend or hint text by the caller.
+ * group with aria-describedby on the fieldset.
+ *
+ * `value` as a property writes the radios only, never the attribute (D-56). The choice is kept
+ * in the component, so a value set before the options arrive is checked when they do.
  */
-import { dispatchChoose, FieldNotes, setAttr, uniqueId } from './field-parts';
+import { onCatalogCopyChange } from './catalog-copy';
+import { dispatchChoose, FieldNotes, fieldName, setAttr, uniqueId } from './field-parts';
 
 export interface ChoiceOption {
   readonly value: string;
@@ -34,7 +47,7 @@ export interface ChoiceOption {
 }
 
 export class SsChoiceList extends HTMLElement {
-  static readonly observedAttributes = ['legend', 'hint', 'error', 'name', 'mode', 'value'];
+  static readonly observedAttributes = ['legend', 'hint', 'error', 'name', 'mode', 'value', 'required'];
 
   readonly #id = uniqueId('ss-choice-list');
   readonly #notes = new FieldNotes(this.#id);
@@ -43,6 +56,8 @@ export class SsChoiceList extends HTMLElement {
   #options: HTMLElement = document.createElement('div');
   #items: readonly ChoiceOption[] = [];
   #built = false;
+  #chosen: string | null = null; // set by the property or by a person; null = follow the attribute
+  #stopWatching: (() => void) | null = null;
 
   get items(): readonly ChoiceOption[] {
     return this.#items;
@@ -52,13 +67,16 @@ export class SsChoiceList extends HTMLElement {
     if (this.#built) this.#renderOptions();
   }
 
-  /** The checked radio's value; "" when none (and always "" in immediate mode). */
+  /** The chosen option's value; "" when none (and always "" in immediate mode). */
   get value(): string {
-    if (!this.#built) return this.getAttribute('value') ?? '';
-    return this.#options.querySelector<HTMLInputElement>('input:checked')?.value ?? '';
+    if (this.getAttribute('mode') === 'immediate') return '';
+    const wanted = this.#chosen ?? this.getAttribute('value') ?? '';
+    // With options on screen, a value that matches none of them reads as "" (nothing is checked).
+    return this.#items.length === 0 || this.#items.some((item) => item.value === wanted) ? wanted : '';
   }
   set value(next: string) {
-    this.setAttribute('value', next);
+    this.#chosen = next;
+    if (this.#built) this.#check(next);
   }
 
   override focus(options?: FocusOptions): void {
@@ -72,24 +90,42 @@ export class SsChoiceList extends HTMLElement {
   connectedCallback(): void {
     if (!this.#built) {
       this.#fieldset.append(this.#legend, this.#notes.hint, this.#notes.error, this.#options);
+      // A person's choice is remembered here, because the radios are rebuilt with the items.
+      this.#fieldset.addEventListener('change', (event) => {
+        if (event.target instanceof HTMLInputElement) this.#chosen = event.target.value;
+      });
       this.replaceChildren(this.#fieldset);
       this.#built = true;
       this.#renderOptions();
     }
-    this.#syncNotes();
+    this.#sync();
+    this.#stopWatching?.();
+    this.#stopWatching = onCatalogCopyChange(() => this.#sync());
   }
 
-  attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
+  disconnectedCallback(): void {
+    this.#stopWatching?.();
+    this.#stopWatching = null;
+  }
+
+  attributeChangedCallback(name: string): void {
+    if (name === 'value') this.#chosen = null; // the caller's attribute is the newest word
     if (!this.#built) return;
     if (name === 'mode' || name === 'name') this.#renderOptions();
-    else if (name === 'value') this.#check(value ?? '');
-    this.#syncNotes();
+    else if (name === 'value') this.#check(this.value);
+    this.#sync();
   }
 
-  #syncNotes(): void {
-    this.#legend.textContent = this.getAttribute('legend') ?? '';
+  /** Legend, notes and the group's own ARIA state; safe to repeat. */
+  #sync(): void {
+    const immediate = this.getAttribute('mode') === 'immediate';
+    const required = this.hasAttribute('required');
+    this.#legend.textContent = fieldName(this.getAttribute('legend') ?? '', required || immediate);
     this.#notes.update(this.getAttribute('hint') ?? '', this.getAttribute('error') ?? '');
     setAttr(this.#fieldset, 'aria-describedby', this.#notes.describedBy());
+    setAttr(this.#fieldset, 'role', immediate ? null : 'radiogroup');
+    setAttr(this.#fieldset, 'aria-required', !immediate && required ? 'true' : null);
+    setAttr(this.#fieldset, 'aria-invalid', !immediate && this.#notes.hasError ? 'true' : null);
   }
 
   #check(value: string): void {
@@ -99,7 +135,6 @@ export class SsChoiceList extends HTMLElement {
   }
 
   #renderOptions(): void {
-    const selected = this.value || (this.getAttribute('value') ?? '');
     const immediate = this.getAttribute('mode') === 'immediate';
     const container = document.createElement(immediate ? 'ul' : 'div');
     if (immediate) container.setAttribute('role', 'list'); // keeps list semantics, see header
@@ -110,7 +145,7 @@ export class SsChoiceList extends HTMLElement {
     container.className = 'ss-options';
     this.#options.replaceWith(container);
     this.#options = container;
-    this.#check(selected);
+    this.#check(this.value);
   }
 
   #radio(item: ChoiceOption, group: string): HTMLLabelElement {

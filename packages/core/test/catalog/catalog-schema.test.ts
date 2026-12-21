@@ -34,6 +34,7 @@ const valid = [
   { c: 'ss-text-block', text: '$data.peer_answer.text', params: { P1: '$data.peer.name' } },
   { c: 'ss-more-details', text: 'step.room.more', count: '$hidden.count' },
   { c: 'ss-dialog-presenter' },
+  { c: 'ss-error-summary', text: 'flow.error_summary.title' },
   {
     c: 'ss-choice-cards',
     bind: { action: '$flow.choose', field: 'room' },
@@ -48,6 +49,7 @@ const valid = [
     mode: 'radio',
     bind: { field: 'bed_type' },
     options: [{ value: 'twin', label: 'option.bed.twin' }],
+    required: true,
   },
   {
     c: 'ss-choice-list',
@@ -103,6 +105,12 @@ const invalid: [string, unknown][] = [
   ['more-details count must be a binding', { c: 'ss-more-details', text: 'step.room.more', count: 2 }],
   ['more-details with a literal summary (I4)', { c: 'ss-more-details', text: '2 more details', count: '$hidden.count' }],
   ['dialog presenter takes no plan properties', { c: 'ss-dialog-presenter', text: 'confirm.title' }],
+  ['error summary without a heading', { c: 'ss-error-summary' }],
+  ['error summary with a literal heading (I4)', { c: 'ss-error-summary', text: 'There is a problem' }],
+  [
+    'error summary entries come from the flow at run time, not the plan',
+    { c: 'ss-error-summary', text: 'flow.error_summary.title', items: [{ text: 'a.b', field: 'name' }] },
+  ],
   ['choice cards without an item template', { c: 'ss-choice-cards', bind: { action: '$flow.choose' }, items_from: '$data.rooms' }],
   [
     'choice cards with a literal button label (I4)',
@@ -114,6 +122,10 @@ const invalid: [string, unknown][] = [
     },
   ],
   ['choice list without options or items_from', { c: 'ss-choice-list', legend: 'step.a', bind: { field: 'f' } }],
+  [
+    'choice list required must be a boolean',
+    { c: 'ss-choice-list', legend: 'step.a', bind: { field: 'f' }, options: [], required: 'yes' },
+  ],
   ['choice list with an unknown mode', { c: 'ss-choice-list', legend: 'step.a', mode: 'dropdown', bind: { field: 'f' }, options: [] }],
   ['date with a literal label (I4)', { c: 'ss-date', label: 'Arrival', bind: { field: 'arrival' } }],
   ['date without a field binding', { c: 'ss-date', label: 'field.arrival.label', bind: {} }],
@@ -149,9 +161,9 @@ const invalid: [string, unknown][] = [
 ];
 
 describe('catalog.schema.json', () => {
-  it('is catalog version 0.2.0', () => {
-    expect(schema.$defs['catalogVersion']?.const).toBe('0.2.0');
-    expect(schema.$id.endsWith(':0.2.0')).toBe(true);
+  it('is catalog version 0.3.0', () => {
+    expect(schema.$defs['catalogVersion']?.const).toBe('0.3.0');
+    expect(schema.$id.endsWith(':0.3.0')).toBe(true);
   });
 
   it('allows exactly the components that are defined', () => {

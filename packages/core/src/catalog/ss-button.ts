@@ -9,7 +9,11 @@
  *  - Name = visible text only (WCAG 2.5.3). `label` is already-resolved copy; there is no
  *    aria-label and no icon-only mode.
  *  - Enter and Space are native behaviour; nothing here re-implements them.
- *  - `disabled` is for a failed guard only; point `described-by` at the reason text.
+ *  - `disabled` is for a failed guard only; point `described-by` at the reason text. It sets
+ *    aria-disabled="true" on the button, not the native attribute (D-55, as ss-stepper does at its
+ *    limits): the button stays focusable, so focus is not lost when a focused button becomes
+ *    disabled and Tab reaches the reason. A capture-phase listener on the host swallows every
+ *    click while disabled (mouse, Enter, Space, click()), so no handler above it ever runs.
  *  - Clicks bubble from the inner button, so listeners on the host see them.
  *
  * VERIFY IN BROWSER: display: contents on this custom-element host keeps the inner button
@@ -20,6 +24,19 @@ export class SsButton extends HTMLElement {
   static readonly observedAttributes = ['label', 'disabled', 'described-by'];
 
   #button: HTMLButtonElement | null = null;
+
+  constructor() {
+    super();
+    this.addEventListener(
+      'click',
+      (event) => {
+        if (!this.disabled) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      },
+      true,
+    );
+  }
 
   get label(): string {
     return this.getAttribute('label') ?? '';
@@ -49,7 +66,7 @@ export class SsButton extends HTMLElement {
     if (this.#button !== null) this.#sync(this.#button);
   }
 
-  /** Host-level focus()/click() act on the real button, so disabled still blocks them. */
+  /** Host-level focus()/click() act on the real button; a disabled button takes focus, not presses. */
   override focus(options?: FocusOptions): void {
     this.#button?.focus(options);
   }
@@ -61,7 +78,9 @@ export class SsButton extends HTMLElement {
   #sync(button: HTMLButtonElement): void {
     const label = this.label;
     if (button.textContent !== label) button.textContent = label;
-    button.disabled = this.disabled;
+    // aria-disabled, not disabled (D-55). Absent when enabled: "false" would be noise.
+    if (this.disabled) button.setAttribute('aria-disabled', 'true');
+    else button.removeAttribute('aria-disabled');
     const describedBy = this.getAttribute('described-by');
     if (describedBy === null || describedBy === '') button.removeAttribute('aria-describedby');
     else button.setAttribute('aria-describedby', describedBy);

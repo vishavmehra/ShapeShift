@@ -175,3 +175,120 @@ test('message text is inert: markup is shown as text, never parsed (R4)', async 
   expect(await region.evaluate((el) => el.children.length)).toBe(0);
   expect(await page.evaluate(() => 'pwned' in window)).toBe(false);
 });
+
+// D-53 (SC 4.1.3): a live region that already holds text when it enters the accessibility tree
+// is not announced by most screen readers. The region must be seen EMPTY first, then filled.
+test('mounted with a message: the region enters the tree empty, the text follows (D-53)', async ({
+  page,
+}, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: [HEADING] });
+  const result = await page.evaluate(async () => {
+    const status = document.createElement('ss-status');
+    status.setAttribute('message', 'Booking confirmed.'); // attribute first, as a renderer does
+    document.querySelector('main')?.append(status);
+    const region = status.querySelector('[role="status"]');
+    if (!region) throw new Error('no region');
+    const atInsert = region.textContent;
+    await new Promise<void>((done) => queueMicrotask(done));
+    const afterMicrotask = region.textContent;
+    await new Promise<void>((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => done())),
+    );
+    return { atInsert, afterMicrotask, later: region.textContent, attribute: status.message };
+  });
+  expect(result).toEqual({
+    atInsert: '',
+    afterMicrotask: '',
+    later: 'Booking confirmed.',
+    attribute: 'Booking confirmed.',
+  });
+});
+
+test('mounted through the fixture: the first mutation of the region is the text, after it was empty', async ({
+  page,
+}, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: [HEADING] });
+  const seen = await page.evaluate(async () => {
+    const texts: string[] = [];
+    const observer = new MutationObserver(() => {
+      const region = document.querySelector('ss-status [role="status"]');
+      if (region) texts.push(region.textContent ?? '');
+    });
+    observer.observe(document.querySelector('main') ?? document.body, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    window.ssFixture.mount([
+      { tag: 'ss-heading', attrs: { level: '1', text: 'Your booking' } },
+      { tag: 'ss-status', attrs: { message: 'Booking confirmed.' } },
+    ]);
+    await new Promise<void>((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0))),
+    );
+    observer.disconnect();
+    return texts;
+  });
+  // The region was observed empty (insert) and later holds the text; it never appears pre-filled.
+  expect(seen[0]).toBe('');
+  expect(seen.at(-1)).toBe('Booking confirmed.');
+});
+
+test('a message changed before the region was seen replaces the initial one (no stale announcement)', async ({
+  page,
+}, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: [HEADING] });
+  const texts = await page.evaluate(async () => {
+    const status = document.createElement('ss-status');
+    status.setAttribute('message', 'Old text.');
+    document.querySelector('main')?.append(status);
+    const region = status.querySelector('[role="status"]');
+    if (!region) throw new Error('no region');
+    const seen: string[] = [];
+    new MutationObserver(() => seen.push(region.textContent ?? '')).observe(region, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    status.message = 'New text.';
+    await new Promise<void>((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0))),
+    );
+    return seen;
+  });
+  expect(texts).toEqual(['New text.']);
+});
+
+test('clear() before the region was seen leaves it empty', async ({ page }, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: [HEADING] });
+  const text = await page.evaluate(async () => {
+    const status = document.createElement('ss-status');
+    status.setAttribute('message', 'Soon gone.');
+    document.querySelector('main')?.append(status);
+    status.clear();
+    await new Promise<void>((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0))),
+    );
+    return status.querySelector('[role="status"]')?.textContent;
+  });
+  expect(text).toBe('');
+});
+
+test('removed and re-added before the region was seen: the message still arrives', async ({
+  page,
+}, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: [HEADING] });
+  const text = await page.evaluate(async () => {
+    const main = document.querySelector('main');
+    const status = document.createElement('ss-status');
+    status.setAttribute('message', 'Moved but kept.');
+    main?.append(status);
+    status.remove();
+    main?.append(status);
+    await new Promise<void>((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0))),
+    );
+    return status.querySelector('[role="status"]')?.textContent;
+  });
+  expect(text).toBe('Moved but kept.');
+});

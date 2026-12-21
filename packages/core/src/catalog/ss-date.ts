@@ -7,21 +7,27 @@
  * grid, no date-picker library, no <input type="date"> (its keyboard and screen reader behaviour
  * differs per browser). Each select has its own visible <label> (copy keys field.date.*).
  *
- *  - Month names come from Intl in the page language (closest [lang], else en); digits are Latin.
+ *  - ONE locale (D-54, SC 3.1.2): the month names (Intl) and the Day / Month / Year words both
+ *    come from the active copy table (its meta.locale and its field.date.* keys), never from the
+ *    page's [lang]. When the table changes the component redraws both, keeping the selection.
+ *    Digits are Latin.
  *  - The year list runs from min to max, plus the current value and selection, so a choice is
  *    never dropped when a bound changes. Pass both bounds.
- *  - `value` is the ISO date, or "" until all three parts are set and form a real day.
+ *  - `value` is the ISO date, or "" until all three parts are set and form a real day. The
+ *    property writes the selects only, never the attribute (D-56, R6); the `value` attribute is
+ *    the caller's default and may change later.
  *    `parts` gives the raw selections and `problem` says what is wrong, as a code
  *    ('empty' | 'incomplete' | 'impossible' | 'before-min' | 'after-max'). The flow maps a
  *    code to a copy key and sets `error` (field-parts.ts); the catalog owns no error sentence.
  *  - `error`: icon + words + thicker borders; aria-invalid on each select (not allowed on a
- *    fieldset) and aria-describedby on the fieldset. `required` sets aria-required on each select.
+ *    fieldset) and aria-describedby on the fieldset. `required` sets the native `required` on
+ *    each select (D-51); without it the legend ends with "(optional)" (copy key field.optional).
  *  - Native `change` events bubble from the selects, so listeners on the host see them.
  *
  * VERIFY IN SCREEN READER: the fieldset's aria-describedby (hint, error) is read on entering
  * the group (NVDA and VoiceOver differ).
  */
-import { copyText } from './catalog-copy';
+import { catalogLocale, copyText, onCatalogCopyChange } from './catalog-copy';
 import {
   dateProblem,
   isoFromParts,
@@ -31,7 +37,7 @@ import {
   type DateParts,
   type DateProblem,
 } from './date-parts';
-import { FieldNotes, setAttr, uniqueId } from './field-parts';
+import { FieldNotes, fieldName, setAttr, uniqueId } from './field-parts';
 
 type Part = keyof DateParts;
 const PARTS: readonly Part[] = ['day', 'month', 'year'];
@@ -74,7 +80,14 @@ export class SsDate extends HTMLElement {
     month: document.createElement('select'),
     year: document.createElement('select'),
   };
+  readonly #labels: Readonly<Record<Part, HTMLLabelElement>> = {
+    day: document.createElement('label'),
+    month: document.createElement('label'),
+    year: document.createElement('label'),
+  };
   #built = false;
+  #pending: string | null = null; // an ISO value set before the selects exist
+  #stopWatching: (() => void) | null = null;
 
   /** Id of the first select (day), for an error summary that links to the field. */
   get controlId(): string {
@@ -82,7 +95,7 @@ export class SsDate extends HTMLElement {
   }
 
   get parts(): DateParts {
-    if (!this.#built) return partsFromIso(validIso(this.getAttribute('value')));
+    if (!this.#built) return partsFromIso(this.#seed());
     const { day, month, year } = this.#selects;
     return { day: day.value, month: month.value, year: year.value };
   }
@@ -92,7 +105,11 @@ export class SsDate extends HTMLElement {
     return isoFromParts(this.parts) ?? '';
   }
   set value(next: string) {
-    this.setAttribute('value', next);
+    const iso = validIso(next);
+    this.#pending = iso ?? '';
+    if (!this.#built) return;
+    this.#fillYears(iso);
+    this.#select(partsFromIso(iso));
   }
 
   /** What is wrong with the selection, as a code; null when it is a real day inside min..max. */
@@ -107,28 +124,38 @@ export class SsDate extends HTMLElement {
   connectedCallback(): void {
     if (!this.#built) this.#build();
     this.#sync();
+    this.#stopWatching?.();
+    this.#stopWatching = onCatalogCopyChange(() => this.#sync());
   }
 
-  attributeChangedCallback(name: string): void {
+  disconnectedCallback(): void {
+    this.#stopWatching?.();
+    this.#stopWatching = null;
+  }
+
+  attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
+    if (name === 'value') this.value = value ?? '';
     if (!this.#built) return;
-    if (name === 'value' || name === 'min' || name === 'max') this.#fillYears();
-    if (name === 'value') this.#select(partsFromIso(validIso(this.getAttribute('value'))));
+    if (name === 'min' || name === 'max') this.#fillYears(null);
     this.#sync();
   }
 
+  /** The ISO date the selects start from: a value set by property, else the caller's attribute. */
+  #seed(): string | null {
+    return this.#pending === null ? validIso(this.getAttribute('value')) : validIso(this.#pending);
+  }
+
   #build(): void {
-    const lang = this.closest('[lang]')?.getAttribute('lang') ?? 'en';
     const { day, month, year } = this.#selects;
     for (const select of [day, month, year]) addOption(select, '', '');
     for (let d = 1; d <= 31; d += 1) addOption(day, String(d), String(d));
-    monthNames(lang).forEach((text, i) => addOption(month, String(i + 1), text));
+    for (let m = 1; m <= 12; m += 1) addOption(month, String(m), ''); // names: #sync(), per locale
     const row = document.createElement('div');
     for (const part of PARTS) {
       const select = this.#selects[part];
       select.id = `${this.#id}-${part}`;
-      const label = document.createElement('label');
+      const label = this.#labels[part];
       label.htmlFor = select.id;
-      label.textContent = copyText(`field.date.${part}`);
       const cell = document.createElement('div');
       cell.append(label, select);
       row.append(cell);
@@ -136,21 +163,19 @@ export class SsDate extends HTMLElement {
     this.#fieldset.append(this.#legend, this.#notes.hint, this.#notes.error, row);
     this.replaceChildren(this.#fieldset);
     this.#built = true;
-    this.#fillYears();
-    this.#select(partsFromIso(validIso(this.getAttribute('value'))));
+    this.#fillYears(this.#seed());
+    this.#select(partsFromIso(this.#seed()));
   }
 
-  /** Rebuilds the year options, keeping the current selection when it is still offered. */
-  #fillYears(): void {
+  /**
+   * Rebuilds the year options, keeping the current selection when it is still offered.
+   * `valueIso` is a value about to be selected, so its year is offered too.
+   */
+  #fillYears(valueIso: string | null): void {
     const select = this.#selects.year;
     const kept = select.value;
     const years = yearOptions(
-      [
-        validIso(this.getAttribute('min')),
-        validIso(this.getAttribute('max')),
-        validIso(this.getAttribute('value')),
-        kept,
-      ],
+      [validIso(this.getAttribute('min')), validIso(this.getAttribute('max')), valueIso, kept],
       new Date().getFullYear(),
     );
     select.replaceChildren();
@@ -163,16 +188,23 @@ export class SsDate extends HTMLElement {
     for (const part of PARTS) this.#selects[part].value = parts[part];
   }
 
+  /** Everything that depends on the copy table or the attributes; safe to repeat. */
   #sync(): void {
-    this.#legend.textContent = this.getAttribute('label') ?? '';
+    const required = this.hasAttribute('required');
+    this.#legend.textContent = fieldName(this.getAttribute('label') ?? '', required);
     this.#notes.update(this.getAttribute('hint') ?? '', this.getAttribute('error') ?? '');
     setAttr(this.#fieldset, 'aria-describedby', this.#notes.describedBy());
     const name = this.getAttribute('name');
+    monthNames(catalogLocale()).forEach((text, i) => {
+      const option = this.#selects.month.options[i + 1];
+      if (option !== undefined && option.textContent !== text) option.textContent = text;
+    });
     for (const part of PARTS) {
       const select = this.#selects[part];
+      this.#labels[part].textContent = copyText(`field.date.${part}`);
       setAttr(select, 'name', name === null ? null : `${name}-${part}`);
       setAttr(select, 'aria-invalid', this.#notes.hasError ? 'true' : null);
-      setAttr(select, 'aria-required', this.hasAttribute('required') ? 'true' : null);
+      select.required = required;
     }
   }
 }

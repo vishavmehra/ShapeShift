@@ -51,6 +51,11 @@ export async function openFixture(page: Page, testInfo: TestInfo, o: OpenOptions
     },
     { mode: o.mode, theme: o.theme ?? null, specs: o.specs },
   );
+  // Two frames: components that defer work until the browser has seen them in the tree
+  // (ss-status initial message, D-53) have finished before a test looks.
+  await page.evaluate(
+    () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+  );
 }
 
 /** axe-core with WCAG 2.x A/AA, 2.2 AA and best-practice tags: no violations, nothing incomplete. */

@@ -38,11 +38,34 @@ ss-choice-list .ss-options label {
 }
 
 ss-choice-list input[type="radio"] {
+  font: inherit; /* a form control ignores the page font size, and 1.5em must follow the mode */
+  box-sizing: border-box;
   flex: none;
   inline-size: 1.5em;
   block-size: 1.5em;
   margin: 0;
   accent-color: var(--ss-accent);
+}
+
+/* SC 1.4.11: the browser's own unchecked radio is a 1 px mid-grey ring, measured at 2.8:1 in the
+   light themes (ss-choice-list.pw.ts samples the pixels). So the ring is drawn from the tokens,
+   twice the normal border; the element is still the native radio. In forced colours the browser's
+   radio is used again: it follows the system colours, and box-shadow is not drawn there.
+   VERIFY IN BROWSER: Firefox and Safari draw the custom radio; a browser without the
+   forced-colors media feature skips the block and keeps the native radio. */
+@media (forced-colors: none) {
+  ss-choice-list input[type="radio"] {
+    appearance: none;
+    border: calc(var(--ss-border-width) * 2) solid var(--ss-border);
+    border-radius: 50%;
+    background: var(--ss-bg);
+  }
+
+  ss-choice-list input[type="radio"]:checked {
+    border-color: var(--ss-accent);
+    background: var(--ss-accent);
+    box-shadow: inset 0 0 0 0.2em var(--ss-bg); /* a gap between the ring and the dot */
+  }
 }
 
 /* Frame = border + inset ring = 3 x border width, with no layout shift. */

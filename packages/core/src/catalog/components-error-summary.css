@@ -1,0 +1,78 @@
+/*
+ * ss-error-summary. Tokens only (tokens.css). Source key as in tokens.css: CT =
+ * config-and-thresholds.md, A11Y = accessibility.md. The frame follows the field error rule
+ * (field.css): the danger colour, the alert icon, words, and a border three times as thick,
+ * so the state never rests on colour alone. In forced colours the colour collapses to a system
+ * colour and icon, words and thickness remain. Nothing here animates.
+ */
+ss-error-summary {
+  display: block;
+  max-inline-size: var(--ss-max-line); /* CT 5 max-line */
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+  color: var(--ss-fg);
+}
+
+/* No errors, no summary: it must leave the page, not leave an empty frame. */
+ss-error-summary:empty {
+  display: none;
+}
+
+ss-error-summary > .ss-error-summary {
+  box-sizing: border-box;
+  padding: var(--ss-gap);
+  border: calc(var(--ss-border-width) * 3) solid var(--ss-danger);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+}
+
+ss-error-summary .ss-error-summary-head {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--ss-gap) / 2);
+  margin-block-end: var(--ss-gap);
+  color: var(--ss-danger); /* AS 4.1: always with icon + text */
+}
+
+/* AS 2.2: 24 px grid icon; 1.5em is 24 px at the 16 px text of lean mode, and equals one line. */
+ss-error-summary .ss-error-summary-head > svg {
+  flex: none;
+  inline-size: 1.5em;
+  block-size: 1.5em;
+}
+
+ss-error-summary ss-heading > h2 {
+  color: inherit;
+}
+
+/* The heading is focused by script, often after a mouse press, when :focus-visible would stay
+   off. The person must still see where focus went (SC 2.4.7), so :focus counts here. */
+ss-error-summary ss-heading > h2:focus {
+  outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+  outline-offset: var(--ss-focus-ring);
+}
+
+ss-error-summary ul {
+  margin: 0;
+  padding-inline-start: 1.5em;
+}
+
+ss-error-summary li {
+  overflow-wrap: anywhere; /* 320 px reflow (SC 1.4.10) */
+}
+
+/* A11Y 5.1: a target is at least --ss-target tall. Links are underlined, never colour alone. */
+ss-error-summary a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--ss-target);
+  color: var(--ss-accent);
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+ss-error-summary a:focus-visible {
+  outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+  outline-offset: var(--ss-focus-ring);
+}

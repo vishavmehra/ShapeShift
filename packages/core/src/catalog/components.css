@@ -102,9 +102,9 @@ ss-button > button:focus-visible {
   }
 }
 
-/* Disabled is never colour alone: muted text, dashed border, native disabled state.
-   A11Y 5.1: only when a guard fails, with reason text nearby (described-by). */
-ss-button > button:disabled {
+/* Disabled is never colour alone: muted text, dashed border, aria-disabled state (the button
+   stays focusable, D-55). A11Y 5.1: only when a guard fails, with reason text nearby (described-by). */
+ss-button > button[aria-disabled="true"] {
   background: var(--ss-bg);
   color: var(--ss-muted);
   border-color: var(--ss-border);

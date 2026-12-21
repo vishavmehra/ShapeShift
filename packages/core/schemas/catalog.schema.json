@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:shapeshift:schema:catalog:0.2.0",
-  "title": "SHAPESHIFT catalog 0.2.0: ScreenPlan node shapes",
+  "$id": "urn:shapeshift:schema:catalog:0.3.0",
+  "title": "SHAPESHIFT catalog 0.3.0: ScreenPlan node shapes",
   "description": "Allowed ScreenPlan nodes (invariant I1) and their properties. Text is copy keys only (I4); bindings use only the four roots in api-contracts.md section 5. Catalog version lives in $defs.catalogVersion.const; bump the minor version when a component is added.",
   "$defs": {
     "catalogVersion": {
-      "const": "0.2.0"
+      "const": "0.3.0"
     },
     "copyKey": {
       "description": "Copy table key (api-contracts.md section 7). Never a literal string.",
@@ -105,6 +105,23 @@
       },
       "required": [
         "c"
+      ],
+      "additionalProperties": false
+    },
+    "ss-error-summary": {
+      "description": "The error summary shown after a failed submit (flow.md section 14). Text is the heading copy key; the entries (message + field to focus) come from the flow at run time, never from the plan.",
+      "type": "object",
+      "properties": {
+        "c": {
+          "const": "ss-error-summary"
+        },
+        "text": {
+          "$ref": "#/$defs/copyKey"
+        }
+      },
+      "required": [
+        "c",
+        "text"
       ],
       "additionalProperties": false
     },
@@ -452,6 +469,9 @@
             "immediate"
           ]
         },
+        "required": {
+          "type": "boolean"
+        },
         "bind": {
           "type": "object",
           "properties": {
@@ -640,6 +660,9 @@
         },
         {
           "$ref": "#/$defs/ss-choice-cards"
+        },
+        {
+          "$ref": "#/$defs/ss-error-summary"
         }
       ]
     }

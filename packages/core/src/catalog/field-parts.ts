@@ -12,8 +12,12 @@
  * VERIFY IN SCREEN READER: aria-describedby + aria-invalid="true" reads the error text when
  * the control is focused (NVDA + Firefox/Chrome, VoiceOver + Safari).
  *
+ * The error also starts with the word "Error:" (copy key field.error.prefix), visually hidden
+ * (.ss-sr-only in field.css) so the description read on focus says what kind of message it is.
+ *
  * Nodes are built with createElement/textContent only (R4); the icon comes from icons.ts.
  */
+import { copyText } from './catalog-copy';
 import { createIcon } from './icons';
 
 let counter = 0;
@@ -29,6 +33,16 @@ export function setAttr(el: Element, name: string, value: string | null): void {
   else el.setAttribute(name, value);
 }
 
+/**
+ * The visible name of a field. A field that is not `required` says so in words, after its label
+ * (the GOV.UK pattern, D-51; SC 3.3.2): the text is part of the label, so the accessible name
+ * equals the visible text (SC 2.5.3). Required is the plain label, and the control itself carries
+ * the native `required` state.
+ */
+export function fieldName(label: string, required: boolean): string {
+  return required || label === '' ? label : `${label} ${copyText('field.optional')}`;
+}
+
 /** Fired by choice components when a person picks an option with a button: detail.value. */
 export const CHOOSE_EVENT = 'ss-choose';
 
@@ -40,7 +54,8 @@ export function dispatchChoose(host: HTMLElement, value: string): void {
 export class FieldNotes {
   readonly hint = document.createElement('p');
   readonly error = document.createElement('p');
-  readonly #errorText = document.createElement('span');
+  readonly #prefix = document.createElement('span');
+  readonly #message = document.createTextNode('');
 
   constructor(baseId: string) {
     this.hint.id = `${baseId}-hint`;
@@ -49,7 +64,10 @@ export class FieldNotes {
     this.error.id = `${baseId}-error`;
     this.error.className = 'ss-error';
     this.error.hidden = true;
-    this.error.append(createIcon('alert'), this.#errorText);
+    this.#prefix.className = 'ss-sr-only';
+    const text = document.createElement('span');
+    text.append(this.#prefix, this.#message);
+    this.error.append(createIcon('alert'), text);
   }
 
   get hasError(): boolean {
@@ -59,7 +77,8 @@ export class FieldNotes {
   update(hint: string, error: string): void {
     this.hint.textContent = hint;
     this.hint.hidden = hint === '';
-    this.#errorText.textContent = error;
+    this.#prefix.textContent = `${copyText('field.error.prefix')} `;
+    this.#message.data = error;
     this.error.hidden = error === '';
   }
 

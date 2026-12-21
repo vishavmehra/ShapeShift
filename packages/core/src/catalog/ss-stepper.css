@@ -58,3 +58,9 @@ ss-stepper > div > button[aria-disabled="true"] {
   border-style: dashed;
   cursor: not-allowed;
 }
+
+/* The reason for an unavailable button sits under the row, so showing or hiding it never moves
+   the buttons. It keeps the hint look from field.css; only the spacing differs. */
+ss-stepper > p.ss-limit {
+  margin: calc(var(--ss-gap) / 2) 0 0;
+}

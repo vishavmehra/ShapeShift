@@ -4,6 +4,7 @@
  */
 import { expect, test } from '@playwright/test';
 import type { FixtureSpec } from './fixture/entry';
+import { HI_COPY, installCopySwitch, setCopy } from './copy-switch';
 import { axeMatrix, EXPECTED, MODES, openFixture, readFocusRing, reflowMatrix } from './harness';
 
 const HINT = 'Choose the day you arrive.';
@@ -49,7 +50,7 @@ test('accessibility tree: group named by the legend, three named selects with va
   await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
   await expect(page.locator('main')).toMatchAriaSnapshot(`
     - heading "Your dates" [level=1]
-    - group "Arrival date":
+    - group "Arrival date (optional)":
       - paragraph: ${HINT}
       - combobox "Day":
         - option "14" [selected]
@@ -58,14 +59,14 @@ test('accessibility tree: group named by the legend, three named selects with va
       - combobox "Year":
         - option "2027" [selected]
     - group "Departure date":
-      - paragraph: ${ERROR}
+      - paragraph: "Error: ${ERROR}"
       - combobox "Day"
       - combobox "Month"
       - combobox "Year"
   `);
   const arrival = page.getByRole('group', { name: 'Arrival date' });
   await expect(arrival).toHaveAccessibleDescription(HINT);
-  await expect(page.getByRole('group', { name: 'Departure date' })).toHaveAccessibleDescription(ERROR);
+  await expect(page.getByRole('group', { name: 'Departure date' })).toHaveAccessibleDescription(`Error: ${ERROR}`);
   await expect(page.getByRole('combobox', { name: 'Year' }).first().locator('option')).toHaveText([
     '',
     '2027',
@@ -93,7 +94,7 @@ test('markup: fieldset + legend, three native selects each with a visible label;
   expect(info).toEqual([
     {
       fieldsets: 1,
-      legend: 'Arrival date',
+      legend: 'Arrival date (optional)',
       selects: [
         { label: 'Day', ariaLabel: null, name: 'arrival-day' },
         { label: 'Month', ariaLabel: null, name: 'arrival-month' },
@@ -235,10 +236,15 @@ test('error path: icon + words + thicker borders, aria-invalid on each select, g
   expect(await widths(arrival)).toEqual(['1px', '1px', '1px']);
   expect(await widths(departure)).toEqual(['3px', '3px', '3px']);
   await expect(departure.locator('select[aria-invalid="true"]')).toHaveCount(3);
-  await expect(departure.locator('select[aria-required="true"]')).toHaveCount(3);
+  // D-51: native required on each select, no aria-required; the optional group says so in words.
+  await expect(departure.locator('select[required]')).toHaveCount(3);
+  await expect(departure.locator('select[aria-required]')).toHaveCount(0);
+  await expect(arrival.locator('select[required]')).toHaveCount(0);
+  await expect(arrival.locator('legend')).toHaveText('Arrival date (optional)');
+  await expect(departure.locator('legend')).toHaveText('Departure date');
   await expect(arrival.locator('select[aria-invalid]')).toHaveCount(0);
   const error = departure.locator('.ss-error:not([hidden])');
-  await expect(error).toHaveText(ERROR);
+  await expect(error).toHaveText(`Error: ${ERROR}`);
   await expect(error.locator('svg')).toHaveAttribute('aria-hidden', 'true');
 
   // The flow sets and clears the error; the selection is kept.
@@ -255,21 +261,63 @@ test('error path: icon + words + thicker borders, aria-invalid on each select, g
   await expect(departure.getByRole('combobox', { name: 'Day' })).toBeFocused();
 });
 
-test('value in the attribute can be changed later and widens the year list when needed', async ({
+test('value is a property: it widens the year list, is never written to an attribute, works before connecting (D-56)', async ({
   page,
 }, testInfo) => {
   await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
   const result = await page.evaluate(() => {
     const host = document.querySelector('ss-date') as DateHost;
     host.value = '2030-12-25';
-    return { value: host.value, parts: host.parts };
+    const early = document.createElement('ss-date') as DateHost;
+    early.setAttribute('label', 'Early');
+    early.setAttribute('min', '2027-01-01');
+    early.setAttribute('max', '2027-12-31');
+    early.value = '2031-02-03';
+    const before = early.value;
+    document.querySelector('main')?.append(early);
+    return {
+      value: host.value,
+      parts: host.parts,
+      hostAttr: host.getAttribute('value'),
+      before,
+      after: early.value,
+      earlyParts: early.parts,
+      earlyAttr: early.hasAttribute('value'),
+      earlyHtml: early.outerHTML.includes('2031-02-03'),
+    };
   });
-  expect(result).toEqual({ value: '2030-12-25', parts: { day: '25', month: '12', year: '2030' } });
+  expect(result).toEqual({
+    value: '2030-12-25',
+    parts: { day: '25', month: '12', year: '2030' },
+    hostAttr: '2027-03-14', // the caller's default is left alone
+    before: '2031-02-03',
+    after: '2031-02-03',
+    earlyParts: { day: '3', month: '2', year: '2031' },
+    earlyAttr: false,
+    earlyHtml: false,
+  });
   const years = await page.getByRole('combobox', { name: 'Year' }).first().locator('option').allTextContents();
   expect(years).toEqual(['', '2027', '2028', '2029', '2030']);
+  // Clearing through the property empties the selects.
+  await page.evaluate(() => {
+    (document.querySelector('ss-date') as DateHost).value = '';
+  });
+  await expect(page.getByRole('combobox', { name: 'Day' }).first()).toHaveValue('');
 });
 
-test('month names follow the page language and digits stay Latin', async ({ page }, testInfo) => {
+test('the value attribute is a default the caller may change later', async ({ page }, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+  await page.locator('ss-date').first().evaluate((el) => el.setAttribute('value', '2028-11-02'));
+  const group = page.getByRole('group', { name: 'Arrival date' });
+  await expect(group.getByRole('combobox', { name: 'Day' })).toHaveValue('2');
+  await expect(group.getByRole('combobox', { name: 'Month' })).toHaveValue('11');
+  await expect(group.getByRole('combobox', { name: 'Year' })).toHaveValue('2028');
+});
+
+test('one locale: months and Day / Month / Year words come from the copy table and switch together (D-54)', async ({
+  page,
+}, testInfo) => {
+  await installCopySwitch(page, testInfo);
   await openFixture(page, testInfo, {
     mode: 'lean',
     theme: 'light',
@@ -277,17 +325,39 @@ test('month names follow the page language and digits stay Latin', async ({ page
       { tag: 'ss-heading', attrs: { level: '1', text: 'Test' } },
       {
         tag: 'div',
-        attrs: { lang: 'hi' },
+        attrs: { lang: 'hi' }, // not a second source: the page language does not pick the months
         children: [{ tag: 'ss-date', attrs: { label: 'Date', value: '2027-03-14', min: '2027-01-01', max: '2027-12-31' } }],
       },
     ],
   });
-  const months = await page.locator('ss-date select').nth(1).locator('option').allTextContents();
-  expect(months).toHaveLength(13);
-  expect(months[1]).toBe('जनवरी');
-  expect(months[3]).toBe('मार्च');
-  expect(await page.locator('ss-date select').first().inputValue()).toBe('14');
-  expect(await page.locator('ss-date select').nth(2).locator('option:checked').textContent()).toBe('2027');
+  const read = (): Promise<{ words: string[]; legend: string; months: string[]; picked: string[] }> =>
+    page.locator('ss-date').evaluate((host) => {
+      const selects = [...host.querySelectorAll('select')];
+      return {
+        words: [...host.querySelectorAll('label')].map((l) => l.textContent ?? ''),
+        legend: host.querySelector('legend')?.textContent ?? '',
+        months: [...(selects[1]?.options ?? [])].map((o) => o.textContent ?? ''),
+        picked: selects.map((s) => s.selectedOptions[0]?.textContent ?? ''),
+      };
+    });
+
+  const english = await read();
+  expect(english.words).toEqual(['Day', 'Month', 'Year']);
+  expect(english.legend).toBe('Date (optional)');
+  expect(english.months).toHaveLength(13);
+  expect([english.months[1], english.months[3]]).toEqual(['January', 'March']);
+  expect(english.picked).toEqual(['14', 'March', '2027']);
+
+  await setCopy(page, HI_COPY);
+  const hindi = await read();
+  expect(hindi.words).toEqual(['दिन', 'महीना', 'वर्ष']);
+  expect(hindi.legend).toBe('Date (वैकल्पिक)');
+  expect([hindi.months[1], hindi.months[3]]).toEqual(['जनवरी', 'मार्च']);
+  expect(hindi.picked).toEqual(['14', 'मार्च', '2027']); // the choice is kept, the digits stay Latin
+  await expect(page.getByRole('combobox', { name: 'महीना' })).toHaveValue('3');
+
+  await setCopy(page, { meta: { locale: 'en-IN', version: 1 } }); // words missing: loud keys, not silence
+  expect((await read()).months[3]).toBe('March');
 });
 
 test('forced colours: borders stay and an error stays thicker than normal', async ({ page }, testInfo) => {
@@ -311,9 +381,9 @@ test('text is inert: markup in label, hint or error is shown as text, never pars
       { tag: 'ss-date', attrs: { label: hostile, hint: hostile, error: hostile, min: '2027-01-01', max: '2027-12-31' } },
     ],
   });
-  await expect(page.locator('ss-date legend')).toHaveText(hostile);
+  await expect(page.locator('ss-date legend')).toHaveText(`${hostile} (optional)`);
   await expect(page.locator('ss-date .ss-hint')).toHaveText(hostile);
-  await expect(page.locator('ss-date .ss-error')).toHaveText(hostile);
+  await expect(page.locator('ss-date .ss-error')).toHaveText(`Error: ${hostile}`);
   expect(await page.locator('ss-date').evaluate((el) => el.querySelectorAll('img, b').length)).toBe(0);
   expect(await page.evaluate(() => 'pwned' in window)).toBe(false);
 });

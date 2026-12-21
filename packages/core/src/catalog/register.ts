@@ -8,6 +8,7 @@ import { defineSsChoiceCards } from './ss-choice-cards';
 import { defineSsChoiceList } from './ss-choice-list';
 import { defineSsDate } from './ss-date';
 import { defineSsDialogPresenter } from './ss-dialog-presenter';
+import { defineSsErrorSummary } from './ss-error-summary';
 import { defineSsHeading } from './ss-heading';
 import { defineSsMoreDetails } from './ss-more-details';
 import { defineSsReview } from './ss-review';
@@ -34,4 +35,5 @@ export function registerCatalog(options: CatalogOptions): void {
   defineSsDate();
   defineSsChoiceList();
   defineSsChoiceCards();
+  defineSsErrorSummary();
 }

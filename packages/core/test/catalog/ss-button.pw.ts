@@ -90,11 +90,6 @@ for (const mode of MODES) {
     await expect(back).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(wide).toBeFocused();
-    // The disabled button is skipped (not a tab stop) and cannot be activated.
-    const book = page.getByRole('button', { name: 'Book room', exact: true });
-    await expect(book).toBeDisabled();
-    await book.click({ force: true });
-    expect(await page.evaluate(() => window.ssFixture.clicks)).toBe(2);
   });
 
   test(`size and width (${mode})`, async ({ page }, testInfo) => {
@@ -175,6 +170,94 @@ test('high-contrast theme: 2 px border and 4 px focus ring in every mode', async
     const ring = await readFocusRing(page.getByRole('button', { name: 'Choose Garden room', exact: true }));
     expect(ring.width).toBe('4px'); // PROPOSED: no "larger" number is documented (see tokens.css)
   }
+});
+
+// D-55: disabled = aria-disabled. The button stays a tab stop (focus is never lost when a
+// focused button becomes disabled) and its reason (described-by) is reachable by Tab.
+for (const mode of MODES) {
+  test('disabled: stays a tab stop with a visible ring, presses ignored, reason described (' + mode + ')', async ({
+    page,
+  }, testInfo) => {
+    await openFixture(page, testInfo, { mode, theme: 'light', specs: SPECS });
+    const book = page.getByRole('button', { name: 'Book room', exact: true });
+    await page.keyboard.press('Tab'); // Choose
+    await page.keyboard.press('Tab'); // Back
+    await page.keyboard.press('Tab'); // Show every room
+    await page.keyboard.press('Tab'); // Book room (disabled, but focusable)
+    await expect(book).toBeFocused();
+    await expect(book).toHaveAttribute('aria-disabled', 'true');
+    await expect(book).toHaveAccessibleDescription('Pick a date first.');
+    const ring = await readFocusRing(book);
+    expect(ring.focusVisible).toBe(true);
+    expect(ring.width).toBe(`${EXPECTED[mode].ring}px`);
+    expect(ring.color).toBe(ring.expectedColor);
+
+    // Enter, Space and a mouse click do nothing: no click event reaches the page.
+    const before = await page.evaluate(() => window.ssFixture.clicks);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Space');
+    await expect(book).toBeFocused(); // pressing keys on it never moves focus away
+    // Last: Safari does not focus a button on a mouse press, so a click may blur it there.
+    await book.click({ force: true });
+    expect(await page.evaluate(() => window.ssFixture.clicks)).toBe(before);
+  });
+}
+
+test('disabled: markup is aria-disabled, never the native disabled attribute', async ({ page }, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+  const attrs = await page.getByRole('button', { name: 'Book room', exact: true }).evaluate((el) => ({
+    native: el.hasAttribute('disabled'),
+    aria: el.getAttribute('aria-disabled'),
+    describedBy: el.getAttribute('aria-describedby'),
+  }));
+  expect(attrs).toEqual({ native: false, aria: 'true', describedBy: 'reason' });
+  // An enabled button carries no aria-disabled at all (not "false").
+  const enabled = await page.getByRole('button', { name: 'Back', exact: true }).getAttribute('aria-disabled');
+  expect(enabled).toBeNull();
+});
+
+test('disabled: disabling the focused button keeps focus on it; enabling restores presses', async ({
+  page,
+}, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+  const result = await page.evaluate(() => {
+    const host = document.querySelector<HTMLElement & { disabled: boolean }>('ss-button');
+    if (host === null) throw new Error('no ss-button');
+    host.focus();
+    const focusedBefore = document.activeElement?.tagName;
+    host.disabled = true;
+    const afterDisable = document.activeElement?.textContent ?? null;
+    const clicksBefore = window.ssFixture.clicks;
+    host.click();
+    const swallowed = window.ssFixture.clicks === clicksBefore;
+    host.disabled = false;
+    host.click();
+    const fired = window.ssFixture.clicks === clicksBefore + 1;
+    const ariaAfter = host.querySelector('button')?.getAttribute('aria-disabled') ?? null;
+    return { focusedBefore, afterDisable, swallowed, fired, ariaAfter };
+  });
+  expect(result).toEqual({
+    focusedBefore: 'BUTTON',
+    afterDisable: 'Choose Garden room',
+    swallowed: true,
+    fired: true,
+    ariaAfter: null,
+  });
+});
+
+test('disabled: a listener on the host or an ancestor never sees a press', async ({ page }, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+  const seen = await page.evaluate(() => {
+    const book = document.querySelectorAll('ss-button')[3];
+    if (book === undefined) throw new Error('fixture button missing');
+    let count = 0;
+    book.addEventListener('click', () => (count += 1));
+    document.body.addEventListener('click', () => (count += 1));
+    (book as HTMLElement).click();
+    book.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    return count;
+  });
+  expect(seen).toBe(0);
 });
 
 test('reduced motion: token flips and no transition is defined', async ({ page }, testInfo) => {

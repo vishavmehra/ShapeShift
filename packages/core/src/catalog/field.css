@@ -60,6 +60,15 @@ ss-date label {
   display: none;
 }
 
+/* Words for assistive technology only (the "Error:" prefix). The box keeps its natural size and
+   is clipped away, so nothing inside the field scrolls or overflows (SC 1.4.10 reflow check). */
+.ss-sr-only {
+  position: absolute;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* AS 2.2: 24 px grid icon; 1.5em is 24 px at the 16 px text of lean mode, and equals one line. */
 :is(ss-text, ss-stepper, ss-date, ss-choice-list) .ss-error svg {
   flex: none;

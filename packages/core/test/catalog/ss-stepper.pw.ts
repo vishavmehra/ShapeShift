@@ -4,6 +4,7 @@
  */
 import { expect, test } from '@playwright/test';
 import type { FixtureSpec } from './fixture/entry';
+import { HI_COPY, installCopySwitch, setCopy } from './copy-switch';
 import { axeMatrix, EXPECTED, MODES, openFixture, readFocusRing, reflowMatrix } from './harness';
 
 const RANGE = 'Between 1 and 6 nights.';
@@ -12,7 +13,7 @@ const SPECS: readonly FixtureSpec[] = [
   { tag: 'ss-heading', attrs: { level: '1', text: 'Choose your stay' } },
   {
     tag: 'ss-stepper',
-    attrs: { label: 'Number of nights', name: 'nights', value: '2', min: '1', max: '6', hint: RANGE },
+    attrs: { label: 'Number of nights', name: 'nights', value: '2', min: '1', max: '6', hint: RANGE, required: '' },
   },
   { tag: 'ss-stepper', attrs: { label: 'Guests', name: 'guests', value: '1', min: '1', max: '4' } },
   { tag: 'ss-stepper', attrs: { label: 'Rooms', name: 'rooms', min: '1', required: '', error: ERROR } },
@@ -30,9 +31,10 @@ test('accessibility tree: label, value, buttons, description and state', async (
     - spinbutton "Number of nights": "2"
     - button "Increase Number of nights"
     - button "Decrease Guests"
-    - spinbutton "Guests": "1"
+    - spinbutton "Guests (optional)": "1"
     - button "Increase Guests"
-    - paragraph: ${ERROR}
+    - paragraph: This is the lowest value.
+    - paragraph: "Error: ${ERROR}"
     - button "Decrease Rooms"
     - spinbutton "Rooms"
     - button "Increase Rooms"
@@ -44,8 +46,9 @@ test('accessibility tree: label, value, buttons, description and state', async (
   await expect(nights).toHaveAttribute('max', '6');
   const rooms = page.getByRole('spinbutton', { name: 'Rooms' });
   await expect(rooms).toHaveAttribute('aria-invalid', 'true');
-  await expect(rooms).toHaveAttribute('aria-required', 'true');
-  await expect(rooms).toHaveAccessibleDescription(ERROR);
+  await expect(rooms).toHaveAttribute('required', '');
+  await expect(rooms).not.toHaveAttribute('aria-required', /.*/);
+  await expect(rooms).toHaveAccessibleDescription(`Error: ${ERROR}`);
 });
 
 test('markup: native number input, visible label, two real buttons; names extend the visible text', async ({
@@ -135,6 +138,8 @@ for (const mode of MODES) {
     await expect(increase).toHaveAttribute('aria-disabled', 'true');
     await expect(increase).toBeFocused();
     await expect(increase).toHaveAccessibleDescription(RANGE); // reason text nearby (A11Y 8A)
+    // The caller's hint already says why, so the component adds no second reason.
+    await expect(page.locator('ss-stepper').first().locator('.ss-limit:not([hidden])')).toHaveCount(0);
     await page.keyboard.press('Enter');
     await expect(nights).toHaveValue('6'); // no change past max
     await expect(decrease).not.toHaveAttribute('aria-disabled', /.*/);
@@ -180,7 +185,7 @@ test('error path: icon + words + thicker border, described and invalid; clears c
   expect(await width(nights)).toBe('1px');
   expect(await width(rooms)).toBe('3px');
   const error = page.locator('ss-stepper .ss-error:not([hidden])');
-  await expect(error).toHaveText(ERROR);
+  await expect(error).toHaveText(`Error: ${ERROR}`);
   await expect(error.locator('svg')).toHaveAttribute('aria-hidden', 'true');
 
   await nights.focus();
@@ -189,7 +194,7 @@ test('error path: icon + words + thicker border, described and invalid; clears c
   await host.evaluate((el) => el.setAttribute('error', 'Choose between 1 and 6 nights.'));
   await expect(nights).toBeFocused();
   await expect(nights).toHaveValue('4');
-  await expect(nights).toHaveAccessibleDescription(`${RANGE} Choose between 1 and 6 nights.`);
+  await expect(nights).toHaveAccessibleDescription(`${RANGE} Error: Choose between 1 and 6 nights.`);
   await host.evaluate((el) => el.removeAttribute('error'));
   await expect(nights).not.toHaveAttribute('aria-invalid', /.*/);
   await expect(nights).toHaveAccessibleDescription(RANGE);
@@ -243,10 +248,121 @@ test('text is inert: markup in label, hint or error is shown as text, never pars
       { tag: 'ss-stepper', attrs: { label: hostile, hint: hostile, error: hostile } },
     ],
   });
-  await expect(page.locator('ss-stepper label')).toHaveText(hostile);
-  await expect(page.locator('ss-stepper .ss-hint')).toHaveText(hostile);
-  await expect(page.locator('ss-stepper .ss-error')).toHaveText(hostile);
+  await expect(page.locator('ss-stepper label')).toHaveText(`${hostile} (optional)`);
+  await expect(page.locator('ss-stepper .ss-hint:not(.ss-limit)')).toHaveText(hostile);
+  await expect(page.locator('ss-stepper .ss-error')).toHaveText(`Error: ${hostile}`);
   await expect(page.locator('ss-stepper button').first()).toHaveAttribute('aria-label', `Decrease ${hostile}`);
   expect(await page.locator('ss-stepper').evaluate((el) => el.querySelectorAll('img, b').length)).toBe(0);
   expect(await page.evaluate(() => 'pwned' in window)).toBe(false);
+});
+
+test('limit reason: with no hint, a visible reason from the copy table describes the unavailable button', async ({
+  page,
+}, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+  const down = page.getByRole('button', { name: 'Decrease Guests', exact: true });
+  const up = page.getByRole('button', { name: 'Increase Guests', exact: true });
+  const guests = page.locator('ss-stepper').nth(1);
+  const reasons = guests.locator('.ss-limit:not([hidden])');
+  await expect(down).toHaveAttribute('aria-disabled', 'true');
+  await expect(down).toHaveAccessibleDescription('This is the lowest value.');
+  await expect(reasons).toHaveText(['This is the lowest value.']);
+  await expect(up).not.toHaveAttribute('aria-describedby', /.*/);
+
+  await up.click(); // 2: no limit is reached, so no reason is shown
+  await expect(reasons).toHaveCount(0);
+  await expect(down).not.toHaveAttribute('aria-describedby', /.*/);
+  await up.click();
+  await up.click(); // 4 = max
+  await expect(page.getByRole('spinbutton', { name: 'Guests' })).toHaveValue('4');
+  await expect(up).toHaveAccessibleDescription('This is the highest value.');
+  await expect(reasons).toHaveText(['This is the highest value.']);
+  // It is text, not colour: the reason keeps the hint look and sits below the row, so pressing
+  // never moves the buttons.
+  const rowBefore = await down.boundingBox();
+  await down.click();
+  expect(await down.boundingBox()).toEqual(rowBefore);
+});
+
+test('a press fires input and change that bubble, and the component adds no live region of its own', async ({
+  page,
+}, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+  const result = await page.evaluate(() => {
+    const seen: { type: string; value: string; bubbles: boolean }[] = [];
+    const root = document.querySelector('main');
+    for (const type of ['input', 'change']) {
+      root?.addEventListener(type, (e) => {
+        seen.push({ type, value: (e.target as HTMLInputElement).value, bubbles: e.bubbles });
+      });
+    }
+    (document.querySelectorAll('ss-stepper')[1]?.querySelectorAll('button')[1] as HTMLButtonElement).click();
+    const live = document.querySelector('ss-stepper [aria-live], ss-stepper [role="status"], ss-stepper [role="alert"]');
+    return { seen, live: live !== null };
+  });
+  // The engine reads the new value to ss-status from this event (accessibility.md §4: two live regions).
+  expect(result.seen).toEqual([
+    { type: 'input', value: '2', bubbles: true },
+    { type: 'change', value: '2', bubbles: true },
+  ]);
+  expect(result.live).toBe(false);
+});
+
+test('value is a property: not written to an attribute, limits follow it, also before connecting (D-56)', async ({
+  page,
+}, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+  const result = await page.evaluate(() => {
+    type Host = HTMLElement & { value: string };
+    const host = document.querySelector('ss-stepper') as Host;
+    host.value = '6';
+    const early = document.createElement('ss-stepper') as Host;
+    early.setAttribute('label', 'Early');
+    early.setAttribute('max', '9');
+    early.value = '7';
+    const before = early.value;
+    document.querySelector('main')?.append(early);
+    return {
+      value: host.value,
+      hostAttr: host.hasAttribute('value'),
+      inputAttr: host.querySelector('input')?.hasAttribute('value'),
+      before,
+      after: early.value,
+      earlyAttr: early.hasAttribute('value'),
+    };
+  });
+  expect(result).toEqual({
+    value: '6',
+    hostAttr: true, // the fixture passed value="2" as its default; the setter must not touch it
+    inputAttr: false,
+    before: '7',
+    after: '7',
+    earlyAttr: false,
+  });
+  expect(await page.locator('ss-stepper').first().getAttribute('value')).toBe('2');
+  await expect(page.getByRole('button', { name: 'Increase Number of nights', exact: true })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  ); // 6 = max, set by the property
+});
+
+test('language switch: button words, labels, reasons and optional word follow one copy table (D-54)', async ({
+  page,
+}, testInfo) => {
+  await installCopySwitch(page, testInfo);
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+  await setCopy(page, HI_COPY);
+  const guests = page.locator('ss-stepper').nth(1);
+  await expect(guests.locator('label')).toHaveText('Guests (वैकल्पिक)');
+  await expect(guests.locator('button')).toHaveText(['घटाएँ', 'बढ़ाएँ']);
+  await expect(guests.locator('button').first()).toHaveAttribute('aria-label', 'घटाएँ Guests');
+  await expect(guests.locator('.ss-limit:not([hidden])')).toHaveText('यह सबसे कम मान है।');
+  // A language that puts the field name first needs no code change, only its own copy text.
+  await setCopy(page, { ...HI_COPY, 'field.stepper.decrease.label': { text: '⟦P1⟧ घटाएँ', params: ['label'] } });
+  const [visible, name] = await guests
+    .locator('button')
+    .first()
+    .evaluate((el) => [el.textContent ?? '', el.getAttribute('aria-label') ?? '']);
+  expect(name).toBe('Guests घटाएँ');
+  expect(name.includes(visible)).toBe(true); // SC 2.5.3: the visible word is inside the name
 });

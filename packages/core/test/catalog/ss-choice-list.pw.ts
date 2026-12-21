@@ -4,8 +4,9 @@
  */
 import { expect, test } from '@playwright/test';
 import type { FixtureSpec } from './fixture/entry';
-import { axeMatrix, EXPECTED, MODES, openFixture, readFocusRing, reflowMatrix } from './harness';
-import type { AfterMount } from './harness';
+import { HI_COPY, installCopySwitch, setCopy } from './copy-switch';
+import { axeMatrix, EXPECTED, MODES, openFixture, readFocusRing, reflowMatrix, THEMES } from './harness';
+import type { AfterMount, Theme } from './harness';
 import type { ChoiceOption } from '../../src/catalog/ss-choice-list';
 
 const ROOMS: readonly ChoiceOption[] = [
@@ -29,7 +30,7 @@ const SPECS: readonly FixtureSpec[] = [
   { tag: 'ss-heading', attrs: { level: '1', text: 'Your stay' } },
   { tag: 'ss-choice-list', attrs: { legend: 'Choose a room', name: 'room', hint: 'Prices are per night.' } },
   { tag: 'ss-choice-list', attrs: { legend: 'How will you arrive?', name: 'arrive', mode: 'immediate' } },
-  { tag: 'ss-choice-list', attrs: { legend: 'Meal plan', name: 'meals', error: ERROR } },
+  { tag: 'ss-choice-list', attrs: { legend: 'Meal plan', name: 'meals', required: '', error: ERROR } },
 ];
 
 const setup: AfterMount = (page) =>
@@ -43,7 +44,7 @@ async function open(
   page: Parameters<AfterMount>[0],
   testInfo: Parameters<typeof openFixture>[1],
   mode: (typeof MODES)[number],
-  theme: 'light' | undefined = 'light',
+  theme: Theme | undefined = 'light',
 ): Promise<void> {
   await openFixture(page, testInfo, theme === undefined ? { mode, specs: SPECS } : { mode, theme, specs: SPECS });
   await setup(page);
@@ -56,7 +57,7 @@ test('accessibility tree: groups named by legend, counted radios, button list', 
   await open(page, testInfo, 'lean');
   await expect(page.locator('main')).toMatchAriaSnapshot(`
     - heading "Your stay" [level=1]
-    - group "Choose a room":
+    - radiogroup "Choose a room (optional)":
       - paragraph: Prices are per night.
       - radio "Garden room, 4,200 rupees a night"
       - radio "Sea view room, 5,800 rupees a night"
@@ -68,15 +69,15 @@ test('accessibility tree: groups named by legend, counted radios, button list', 
           - button "By car"
         - listitem:
           - button "By train"
-    - group "Meal plan":
-      - paragraph: ${ERROR}
+    - radiogroup "Meal plan":
+      - paragraph: "Error: ${ERROR}"
       - radio "No meals"
       - radio "Breakfast"
   `);
-  await expect(page.getByRole('group', { name: 'Choose a room' })).toHaveAccessibleDescription(
+  await expect(page.getByRole('radiogroup', { name: 'Choose a room' })).toHaveAccessibleDescription(
     'Prices are per night.',
   );
-  await expect(page.getByRole('group', { name: 'Meal plan' })).toHaveAccessibleDescription(ERROR);
+  await expect(page.getByRole('radiogroup', { name: 'Meal plan' })).toHaveAccessibleDescription(`Error: ${ERROR}`);
 });
 
 test('markup: fieldset + legend, native radios sharing a name inside labels; no custom roles on radios', async ({
@@ -96,12 +97,12 @@ test('markup: fieldset + legend, native radios sharing a name inside labels; no 
     };
   });
   expect(info.fieldsets).toBe(1);
-  expect(info.legend).toBe('Choose a room');
+  expect(info.legend).toBe('Choose a room (optional)');
   expect(info.types).toEqual(['radio']);
   expect(info.names).toEqual(['room']);
   expect(info.wrapped).toBe(true);
   expect(info.roles).toEqual([null, null, null, null]);
-  expect(info.invalid).toEqual([null, null, null, null]); // aria-invalid is not allowed on a radio
+  expect(info.invalid).toEqual([null, null, null, null]); // the state lives on the radiogroup (D-52)
 });
 
 for (const mode of MODES) {
@@ -230,14 +231,14 @@ test('error path: icon + words + a thicker rule, described by the group; clears 
   page,
 }, testInfo) => {
   await open(page, testInfo, 'lean');
-  const meals = page.getByRole('group', { name: 'Meal plan' });
-  const rooms = page.getByRole('group', { name: 'Choose a room' });
+  const meals = page.getByRole('radiogroup', { name: 'Meal plan' });
+  const rooms = page.getByRole('radiogroup', { name: 'Choose a room' });
   const rule = (g: typeof meals): Promise<string> =>
     g.evaluate((el) => getComputedStyle(el).borderInlineStartWidth);
   expect(await rule(rooms)).toBe('0px');
   expect(await rule(meals)).toBe('3px'); // 3 x --ss-border-width: not colour alone
   const error = meals.locator('.ss-error:not([hidden])');
-  await expect(error).toHaveText(ERROR);
+  await expect(error).toHaveText(`Error: ${ERROR}`);
   await expect(error.locator('svg')).toHaveAttribute('aria-hidden', 'true');
 
   await meals.getByRole('radio', { name: 'Breakfast' }).check();
@@ -317,11 +318,157 @@ test('text is inert: markup in legend, hint, error or labels is shown as text, n
       el.items = [{ value: text, label: text }];
     });
   }, hostile);
-  await expect(page.locator('ss-choice-list legend').first()).toHaveText(hostile);
+  await expect(page.locator('ss-choice-list legend').first()).toHaveText(`${hostile} (optional)`);
   await expect(page.locator('ss-choice-list .ss-hint').first()).toHaveText(hostile);
-  await expect(page.locator('ss-choice-list .ss-error').first()).toHaveText(hostile);
+  await expect(page.locator('ss-choice-list .ss-error').first()).toHaveText(`Error: ${hostile}`);
   await expect(page.locator('ss-choice-list label')).toHaveText(hostile);
   await expect(page.locator('ss-choice-list ss-button button')).toHaveText(hostile);
   expect(await page.locator('ss-choice-list').evaluateAll((els) => els.map((el) => el.querySelectorAll('img, b').length))).toEqual([0, 0]);
   expect(await page.evaluate(() => 'pwned' in window)).toBe(false);
 });
+
+test('radio mode is a radiogroup carrying aria-required and aria-invalid; immediate mode stays a plain group (D-52)', async ({
+  page,
+}, testInfo) => {
+  await open(page, testInfo, 'lean');
+  const read = (): Promise<{ role: string | null; required: string | null; invalid: string | null }[]> =>
+    page.locator('ss-choice-list fieldset').evaluateAll((els) =>
+      els.map((el) => ({
+        role: el.getAttribute('role'),
+        required: el.getAttribute('aria-required'),
+        invalid: el.getAttribute('aria-invalid'),
+      })),
+    );
+  expect(await read()).toEqual([
+    { role: 'radiogroup', required: null, invalid: null },
+    { role: null, required: null, invalid: null },
+    { role: 'radiogroup', required: 'true', invalid: 'true' },
+  ]);
+  // Each state follows its attribute, in both directions.
+  await page.evaluate(() => {
+    const [rooms, , meals] = document.querySelectorAll('ss-choice-list');
+    rooms?.setAttribute('required', '');
+    meals?.removeAttribute('error');
+  });
+  expect(await read()).toEqual([
+    { role: 'radiogroup', required: 'true', invalid: null },
+    { role: null, required: null, invalid: null },
+    { role: 'radiogroup', required: 'true', invalid: null },
+  ]);
+  // A group of buttons that act at once is not a radiogroup and has nothing to require.
+  await page.evaluate(() => {
+    const [rooms] = document.querySelectorAll('ss-choice-list');
+    rooms?.setAttribute('mode', 'immediate');
+  });
+  expect((await read())[0]).toEqual({ role: null, required: null, invalid: null });
+  await expect(page.locator('ss-choice-list legend').first()).toHaveText('Choose a room');
+});
+
+test('required: the legend says "(optional)" for the rest, in words, never by colour (D-51, SC 3.3.2)', async ({
+  page,
+}, testInfo) => {
+  await open(page, testInfo, 'lean');
+  const legends = await page.locator('ss-choice-list legend').allTextContents();
+  expect(legends).toEqual(['Choose a room (optional)', 'How will you arrive?', 'Meal plan']);
+  await expect(page.getByRole('radiogroup', { name: 'Meal plan', exact: true })).toBeVisible();
+});
+
+test('value is a property: kept when the options arrive later, never written to an attribute (D-56)', async ({
+  page,
+}, testInfo) => {
+  await openFixture(page, testInfo, {
+    mode: 'lean',
+    theme: 'light',
+    specs: [
+      { tag: 'ss-heading', attrs: { level: '1', text: 'Your stay' } },
+      { tag: 'ss-choice-list', attrs: { legend: 'Choose a room', name: 'room', required: '' } },
+    ],
+  });
+  const result = await page.evaluate((rooms) => {
+    const host = document.querySelector('ss-choice-list');
+    if (host === null) throw new Error('missing host');
+    host.value = 'sea'; // before any option exists
+    const early = host.value;
+    host.items = rooms;
+    return { early, value: host.value, attr: host.hasAttribute('value') };
+  }, ROOMS);
+  expect(result).toEqual({ early: 'sea', value: 'sea', attr: false });
+  await expect(page.getByRole('radio', { name: /^Sea view/ })).toBeChecked();
+
+  // The person chooses another; a later re-render of the options keeps what they chose.
+  await page.getByRole('radio', { name: /^Garden room/ }).check();
+  const after = await page.evaluate((rooms) => {
+    const host = document.querySelector('ss-choice-list');
+    if (host === null) throw new Error('missing host');
+    host.items = rooms.slice(0, 3);
+    return { value: host.value, attr: host.hasAttribute('value') };
+  }, ROOMS);
+  expect(after).toEqual({ value: 'garden', attr: false });
+  await expect(page.getByRole('radio', { name: /^Garden room/ })).toBeChecked();
+});
+
+test('language switch: the optional word and the error word follow the copy table (D-54)', async ({
+  page,
+}, testInfo) => {
+  await installCopySwitch(page, testInfo);
+  await open(page, testInfo, 'lean');
+  await setCopy(page, HI_COPY);
+  await expect(page.locator('ss-choice-list legend').first()).toHaveText('Choose a room (वैकल्पिक)');
+  await expect(page.locator('ss-choice-list .ss-error:not([hidden])')).toHaveText(`त्रुटि: ${ERROR}`);
+});
+
+for (const mode of MODES) {
+  test(`radio scales with the mode: 1.5 x the text size (${mode})`, async ({ page }, testInfo) => {
+    await open(page, testInfo, mode);
+    const box = await page.getByRole('radio', { name: /^Garden room/ }).boundingBox();
+    if (box === null) throw new Error('missing bounding box');
+    expect(box.width).toBeCloseTo(EXPECTED[mode].textPx * 1.5, 1);
+    expect(box.height).toBeCloseTo(EXPECTED[mode].textPx * 1.5, 1);
+  });
+}
+
+// Non-text contrast (SC 1.4.11): the ring of an UNCHECKED radio is what shows where to choose.
+// It is drawn by the browser, so this samples real pixels instead of trusting a token.
+const contrastOfRing = async (
+  page: Parameters<AfterMount>[0],
+  radio: ReturnType<Parameters<AfterMount>[0]['locator']>,
+): Promise<number> => {
+  const png = await radio.screenshot();
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    if (ctx === null) throw new Error('no 2d context');
+    ctx.drawImage(img, 0, 0);
+    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const at = (x: number, y: number): number[] => [0, 1, 2].map((c) => data[(y * width + x) * 4 + c] ?? 0);
+    const luminance = (rgb: number[]): number => {
+      const [r = 0, g = 0, b = 0] = rgb.map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a: number[], b: number[]): number => {
+      const [hi, lo] = [Math.max(luminance(a), luminance(b)), Math.min(luminance(a), luminance(b))];
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const background = at(0, 0); // the corner lies outside the circle: the row's own background
+    let best = 1;
+    for (let x = 0; x < width / 2; x += 1) best = Math.max(best, ratio(at(x, Math.floor(height / 2)), background));
+    for (let y = 0; y < height / 2; y += 1) best = Math.max(best, ratio(at(Math.floor(width / 2), y), background));
+    return best;
+  }, png.toString('base64'));
+};
+
+for (const theme of THEMES) {
+  test(`unchecked radio ring is at least 3:1 against the row (${theme})`, async ({ page }, testInfo) => {
+    await open(page, testInfo, 'large-simple', theme);
+    const ratio = await contrastOfRing(page, page.getByRole('radio', { name: /^Sea view/ }));
+    expect(ratio).toBeGreaterThanOrEqual(3);
+  });
+}
