@@ -30,19 +30,19 @@ export const request = (store: FlowStore, action: string, key = `key-${action}`)
   store.dispatch({ type: 'ActionRequested', action, idemKey: key }).ok;
 
 /** Answer the in-flight request with `status` (the port does this after `execute`). */
-export function receive(store: FlowStore, status: ReceiptStatus): boolean {
+export function receive(store: FlowStore, status: ReceiptStatus, id?: string): boolean {
   const inf = store.state().inflight;
   if (!inf) return false;
   return store.dispatch({
     type: 'ReceiptReceived',
     flowEventId: inf.eventId as never,
-    receipts: [{ action: inf.action, status, receiptId: `r-${inf.action}` as ReceiptId }],
+    receipts: [{ action: inf.action, status, receiptId: (id ?? `r-${inf.action}`) as ReceiptId }],
   }).ok;
 }
 
-/** Play a read/write step: request, then receive. */
-export const run = (store: FlowStore, action: string, status: ReceiptStatus = 'succeeded'): boolean =>
-  request(store, action) && receive(store, status);
+/** Play a read/write step: request, then receive. `id` is the receipt id (real ones are unique per call). */
+export const run = (store: FlowStore, action: string, status: ReceiptStatus = 'succeeded', id?: string): boolean =>
+  request(store, action) && receive(store, status, id);
 
 /** Dates, search, room, hold and quote done. Leaves the store on `guest_details`. */
 export function toGuestDetails(store: FlowStore): void {
