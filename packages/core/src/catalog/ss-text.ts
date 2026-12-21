@@ -13,8 +13,11 @@
  *  - `required` sets the native `required` on the control (D-51, SC 3.3.2: AT announces
  *    "required"); no marker. A field WITHOUT it is optional and says so in words: the label ends
  *    with the copy key field.optional ("(optional)"), so name and visible text stay equal.
- *    VERIFY IN BROWSER: Chromium reports invalid=false for an untouched native required field
- *    (proved in ss-text.pw.ts through the accessibility tree); Firefox and WebKit are still open.
+ *    VERIFY IN BROWSER: whether an untouched native required field is exposed as invalid in
+ *    each engine's own accessibility tree. OPEN in all three: ss-text.pw.ts only guards this
+ *    component's DOM state (no aria-invalid), and Playwright's ariaSnapshot reads that attribute,
+ *    not the native tree. Chromium was probed once through CDP (invalid was not reported);
+ *    Firefox and WebKit have no probe yet.
  *  - Typing and focus survive attribute changes: only the attributes that changed are synced.
  *  - The words the component adds ("(optional)", "Error:") follow the active copy table and are
  *    redrawn when it changes (catalog-copy.ts, D-54).

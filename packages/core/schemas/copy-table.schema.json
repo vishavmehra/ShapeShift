@@ -25,7 +25,8 @@
       "properties": {
         "text": { "type": "string", "pattern": "\\S" },
         "boundTo": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-        "params": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" } }
+        "params": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" } },
+        "noModel": { "description": "Money and commitment copy: model wording is never used for this key (D-78).", "type": "boolean" }
       },
       "required": ["text"],
       "additionalProperties": false

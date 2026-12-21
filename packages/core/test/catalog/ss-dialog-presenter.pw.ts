@@ -435,3 +435,73 @@ for (const mode of MODES) {
     expect(axe.incomplete.filter((entry) => !entry.startsWith('color-contrast'))).toEqual([]);
   });
 }
+
+for (const [name, request] of [
+  ['confirm', CONFIRM],
+  ['consent', CONSENT],
+] as const) {
+  test(`the body describes the dialog: sentence, lines and quote are read on open, still role=dialog (${name}, D-82)`, async ({
+    page,
+  }, testInfo) => {
+    await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+    await open(page, request);
+    const dialog = page.getByRole('dialog');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0); // the screen reader matrix decides later
+    await expect(dialog).toHaveAccessibleName(request.heading);
+    const wanted = [
+      ...(request.paragraphs ?? []),
+      ...(request.lines ?? []).flatMap((l) => [l.term, l.value]),
+      ...(request.quote === undefined ? [] : [request.quote]),
+    ];
+    const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for (const part of wanted) await expect(dialog).toHaveAccessibleDescription(new RegExp(escape(part)));
+    // The description is the one wrapper around the body: not the heading, not the buttons.
+    const shape = await dialog.evaluate((el) => {
+      const target = document.getElementById(el.getAttribute('aria-describedby') ?? '');
+      return {
+        inside: target !== null && el.contains(target),
+        text: target?.textContent ?? '',
+        parent: target?.parentElement === el,
+      };
+    });
+    expect(shape.inside).toBe(true);
+    expect(shape.parent).toBe(true);
+    expect(shape.text).not.toContain(request.heading);
+    expect(shape.text).not.toContain(request.acceptLabel);
+    expect(shape.text).not.toContain(request.declineLabel);
+  });
+}
+
+test('a heading-only request has no body, so no aria-describedby points at nothing (D-82)', async ({
+  page,
+}, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+  await open(page, { heading: 'Go on?', declineLabel: 'No', acceptLabel: 'Yes' });
+  await expect(page.getByRole('dialog')).not.toHaveAttribute('aria-describedby', /.*/);
+});
+
+test('a review line whose value is false or undefined is refused, and never printed (D-82, I4)', async ({
+  page,
+}, testInfo) => {
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+  const bad: [string, unknown][] = [
+    ['false value', { term: 'Pets', value: false }],
+    ['undefined value', { term: 'Late arrival', value: undefined }],
+    ['undefined term', { term: undefined, value: '₹600' }],
+  ];
+  for (const [label, line] of bad) {
+    await page.evaluate((l) => {
+      window.ssFixture.decisions.length = 0;
+      window.ssFixture.present({
+        heading: 'Book this room?',
+        lines: [{ term: 'Total', value: '₹9,000' }, l as { term: string; value: string }],
+        declineLabel: 'No, go back',
+        acceptLabel: 'Yes, book it',
+      });
+    }, line);
+    await expect.poll(() => decisions(page), label).toEqual(['error:ss-dialog-presenter: invalid-request']);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const body = (await page.locator('body').textContent()) ?? '';
+    expect(body, label).not.toMatch(/\b(false|undefined)\b/);
+  }
+});

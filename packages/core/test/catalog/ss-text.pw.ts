@@ -247,11 +247,12 @@ test('required: the native attribute, no aria-required; "(optional)" is visible 
   expect(after[1]).toEqual({ label: 'Email address (optional)', required: false, ariaRequired: null });
 });
 
-test('required: an untouched required field is not exposed as invalid (all three engines)', async ({
+test('required: the DOM carries [required] and no aria-invalid before any interaction (DOM state only)', async ({
   page,
 }, testInfo) => {
-  // Playwright's accessibility snapshot reads each engine's own tree, so this holds in
-  // Chromium, Firefox and WebKit (it replaced a Chromium-only CDP probe).
+  // This guards OUR markup. Playwright's ariaSnapshot() marks [invalid] only from the DOM
+  // aria-invalid attribute, so it does not show what Firefox or WebKit expose natively for an
+  // untouched required field. That stays open as the VERIFY IN BROWSER marker in ss-text.ts.
   await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
   const snapshot = await page.getByRole('textbox', { name: 'Email address' }).ariaSnapshot();
   expect(snapshot).toContain('[required]');

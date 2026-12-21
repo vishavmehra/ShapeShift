@@ -47,7 +47,14 @@ ss-dialog-presenter > dialog > h2:focus-visible {
   outline-offset: var(--ss-focus-ring);
 }
 
-ss-dialog-presenter > dialog > p {
+/* The sentence, the lines and the quote share one wrapper: it is what aria-describedby names. */
+ss-dialog-presenter .ss-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap);
+}
+
+ss-dialog-presenter .ss-dialog-body > p {
   margin: 0;
   overflow-wrap: anywhere;
 }

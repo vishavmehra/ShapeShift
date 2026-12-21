@@ -7,7 +7,11 @@
  * wants (docs/api-contracts.md §10E).
  *
  *  - ONE native <dialog>, opened with showModal() (focus trap and inert background are the
- *    browser's), named by aria-labelledby -> its h2.
+ *    browser's), named by aria-labelledby -> its h2 and described by aria-describedby -> ONE
+ *    wrapper holding the sentence, the review lines and the quote, so the body is read on open
+ *    (D-82). It stays role=dialog, not alertdialog; the screen reader matrix revisits that.
+ *    VERIFY IN SCREEN READER: the description is read when the dialog opens with focus on the h2
+ *    (NVDA + Firefox/Chrome, JAWS, VoiceOver + Safari).
  *  - Focus goes to the h2 on open (never to "Yes"/"Allow"); on close it returns to the
  *    opener, if that element is still in the page (flow.md §14). When it is gone the flow
  *    moves focus to the new screen's h1 after the returned promise settles.
@@ -76,6 +80,19 @@ function button(label: string): HTMLElement {
   return b;
 }
 
+/**
+ * Every line must be real text. A boolean false or an undefined that slipped through would print
+ * as "false" or hide a line the visitor must see (I8), so such a request is refused outright and
+ * the port falls back to the runtime's own dialog.
+ */
+function printable(request: DialogRequest): boolean {
+  const lines: readonly unknown[] = request.lines ?? [];
+  return lines.every((line) => {
+    const { term, value } = (line ?? {}) as { term?: unknown; value?: unknown };
+    return typeof term === 'string' && typeof value === 'string';
+  });
+}
+
 interface Built {
   readonly dialog: HTMLDialogElement;
   readonly heading: HTMLHeadingElement;
@@ -93,13 +110,20 @@ function build(request: DialogRequest): Built {
   heading.textContent = request.heading;
   dialog.setAttribute('aria-labelledby', heading.id);
   dialog.append(heading);
-  for (const text of request.paragraphs ?? []) dialog.append(paragraph(text));
-  if (request.lines !== undefined && request.lines.length > 0) dialog.append(buildLineList(request.lines));
+  const body = document.createElement('div');
+  body.className = 'ss-dialog-body';
+  body.id = `ss-dialog-${dialogCounter}-b`;
+  for (const text of request.paragraphs ?? []) body.append(paragraph(text));
+  if (request.lines !== undefined && request.lines.length > 0) body.append(buildLineList(request.lines));
   if (request.quote !== undefined && request.quote !== '') {
     const quote = document.createElement('blockquote');
     quote.className = 'ss-dialog-quote';
     quote.textContent = request.quote;
-    dialog.append(quote);
+    body.append(quote);
+  }
+  if (body.childElementCount > 0) {
+    dialog.setAttribute('aria-describedby', body.id);
+    dialog.append(body);
   }
   const decline = button(request.declineLabel);
   const accept = button(request.acceptLabel);
@@ -122,7 +146,7 @@ export class SsDialogPresenter extends HTMLElement {
   present(request: DialogRequest): Promise<DialogDecision> {
     if (!this.isConnected) return Promise.reject(new DialogPresenterError('not-connected'));
     if (this.#settle !== null) return Promise.reject(new DialogPresenterError('busy'));
-    if (request.heading === '' || request.declineLabel === '' || request.acceptLabel === '') {
+    if (request.heading === '' || request.declineLabel === '' || request.acceptLabel === '' || !printable(request)) {
       return Promise.reject(new DialogPresenterError('invalid-request'));
     }
     const opener =

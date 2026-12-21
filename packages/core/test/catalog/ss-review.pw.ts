@@ -241,3 +241,31 @@ test('markup in a value is shown as characters and never runs (R4)', async ({ pa
   await page.waitForTimeout(100);
   expect(await page.evaluate(() => window.name)).toBe('');
 });
+
+test('two groups give two different Change names: the group label is part of the name (D-84)', async ({
+  page,
+}, testInfo) => {
+  await openFixture(page, testInfo, {
+    mode: 'lean',
+    theme: 'light',
+    specs: [
+      review([
+        { id: 'stay', label: 'Stay details', lines: STAY, changeLabel: 'Change' },
+        { id: 'guest', label: 'Guest details', lines: GUEST, changeLabel: 'Change' },
+        { id: 'extras', lines: GUEST, changeLabel: 'Change' }, // no group label: the generic fallback
+      ]),
+    ],
+  });
+  const names = await page.getByRole('button').evaluateAll((els) => els.map((el) => el.textContent));
+  expect(names).toEqual(['Change Stay details', 'Change Guest details', 'Change']);
+  // The visible text is the whole name (WCAG 2.5.3), and the event still says which group.
+  await page.evaluate(() => {
+    (window as unknown as { seen: string[] }).seen = [];
+    document.addEventListener('ss-review-change', (e) =>
+      (window as unknown as { seen: string[] }).seen.push((e as CustomEvent<{ group: string }>).detail.group),
+    );
+  });
+  await page.getByRole('button', { name: 'Change Guest details', exact: true }).click();
+  await page.getByRole('button', { name: 'Change Stay details', exact: true }).click();
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(['guest', 'stay']);
+});

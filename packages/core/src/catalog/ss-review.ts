@@ -11,14 +11,18 @@
  *    above, and the word "Total" mark the total, so emphasis never depends on colour.
  *  - `heading` is resolved copy. Omit it when the plan already has its own ss-heading, so a
  *    screen never carries two h1 elements.
- *  - "Change" is a <button> (it acts in the app, it does not load a URL), labelled by the
- *    caller ("Change name and email") so the visible text names the group (WCAG 2.5.3).
- *    Activating it fires `ss-review-change` with detail { group } (bubbles). The flow, not
- *    this element, decides where that goes.
+ *  - "Change" is a <button> (it acts in the app, it does not load a URL). Several groups must
+ *    not give several buttons with the same name (D-84, SC 2.4.6): when a group has a `label`
+ *    ("Guest details") the button reads "Change Guest details" (copy key
+ *    action.change.group.label, the group in a placeholder, so a language may reorder it).
+ *    Without a `label` the caller's own `changeLabel` is used as given. The visible text is the
+ *    whole name (WCAG 2.5.3). Activating it fires `ss-review-change` with detail { group }
+ *    (bubbles). The flow, not this element, decides where that goes.
  *  - Assign `groups` to render; assigning again re-renders from scratch.
  *
  * R4: nodes come from createElement/textContent only.
  */
+import { copyText, onCatalogCopyChange } from './catalog-copy';
 import { buildLineList } from './review-lines';
 import type { ReviewLine } from './review-lines';
 
@@ -28,7 +32,12 @@ export interface ReviewGroup {
   /** Stable id; sent back in the change event. */
   readonly id: string;
   readonly lines: readonly ReviewLine[];
-  /** Resolved label of this group's change button. Omit for a group that cannot be changed. */
+  /** Resolved name of the group ("Guest details"). Makes the change button's name unique. */
+  readonly label?: string;
+  /**
+   * Resolved text of this group's change button, used as given when there is no `label` (the
+   * generic "Change"). Omit for a group that cannot be changed: it then has no button.
+   */
   readonly changeLabel?: string;
 }
 
@@ -39,6 +48,7 @@ export class SsReview extends HTMLElement {
 
   #groups: readonly ReviewGroup[] = [];
   #heading: HTMLElement | null = null;
+  #stopWatching: (() => void) | null = null;
   readonly #body = document.createElement('div');
 
   constructor() {
@@ -58,6 +68,13 @@ export class SsReview extends HTMLElement {
     this.#syncHeading();
     this.#renderBody();
     this.append(this.#body);
+    this.#stopWatching?.();
+    this.#stopWatching = onCatalogCopyChange(() => this.#renderBody()); // the "Change <group>" words
+  }
+
+  disconnectedCallback(): void {
+    this.#stopWatching?.();
+    this.#stopWatching = null;
   }
 
   attributeChangedCallback(): void {
@@ -95,7 +112,8 @@ export class SsReview extends HTMLElement {
     section.append(buildLineList(group.lines));
     if (group.changeLabel !== undefined && group.changeLabel !== '') {
       const change = document.createElement('ss-button');
-      change.setAttribute('label', group.changeLabel);
+      const name = group.label ?? '';
+      change.setAttribute('label', name === '' ? group.changeLabel : copyText('action.change.group.label', [name]));
       change.addEventListener('click', () => {
         this.dispatchEvent(
           new CustomEvent(REVIEW_CHANGE_EVENT, { detail: { group: group.id }, bubbles: true }),

@@ -11,7 +11,7 @@
  * ss-more-details so the count stays visible (I6). `lang` is the native attribute and reaches
  * the paragraphs by inheritance.
  *
- * Contract note: accessibility.md §5 has no row for this component yet (see report).
+ * Contract: docs/accessibility.md §5.15.
  */
 import { splitParagraphs } from './paragraphs';
 
