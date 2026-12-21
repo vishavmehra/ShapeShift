@@ -3,7 +3,7 @@
 //   tools/no-skips-reporter.mjs                   a skipped test must fail the job
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -71,3 +71,33 @@ describe('no-skips-reporter', () => {
     expect(r.out).toMatch(/SKIPPED IN CI: needs the clone \(no clone here\)/);
   });
 });
+
+// The check job lists every command of `npm run check` as its own step, and every step after
+// `validators:check` runs even when an earlier one failed (D-128), so one red step hides nothing.
+describe('ci.yml check job', () => {
+  const root = join(tools, '..');
+  const scripts = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts;
+  const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+  const job = ci.slice(ci.indexOf('\n  check:'), ci.indexOf('\n  e2e:'));
+  const steps = job.split(/\n(?=      - )/).slice(1);
+  // The commands of a script, following `npm run <script>` links until a real command is reached.
+  const leaves = (name) =>
+    scripts[name].split('&&').flatMap((part) => {
+      const m = part.trim().match(/^npm run (\S+)$/);
+      return m && scripts[m[1]] ? leaves(m[1]) : [name];
+    });
+
+  it('has a step for every command of `npm run check`', () => {
+    for (const leaf of leaves('check')) {
+      expect(steps.some((step) => new RegExp(`- run: npm run ${leaf}\\s*(\\n|$)`).test(step)), leaf).toBe(true);
+    }
+  });
+  it('runs every step after validators:check even when an earlier step failed', () => {
+    const first = steps.findIndex((step) => step.includes('npm run validators:check'));
+    expect(first).toBeGreaterThan(0);
+    const later = steps.slice(first + 1);
+    expect(later.length).toBeGreaterThan(6);
+    for (const step of later) expect(step, step.split('\n')[0]).toContain('!cancelled()');
+  });
+});
+

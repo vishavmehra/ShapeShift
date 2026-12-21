@@ -16,7 +16,9 @@
   "scripts": {
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
-    "test": "npm run test --workspaces --if-present && vitest run --passWithNoTests --testTimeout=120000 tools/test",
+    "test": "npm run test:workspaces && npm run test:tools",
+    "test:workspaces": "npm run test --workspaces --if-present",
+    "test:tools": "vitest run --passWithNoTests --testTimeout=120000 tools/test",
     "build": "npm run build --workspaces --if-present",
     "check": "npm run typecheck && npm run lint && npm run check:static && npm run test",
     "test:hooks": "bash tools/hooks/test-pre-commit.sh",

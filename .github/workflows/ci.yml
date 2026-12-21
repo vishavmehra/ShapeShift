@@ -50,40 +50,61 @@ jobs:
       # `npm run validators`.
       - run: npm run validators:check
 
-      # Typecheck, lint (including the import-boundary rules), the static guards on sources (S1, S2, S3)
-      # and unit/property tests.
-      - run: npm run check
+      # Every step from here on runs even when an earlier one failed, so one red step hides nothing
+      # (D-128); the job still ends red. The next five are the commands of `npm run check`, one step
+      # each; tools/test/ci-tools.test.mjs keeps this list equal to that script.
+      - run: npm run typecheck
+        if: ${{ !cancelled() }}
+      # Lint includes the import-boundary rules.
+      - run: npm run lint
+        if: ${{ !cancelled() }}
+      # Static guards on sources: S1 core, S2 site code, S3 key literals.
+      - run: npm run check:static
+        if: ${{ !cancelled() }}
+      - run: npm run test:workspaces
+        if: ${{ !cancelled() }}
+      - run: npm run test:tools
+        if: ${{ !cancelled() }}
 
       # Proves the pre-commit hook in throwaway repos.
       - run: npm run test:hooks
+        if: ${{ !cancelled() }}
 
       # Site tests (node:test). tools/no-skips-reporter.mjs fails the job if any test is skipped, so
       # the hotel network freshness check cannot silently pass without the clone.
       - run: npm run test:sites:ci
+        if: ${{ !cancelled() }}
 
       # build_network.mjs --check per site, check_partner.mjs where a site calls a partner, and the
       # proof that tools/runtime-integrity.json describes exactly the pinned upstream runtime.
       - run: npm run conformance
+        if: ${{ !cancelled() }}
 
       # Vendored runtime bytes match tools/runtime-integrity.json.
       - run: npm run integrity
+        if: ${{ !cancelled() }}
 
       # Builds the core bundle (the size report is in this step's log), rebuilds each site's network
       # with the pinned upstream script, copies the engine into sites/*/shapeshift/ and re-checks
       # the runtime bytes. The committed network files must come out unchanged.
       - run: npm run sites:build
+        id: sites-build
+        if: ${{ !cancelled() }}
       - name: Generated site files are committed
+        if: ${{ !cancelled() && steps.sites-build.outcome == 'success' }}
         run: git diff --exit-code -- sites
 
       # The browser CSP has no 'unsafe-eval': the bundle must not contain `new Function`, `Function(`
       # or `eval(` (Ajv compiles with new Function; only precompiled standalone validators may ship).
       - run: npm run check:no-eval
+        if: ${{ !cancelled() }}
 
       # Static guards S1 and S3 (security-2026-12-21b) on what actually ships: the bundle must hold no
       # provider host, browser storage, cookie, network, worker or dynamic import, and no file under
       # sites/ (including the engine copies in sites/*/shapeshift/) may hold a full-length API key.
-      # S1 on the sources and S2 run earlier, inside `npm run check`.
+      # S1 on the sources and S2 run earlier, in the `check:static` step.
       - run: npm run check:static:dist
+        if: ${{ !cancelled() }}
 
   e2e:
     name: e2e (Chromium, Firefox, WebKit)
