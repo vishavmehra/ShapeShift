@@ -10,6 +10,10 @@ export const DWELL_COOLDOWN_MS = 600; // §2 no repeat activation while resting 
 export const MAGNET_RADIUS_PX = 48; // §2 snap radius for imprecise pointing
 export const VOICE_ACCEPT = 0.72; // §2 min match score; below ~0.7 near-names collide
 export const VOICE_MARGIN = 0.1; // §2 top match must beat the second by this much
+// PROPOSED (inputs-io, awaiting approval): the three numbers the voice matcher needs beyond the two above.
+export const VOICE_TOKEN_WEIGHT = 0.6; // §2 weight of word overlap in the score; the phonetic part is 1 minus this (models §10B)
+export const VOICE_ASK_MIN = 0.45; // §2 below this a near-miss is not even offered ("Did you mean"); it must exceed the phonetic part so sound alone never asks
+export const VOICE_MAX_CHARS = 400; // §2 longest transcript the matcher reads; an 8 s utterance is about 150 characters (performance §6.1)
 export const ONE_EURO_MIN_CUTOFF_HZ = 1.0; // §2 jitter at rest
 export const ONE_EURO_BETA = 0.007; // §2 lag at speed
 export const HEAD_GAIN = 2.5; // §2 small head motion covers the screen
@@ -88,6 +92,7 @@ export const VAULT_MAX_FIELDS = 10; // §10D only what bookings need
 /** Doc-style access (`T.HOLD_WARNING_MS`, config §10K). Same values as the named exports. */
 export const T = {
   DWELL_MS, DWELL_COOLDOWN_MS, MAGNET_RADIUS_PX, VOICE_ACCEPT, VOICE_MARGIN,
+  VOICE_TOKEN_WEIGHT, VOICE_ASK_MIN, VOICE_MAX_CHARS,
   ONE_EURO_MIN_CUTOFF_HZ, ONE_EURO_BETA, HEAD_GAIN, HEAD_FPS_TARGET,
   SMILE_GESTURE_THRESHOLD, SMILE_GESTURE_HOLD_MS,
   SLOW_NOTICE_MS, STILL_WORKING_MS, TURN_SLOW_MS, PARTNER_ABANDON_MS, RECONCILE_FIRST_MS,
@@ -117,6 +122,7 @@ const INF = Number.POSITIVE_INFINITY;
 const RANGES: Readonly<Record<string, readonly [number, number]>> = {
   DWELL_MS: [500, 1_200], DWELL_COOLDOWN_MS: [400, 1_000], MAGNET_RADIUS_PX: [32, 72],
   VOICE_ACCEPT: [0.65, 0.85], VOICE_MARGIN: [0.05, 0.2],
+  VOICE_TOKEN_WEIGHT: [0.5, 0.8], VOICE_ASK_MIN: [0.3, 0.6], VOICE_MAX_CHARS: [200, 1_000],
   ONE_EURO_MIN_CUTOFF_HZ: [0.5, 2], ONE_EURO_BETA: [0.001, 0.02], HEAD_GAIN: [1.5, 4],
   HEAD_FPS_TARGET: [15, 30], SMILE_GESTURE_THRESHOLD: [0.5, 0.8], SMILE_GESTURE_HOLD_MS: [200, 600],
   SLOW_NOTICE_MS: [700, 1_500], STILL_WORKING_MS: [3_000, 8_000], TURN_SLOW_MS: [4_000, 10_000],
@@ -170,6 +176,9 @@ export function validateThresholds(values: ThresholdValues = T): readonly string
   lt('HOLD_WARNING_MS', 'HOLD_DURATION_MS', 3);
   lt('RECONCILE_FIRST_MS', 'RECONCILE_SECOND_MS');
   lt('SLOW_NOTICE_MS', 'STILL_WORKING_MS');
+  lt('VOICE_ASK_MIN', 'VOICE_ACCEPT');
+  // Sound alone (the phonetic part) must never reach the floor for "Did you mean", let alone the accept score.
+  if (!(1 - num('VOICE_TOKEN_WEIGHT') < num('VOICE_ASK_MIN'))) bad.push('VOICE_ASK_MIN must exceed 1 - VOICE_TOKEN_WEIGHT');
   lt('MIN_TARGET_PX', 'LARGE_MODE_MIN_TARGET_PX');
   lt('CHUNK_LIMIT_ONE', 'CHUNK_LIMIT_FEW');
   return bad;
