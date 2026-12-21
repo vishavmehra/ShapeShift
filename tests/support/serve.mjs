@@ -4,6 +4,8 @@
 //   node tests/support/serve.mjs hotel=8781 taxi=8782 steward=8783
 // Serves sites/<name>/ read-only on 127.0.0.1. GET and HEAD only, no directory listing, no
 // path escape. A site folder that does not exist yet answers 404 on its port.
+// /__seams__/ on any port serves tests/seams/ (the seam test page and its bundle), so that page is
+// same-origin with the site and can import its real runtime. Nothing under sites/ is touched.
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -11,6 +13,8 @@ import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SITES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'sites');
+const SEAMS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'seams');
+const SEAMS_PREFIX = '/__seams__/';
 const HOST = '127.0.0.1';
 
 const MIME = {
@@ -42,8 +46,13 @@ function handler(root) {
       return reply(res, 400, 'Bad request');
     }
     if (pathname.includes('\0')) return reply(res, 400, 'Bad request');
-    let file = resolve(join(root, pathname));
-    if (file !== root && !file.startsWith(root + sep)) return reply(res, 403, 'Forbidden');
+    let base = root;
+    if (pathname.startsWith(SEAMS_PREFIX)) {
+      base = SEAMS_DIR;
+      pathname = pathname.slice(SEAMS_PREFIX.length - 1);
+    }
+    let file = resolve(join(base, pathname));
+    if (file !== base && !file.startsWith(base + sep)) return reply(res, 403, 'Forbidden');
     let info = await stat(file).catch(() => null);
     if (info?.isDirectory()) {
       if (!pathname.endsWith('/')) {

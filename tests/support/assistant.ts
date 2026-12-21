@@ -81,7 +81,8 @@ export interface ModelStub {
   calls: () => number;
 }
 
-const sse = (delta: object, finish: string) =>
+/** One OpenAI-style event stream: a single delta and the finish reason (the format runtime/llm.js reads). */
+export const sse = (delta: object, finish: string) =>
   `data: ${JSON.stringify({ choices: [{ delta, finish_reason: finish }] })}\n\ndata: [DONE]\n\n`;
 
 /**

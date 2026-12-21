@@ -24,6 +24,7 @@ const ports = Object.entries(SITE_PORTS).map(([name, port]) => `${name}=${port}`
 const e2e = { testDir: 'tests/e2e', use: { baseURL: SITE_URLS.hotel } } as const;
 
 export default defineConfig({
+  globalSetup: './tests/support/global-setup.ts', // bundles the core modules for the seam test page
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0, // flaky-test policy (docs/testing.md §13): find the cause, never mask it
