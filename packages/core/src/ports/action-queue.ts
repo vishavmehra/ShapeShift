@@ -73,8 +73,18 @@ export function createActionQueue(deps: { readonly run: RunDirect }): ActionQueu
     return p;
   };
 
+  // Keys are worked out one after another. `crypto.subtle.digest` may finish in any order, and a job that
+  // finished first would claim its key and its place in the lane ahead of an earlier one: the second
+  // press would become the original and two writes could swap places. Calls now claim in call order.
+  let keyTail: Promise<unknown> = Promise.resolve();
+  const keyInOrder = (job: ActionJob): Promise<string> => {
+    const p = keyTail.then(() => idemKey(job));
+    keyTail = p.catch(() => undefined);
+    return p;
+  };
+
   async function enqueue(job: ActionJob): Promise<QueueOutcome> {
-    const key = await idemKey(job);
+    const key = await keyInOrder(job);
     const earlier = keys.get(key);
     if (earlier) return { ...(await earlier), duplicate: true };
     const p = exclusive(() => run(job.action, job.args, job.slyData, job.first)).then(

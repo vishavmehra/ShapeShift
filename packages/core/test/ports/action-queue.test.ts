@@ -96,6 +96,54 @@ describe('enqueue', () => {
     expect(b.receipt).toEqual(a.receipt);
   });
 
+  describe('claims in the order enqueue was called, whatever order the key digests finish in', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    /** Holds every digest until the test lets it go, newest first: the order a slow thread pool could produce. */
+    function lateDigests(): { pump(): Promise<void> } {
+      const real = crypto.subtle.digest.bind(crypto.subtle);
+      const waiting: (() => void)[] = [];
+      vi.spyOn(crypto.subtle, 'digest').mockImplementation(
+        (...args: Parameters<typeof real>) => new Promise((resolve) => void waiting.push(() => resolve(real(...args)))),
+      );
+      return {
+        async pump() {
+          for (let i = 0; i < 40; i++) {
+            waiting.pop()?.();
+            await new Promise((r) => setTimeout(r, 0));
+          }
+        },
+      };
+    }
+
+    it('the first of two identical presses is the one that runs; the second joins it', async () => {
+      const digests = lateDigests();
+      const run = vi.fn<RunDirect>(async () => outcome('succeeded', 'irreversible'));
+      const q = createActionQueue({ run });
+      const first = q.enqueue(job());
+      const second = q.enqueue(job());
+      await digests.pump();
+      const [a, b] = await Promise.all([first, second]);
+      expect([a.duplicate, b.duplicate]).toEqual([false, true]);
+      expect(run).toHaveBeenCalledTimes(1);
+    });
+
+    it('two different jobs run in the order they were enqueued', async () => {
+      const digests = lateDigests();
+      const order: string[] = [];
+      const run = vi.fn<RunDirect>(async (action) => {
+        order.push(action);
+        return outcome('succeeded', 'write', action);
+      });
+      const q = createActionQueue({ run });
+      const a = q.enqueue(job({ action: 'release_hold' }));
+      const b = q.enqueue(job({ action: 'hold_room' }));
+      await digests.pump();
+      await Promise.all([a, b]);
+      expect(order).toEqual(['release_hold', 'hold_room']);
+    });
+  });
+
   it('an irreversible success is never run again: the key stays (R3)', async () => {
     const run = vi.fn<RunDirect>(async () => outcome('succeeded', 'irreversible'));
     const q = createActionQueue({ run });
