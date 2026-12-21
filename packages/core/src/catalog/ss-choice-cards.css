@@ -1,0 +1,52 @@
+/*
+ * ss-choice-cards: a vertical list of options, each with a heading, detail lines and one
+ * ss-button. Lean mode is a plain list with rules between rows; large-simple and one-step
+ * draw one-column cards (AS 9A: "Card: not used (list)" in lean, 16 px / 24 px padding in the
+ * others, which is --ss-gap). The card itself is never a control (A11Y 5.2).
+ */
+ss-choice-cards {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%; /* same width as the form fields beside it, up to max-line */
+  max-inline-size: var(--ss-max-line); /* CT 5 max-line */
+}
+
+ss-choice-cards > ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap); /* CT 5 gap */
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ss-choice-cards li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--ss-gap) / 2);
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+  color: var(--ss-fg);
+}
+
+ss-choice-cards li > p {
+  margin: 0;
+  overflow-wrap: anywhere; /* 320 px reflow */
+}
+
+/* Lean: a rule between rows instead of a box. */
+ss-choice-cards li + li {
+  padding-block-start: var(--ss-gap);
+  border-block-start: var(--ss-border-width) solid var(--ss-border);
+}
+
+[data-ss-mode="large-simple"] ss-choice-cards li,
+[data-ss-mode="one-step"] ss-choice-cards li {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: var(--ss-gap); /* AS 9A: 16 px / 24 px */
+  border: var(--ss-border-width) solid var(--ss-border); /* AS 9A: 1 px border */
+  border-radius: var(--ss-radius);
+}

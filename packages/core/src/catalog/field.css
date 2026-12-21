@@ -1,0 +1,102 @@
+/*
+ * Shared styles of the form-field components: ss-text, ss-stepper, ss-date, ss-choice-list.
+ * Label or legend, hint, error note, and the box of input / textarea / select.
+ * Tokens only (tokens.css). Source key as in tokens.css: CT = config-and-thresholds.md,
+ * AS = assets.md, A11Y = accessibility.md. Per-component layout is in ss-<name>.css; load
+ * this file before them.
+ *
+ * Errors are never colour alone (SC 1.4.1): icon + words (bold) + a border three times as thick
+ * as normal. In forced colours the colour tokens collapse to system colours, so icon, words and
+ * thickness are what remain. Nothing here animates.
+ */
+ss-text,
+ss-stepper,
+ss-date,
+ss-choice-list {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--ss-max-line); /* CT 5 max-line */
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+  color: var(--ss-fg);
+}
+
+/* Visible label of a text-like field, or legend of a group (A11Y 8A: no placeholder labels). */
+:is(ss-text, ss-stepper) > label,
+:is(ss-date, ss-choice-list) legend {
+  display: block;
+  margin: 0 0 calc(var(--ss-gap) / 2);
+  padding: 0;
+  font-weight: bold;
+  overflow-wrap: anywhere; /* 320 px reflow (SC 1.4.10) */
+}
+
+/* The Day / Month / Year labels sit under the bold legend, so they stay regular weight. */
+ss-date label {
+  display: block;
+  margin: 0 0 calc(var(--ss-gap) / 2);
+}
+
+:is(ss-text, ss-stepper, ss-date, ss-choice-list) .ss-hint {
+  margin: 0 0 calc(var(--ss-gap) / 2);
+  color: var(--ss-muted);
+  overflow-wrap: anywhere;
+}
+
+:is(ss-text, ss-stepper, ss-date, ss-choice-list) .ss-error {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--ss-gap) / 2);
+  margin: 0 0 calc(var(--ss-gap) / 2);
+  color: var(--ss-danger); /* AS 4.1: always with icon + text */
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+/* display:flex above would beat the UA rule for [hidden]; an empty note must leave the page. */
+:is(ss-text, ss-stepper, ss-date, ss-choice-list) .ss-error[hidden] {
+  display: none;
+}
+
+/* AS 2.2: 24 px grid icon; 1.5em is 24 px at the 16 px text of lean mode, and equals one line. */
+:is(ss-text, ss-stepper, ss-date, ss-choice-list) .ss-error svg {
+  flex: none;
+  inline-size: 1.5em;
+  block-size: 1.5em;
+}
+
+/* A11Y 5.4 to 5.6: control height >= --ss-target; borders over shadows (AS 4.3). */
+:is(ss-text, ss-stepper, ss-date) :is(input, textarea, select) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--ss-target);
+  margin: 0;
+  padding: calc(var(--ss-gap) / 2) var(--ss-gap);
+  border: var(--ss-border-width) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+  color: var(--ss-fg);
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+}
+
+ss-text textarea {
+  min-block-size: calc(var(--ss-target) * 2);
+  resize: vertical;
+}
+
+/* Offset = ring width, as on ss-button: the ring stays on the page colour and, at 2 x ring,
+   never exceeds the gap between targets (6 <= 8, 8 <= 16, 8 <= 24 px). */
+:is(ss-text, ss-stepper, ss-date) :is(input, textarea, select):focus-visible {
+  outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+  outline-offset: var(--ss-focus-ring);
+}
+
+:is(ss-text, ss-stepper, ss-date) :is(input, textarea, select)[aria-invalid="true"] {
+  border-color: var(--ss-danger);
+  border-width: calc(var(--ss-border-width) * 3);
+}

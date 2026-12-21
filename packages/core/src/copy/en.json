@@ -1,0 +1,8 @@
+{
+  "meta": { "locale": "en-IN", "version": 1 },
+  "field.date.day": { "text": "Day" },
+  "field.date.month": { "text": "Month" },
+  "field.date.year": { "text": "Year" },
+  "field.stepper.decrease": { "text": "Decrease" },
+  "field.stepper.increase": { "text": "Increase" }
+}

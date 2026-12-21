@@ -1,0 +1,60 @@
+/*
+ * ss-stepper layout: [Decrease] [number] [Increase] in a wrapping row. The native spin arrows
+ * are hidden because the two labelled buttons replace them (and are bigger). Label, hint, error
+ * and the input box are in field.css.
+ */
+ss-stepper > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--ss-gap); /* CT 5 gap */
+}
+
+ss-stepper > div > input {
+  flex: 1 1 6em;
+  inline-size: auto;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+
+ss-stepper > div > input::-webkit-inner-spin-button,
+ss-stepper > div > input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+/* Same look as ss-button (components.css): height >= --ss-target (A11Y 5.5 "Buttons >= token"). */
+ss-stepper > div > button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-block-size: var(--ss-target);
+  max-inline-size: 100%; /* 320 px reflow */
+  padding-inline: 24px; /* AS 9A "Content + 24 px padding", as ss-button */
+  padding-block: calc(var(--ss-gap) / 2);
+  border: var(--ss-border-width) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+  color: var(--ss-fg);
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+ss-stepper > div > button:focus-visible {
+  outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+  outline-offset: var(--ss-focus-ring);
+}
+
+/* At min or max: muted text and a dashed border (never colour alone), still focusable. */
+ss-stepper > div > button[aria-disabled="true"] {
+  color: var(--ss-muted);
+  border-style: dashed;
+  cursor: not-allowed;
+}

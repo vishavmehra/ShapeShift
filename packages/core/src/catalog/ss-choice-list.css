@@ -1,0 +1,71 @@
+/*
+ * ss-choice-list: radio rows (mode "radio") or a stack of ss-button (mode "immediate").
+ * Legend, hint and error are in field.css. A row is the whole target: the <label> wraps the
+ * radio, so tapping the text selects it, and the row is at least --ss-target high.
+ *
+ * Selected is never colour alone: the native radio dot (a shape, also in forced colours) plus
+ * a frame three times as thick as normal. Gap between rows = --ss-gap (CT 5).
+ */
+ss-choice-list fieldset {
+  min-inline-size: 0; /* a fieldset otherwise refuses to shrink below its content */
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+ss-choice-list .ss-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ss-choice-list .ss-options label {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--ss-gap);
+  min-block-size: var(--ss-target);
+  padding: calc(var(--ss-gap) / 2) var(--ss-gap);
+  border: var(--ss-border-width) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+  color: var(--ss-fg);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+ss-choice-list input[type="radio"] {
+  flex: none;
+  inline-size: 1.5em;
+  block-size: 1.5em;
+  margin: 0;
+  accent-color: var(--ss-accent);
+}
+
+/* Frame = border + inset ring = 3 x border width, with no layout shift. */
+ss-choice-list .ss-options label:has(input:checked) {
+  border-color: var(--ss-accent);
+  box-shadow: inset 0 0 0 calc(var(--ss-border-width) * 2) var(--ss-accent);
+}
+
+/* The ring goes on the whole row, the real target. Only where :has() exists; elsewhere the
+   radio keeps its own native focus ring, so there is never a state with no ring. */
+@supports selector(:has(*)) {
+  ss-choice-list .ss-options label:has(input:focus-visible) {
+    outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+    outline-offset: var(--ss-focus-ring);
+  }
+
+  ss-choice-list input[type="radio"]:focus-visible {
+    outline: none;
+  }
+}
+
+/* Error on the group: words and icon come from field.css; the left rule is the third cue. */
+ss-choice-list fieldset:has(> .ss-error:not([hidden])) {
+  border-inline-start: calc(var(--ss-border-width) * 3) solid var(--ss-danger);
+  padding-inline-start: var(--ss-gap);
+}

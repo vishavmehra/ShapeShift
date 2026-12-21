@@ -1,0 +1,26 @@
+/*
+ * ss-date layout: a fieldset holding three selects in a wrapping row. Shared label, hint,
+ * error and control styles are in field.css. Selects wrap at 320 px instead of scrolling
+ * sideways (SC 1.4.10); the month cell is wider because month names are the longest option.
+ */
+ss-date fieldset {
+  min-inline-size: 0; /* a fieldset otherwise refuses to shrink below its content */
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+ss-date fieldset > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ss-gap); /* CT 5 gap */
+}
+
+ss-date fieldset > div > div {
+  flex: 1 1 6em;
+  min-inline-size: 0;
+}
+
+ss-date fieldset > div > div:nth-child(2) {
+  flex-basis: 10em;
+}
