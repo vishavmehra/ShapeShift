@@ -15,10 +15,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { expectAxeClean } from '../support/a11y';
-
-const STAY = { checkIn: '2027-03-14', nights: '2', guests: '2' } as const;
-const GUEST = { name: 'Asha Verma', email: 'asha@example.com' } as const;
-const TODAY = '2026-12-21T09:00:00+05:30'; // fixed clock: 2027-03-14 is inside the 180-day window
+import { GUEST, STAY, TODAY } from '../support/hotel';
 
 const firstMatch = (text: string | null, pattern: RegExp): string => {
   const found = text?.match(pattern)?.[0];
