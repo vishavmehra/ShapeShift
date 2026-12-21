@@ -1,0 +1,6 @@
+{
+  // Typechecks the e2e support code and the root Playwright config: `npx tsc -p tests/tsconfig.json`.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2022", "DOM", "DOM.Iterable"] },
+  "include": ["./**/*.ts", "../playwright.config.ts"]
+}

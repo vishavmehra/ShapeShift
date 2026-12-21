@@ -20,7 +20,9 @@
     "build": "npm run build --workspaces --if-present",
     "check": "npm run typecheck && npm run lint && npm run test",
     "test:hooks": "bash tools/hooks/test-pre-commit.sh",
-    "integrity": "node tools/check-runtime-integrity.mjs"
+    "integrity": "node tools/check-runtime-integrity.mjs",
+    "e2e": "playwright test --project=e2e-chromium --project=e2e-firefox --project=e2e-webkit",
+    "test:catalog": "playwright test -c packages/core/test/catalog/playwright.config.ts --project=chromium"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
