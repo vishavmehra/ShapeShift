@@ -22,12 +22,16 @@ export interface Command {
   readonly kind: 'help' | 'repeat' | 'pause';
 }
 
-/** The two ways a copy key reaches the visitor: a polite question or a how-to, both from the copy table. */
+/** The copy keys voice can ask the shell to show (every string comes from the copy table, R12). */
 export type PromptKey =
   | 'input.voice.ask'
   | 'input.voice.ask.which'
   | 'input.voice.none'
-  | 'input.voice.confirm.prompt';
+  | 'input.voice.confirm.prompt'
+  /** A press the bus refused (busy or stale): nothing happened, say it again. */
+  | 'input.voice.refused'
+  /** The recognizer failed for a reason that is not the visitor's: try Talk again. */
+  | 'input.voice.failed';
 
 export type MatchResult =
   | { readonly kind: 'press'; readonly candidate: Candidate; readonly score: number }
