@@ -16,7 +16,7 @@ const FULL = {
   version: 1,
   labels: { guestName: 'step.name.title', guestEmail: 'step.email.title' },
   hints: { checkIn: 'step.dates.hint' },
-  submit: { guests: 'step.search.button', review: 'test.book' },
+  submit: { guests: 'step.search.button', room_details: 'action.hold.label', review: 'test.book' },
   cancel: { review: 'test.cancel' },
   titleParams: { choose_room: { N1: '$data.search_rooms.count' }, room_details: { P1: '$data.get_room_details.name' } },
   choices: { room: { lines: ['step.room.card.price'], more: 'step.room.more', n: 4 } },

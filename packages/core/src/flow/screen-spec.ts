@@ -5,7 +5,7 @@
 import type { ButtonSpec, InfoSpec, ReviewSpec } from '../layout/spec';
 import type { CopyKey, FlowStep, PlanParams, ReviewGroup, StepId } from '../types';
 import { originalFields } from './original-fields';
-import { Collector, SPEC_KEYS, flow, opt } from './spec-copy';
+import { Collector, SPEC_KEYS, flow, opt, primaryOf } from './spec-copy';
 import type { SpecCopy, StepSpecContext } from './spec-copy';
 
 const isBinding = (s: string): boolean => s.startsWith('$');
@@ -61,13 +61,14 @@ export function buildInfo(step: Extract<FlowStep, { kind: 'info' | 'result' }>, 
   if (!original.ok) original.errors.forEach((e) => c.bad(e.detail));
   else for (const f of original.fields) if (!shown.has(f)) c.bad(`${step.id}: ${f} is neither shown nor under details`);
   if (details) c.key(details.text);
+  // A result is terminal: nothing to continue to.
+  const submit = step.kind === 'info' ? primaryOf(step, ctx, c) : undefined;
   return {
     kind: 'info',
     step: step.id,
     ...common,
     blocks,
     ...opt('details', details),
-    // A result is terminal: nothing to continue to.
-    ...(step.kind === 'info' ? { submit: { label: c.key(ctx.copy?.submit?.[step.id] ?? SPEC_KEYS.continue), action: flow('continue') } } : {}),
+    ...opt('submit', submit),
   };
 }

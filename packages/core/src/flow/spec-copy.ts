@@ -2,8 +2,8 @@
 // A FlowStep names its fields but not their types, which live in the action schemas; the copy keys
 // and counts the schemas cannot give come from the site spec (`SpecCopy`, D-69). Nothing here
 // writes text: a key that is not found is an error, not a guess (I4).
-import type { InfoDetails, ScreenSpec, TextBlockSpec } from '../layout/spec';
-import type { ActionContract, BindingPath, CopyKey, FlowGraph, PlanParams, ReviewLine, SsError, StepId } from '../types';
+import type { ButtonSpec, InfoDetails, ScreenSpec, TextBlockSpec } from '../layout/spec';
+import type { ActionContract, BindingPath, CopyKey, FlowGraph, FlowStep, PlanParams, ReviewLine, SsError, StepId } from '../types';
 
 /** The generic copy key of each flow intent (D-75). Each is in the core copy table, bound to its intent. */
 export const SPEC_KEYS = {
@@ -104,4 +104,18 @@ export class Collector {
     if (k !== undefined) this.keys.push(k);
     return k;
   }
+}
+
+/**
+ * The primary button of a collect, choose or info screen (D-125). Usually `$flow.continue`. When the next step is a
+ * write or irreversible one, the button IS that action: bound to it, labelled by the site (`submit[step]`, whose
+ * `boundTo` is that action, I7), and followed by the runtime's confirmation (I3). A "Continue" that commits is
+ * dishonest, so a missing label is a build error and not a fallback.
+ */
+export function primaryOf(step: FlowStep, ctx: StepSpecContext, c: Collector): ButtonSpec | undefined {
+  const next = 'next' in step ? ctx.graph.steps.find((s) => s.id === step.next) : undefined;
+  const label = ctx.copy?.submit?.[step.id];
+  if (next?.kind !== 'write' && next?.kind !== 'irreversible') return { label: c.key(label ?? SPEC_KEYS.continue), action: flow('continue') };
+  if (label === undefined) return void c.bad(`${step.id} leads into ${next.action}: it needs a submit label, bound to ${next.action}`);
+  return { label: c.key(label), action: flow(next.action) };
 }

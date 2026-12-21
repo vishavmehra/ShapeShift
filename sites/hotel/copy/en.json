@@ -74,7 +74,10 @@
   "result.taxi.plain": { "text": "Need a taxi?" },
   "hold.warning": { "text": "Your room is held for ⟦N1⟧ more minutes. Choose More time to keep it.", "params": ["minutes"], "noModel": true },
 "hold.warning.one": { "text": "Your room is held for ⟦N1⟧ more minute. Choose More time to keep it.", "params": ["minutes"], "noModel": true },
-  "hold.more": { "text": "More time", "noModel": true },
+  "hold.more": { "text": "More time", "boundTo": "extend", "noModel": true },
+  "hold.until": { "text": "Your room is held until ⟦D1⟧. Choose More time if you need longer.", "params": ["expiresAt"], "noModel": true },
+  "step.room.row": { "text": "⟦P1⟧, ⟦N1⟧ a night, sleeps up to ⟦N2⟧", "params": ["name", "pricePerNight", "maxGuests"], "noModel": true },
+  "action.hold.label": { "text": "Hold this room", "boundTo": "hold_room", "noModel": true },
   "error.date.full": {
     "text": "That date is full. The nearest free dates are ⟦D1⟧ and ⟦D2⟧.",
     "params": ["alt1", "alt2"]

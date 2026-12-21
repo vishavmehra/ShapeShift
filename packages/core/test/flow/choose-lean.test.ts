@@ -1,54 +1,18 @@
 // The gate blocker: the real hotel's choose_room step, from the real flow, contracts, copy tables and site
-// spec, in every preset, through the solver and every invariant (I1 to I8). Lean shows a list, and a list
-// row must carry every item field the original step presents, so I6 holds (simpler, never less).
-import { readFileSync } from 'node:fs';
+// spec, in the gate's three modes, through the solver and every invariant (I1 to I8). Lean shows a list, and a
+// list row reads the site's one sentence (`choices.room.row`, D-125) with every item field I6 needs.
 import { describe, expect, it } from 'vitest';
-import { catalogAllowlist } from '../../src/compile/catalog-allowlist';
 import { renderPlan } from '../../src/compile/render';
 import type { Tree } from '../../src/compile/render';
 import { createDataStore } from '../../src/data/store';
-import { loadSiteSpec } from '../../src/flow/site-spec';
-import { createScreens } from '../../src/shell/screens';
 import { initialState } from '../../src/flow/state';
 import { deriveFor } from '../../src/shell/modes';
 import type { Mode } from '../../src/shell/modes';
-import { buildCopyTable } from '../../src/text/tables';
-import type { CopyKey, CopyTableFile } from '../../src/types';
-import { realCatalog } from '../compile/schemas';
-import { LIVE_CATALOG, liveValidators } from '../layout/screen-fixtures';
 import { glossary } from '../text/glossary';
-import { engineCopy, hotelCopy } from './copy-tables';
-import { hotelActions, hotelGraph } from './hotel';
+import { hotelGraph } from './hotel';
+import { copy, screensFor } from './real-hotel';
 
-// A list row reads one sentence, in the site's word order (spec `choices.room.row`). The hotel's own files owe
-// the sentence below; until they carry it, it is added in memory, so the proof runs on the real contracts,
-// flow, copy and spec otherwise. Once the files have it, the real ones are used and this overlay does nothing.
-const ROW = 'step.room.row';
-const ROW_ENTRY = { text: '⟦P1⟧, ⟦N1⟧ a night, sleeps up to ⟦N2⟧', params: ['name', 'pricePerNight', 'maxGuests'], noModel: true };
-const owed = !(ROW in hotelCopy);
-const effects = new Map(hotelActions.map((a) => [a.name, a.effect] as const));
-const built = buildCopyTable({ ...engineCopy, ...hotelCopy, ...(owed ? { [ROW]: ROW_ENTRY } : {}) } as unknown as CopyTableFile, { effects });
-if (!built.ok) throw new Error(`hotel copy must build: ${built.errors.map((e) => e.detail).join('; ')}`);
-const copy = built.table;
-const hasCopy = (k: CopyKey): boolean => copy.entries.has(k);
-
-const realSpec = JSON.parse(readFileSync(new URL('../../../../sites/hotel/shapeshift-spec.json', import.meta.url), 'utf8')) as { choices: { room: object } };
-const owedInSpec = !('row' in realSpec.choices.room);
-const specJson: unknown = owedInSpec ? { ...realSpec, choices: { ...realSpec.choices, room: { ...realSpec.choices.room, row: ROW } } } : realSpec;
-const loaded = loadSiteSpec(specJson, { graph: hotelGraph(), actions: hotelActions, hasCopy });
-if (!loaded.ok) throw new Error(loaded.errors.map((e) => e.detail).join('; '));
-
-const screens = createScreens({
-  graph: hotelGraph(),
-  contracts: hotelActions,
-  copy,
-  catalog: catalogAllowlist(realCatalog()),
-  spec: loaded.spec,
-  catalogView: LIVE_CATALOG,
-  validatePlan: liveValidators.plan,
-  viewportHeightPx: () => 800,
-});
-
+const screens = screensFor(800);
 const MODES: readonly Mode[] = ['lean', 'large-simple', 'one-step'];
 const fresh = initialState(hotelGraph());
 
@@ -80,6 +44,3 @@ describe('what a lean visitor reads', () => {
     expect(items.map((i) => i.label)).toEqual([expect.stringMatching(/^Garden room, .*2,700.* a night, sleeps up to 2$/), expect.stringMatching(/^Lake room, .*3,600.* a night, sleeps up to 3$/)]);
   });
 });
-
-// Until sites/hotel/copy/en.json has `step.room.row` and shapeshift-spec.json has `choices.room.row`, the sentence above is in memory.
-if (owed || owedInSpec) it.todo('sites-builder: add step.room.row to the hotel copy and choices.room.row to the hotel spec (the proof above adds them in memory)');

@@ -91,24 +91,14 @@ describe('pages of a split step', () => {
 });
 
 describe('the hotel as it ships', () => {
-  async function chooseRoomFaults(mode: (typeof MODES)[number]): Promise<string> {
+  // The real search_rooms contract: every room fact is shown or under More details in every mode (I6).
+  // Lean once failed here (the list row showed only the name) until the spec's `row` sentence landed.
+  it.each(MODES)('shows every room fact on the choose step in %s mode', async (mode) => {
     const p = prepareSite(siteOptions(new FakeSurface(), new FakeHost(), { contracts: realContracts }));
     if (!p.ok) throw new Error('prepare failed');
     const step = p.graph.steps.find((s) => s.id === 'choose_room');
     if (!step) throw new Error('no choose_room');
     const r = await p.screens(step, deriveFor(mode), {} as never);
-    return r.ok ? '' : r.errors.map((e) => e.detail).join('; ');
-  }
-
-  it('shows every room fact on the choose step with cards (large-simple, one-step)', async () => {
-    expect(await chooseRoomFaults('large-simple')).toBe('');
-    expect(await chooseRoomFaults('one-step')).toBe('');
-  });
-
-  // KNOWN GAP (engine-flow form-spec row, layout nodes.ts): the lean list row shows only the name, so
-  // pricePerNight and maxGuests fail I6 and lean fails open at this step. `it.fails` goes red when it
-  // is fixed: delete leanContracts() in fake-site.ts and this marker then.
-  it.fails('shows every room fact on the choose step in lean mode', async () => {
-    expect(await chooseRoomFaults('lean')).toBe('');
+    expect(r.ok, r.ok ? '' : r.errors.map((e) => e.detail).join('; ')).toBe(true);
   });
 });

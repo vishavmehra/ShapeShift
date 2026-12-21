@@ -120,7 +120,7 @@ describe('errors name the problem and never invent copy', () => {
     expect(errorsOf('dates', hotelCtx({ hasCopy: () => false }))).toMatch(/step\.dates\.title is not in the copy table/);
     expect(errorsOf('nights', hotelCtx({ copy: { ...HOTEL_COPY, hints: { nights: key('step.nights.nope') } } }))).toMatch(/step\.nights\.nope is not in the copy table/);
     // A row sentence is a copy key like any other: one that is in no table is an error, not a guess (I4).
-    expect(errorsOf('choose_room', hotelCtx({ copy: { ...HOTEL_COPY, choices: { room: { row: key('step.room.row'), n: 4 } } } }))).toMatch(/step\.room\.row is not in the copy table/);
+    expect(errorsOf('choose_room', hotelCtx({ copy: { ...HOTEL_COPY, choices: { room: { row: key('step.room.nope'), n: 4 } } } }))).toMatch(/step\.room\.nope is not in the copy table/);
   });
 
   it('unknown actions or args, unsupported types, missing choice data', () => {

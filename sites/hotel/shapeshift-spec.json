@@ -11,6 +11,7 @@
   },
   "submit": {
     "guests": "action.search.label",
+    "room_details": "action.hold.label",
     "guest_details": "action.review.label",
     "review": "action.book_room.commit"
   },
@@ -21,6 +22,7 @@
   "choices": {
     "room": {
       "lines": ["step.room.card.price", "room.fact.maxGuests"],
+      "row": "step.room.row",
       "button": "action.room.choose.label",
       "more": "step.room.more",
       "n": 4

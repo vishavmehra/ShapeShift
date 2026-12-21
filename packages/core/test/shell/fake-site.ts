@@ -54,20 +54,6 @@ export const reviewBasis: ReviewBasis = {
   priceFields: priceFieldsOf(contracts.find((c) => c.name === 'quote_stay')?.outputSchema as never),
 };
 
-/**
- * KNOWN GAP (flow/form-spec.ts row, layout/nodes.ts; see 'the hotel as it ships' in booking.test.ts): the lean
- * list row shows only the room's name, so the real search_rooms contract cannot pass I6 in lean mode.
- * Lean runs here with rooms that carry an id and a name only. The other modes use the real contract.
- */
-function leanContracts(): readonly ActionContract[] {
-  const copy = JSON.parse(JSON.stringify(contracts)) as ActionContract[];
-  const search = copy.find((c) => c.name === 'search_rooms');
-  const items = (search?.outputSchema as { properties: { rooms: { items: { properties: Record<string, unknown>; required: string[] } } } }).properties.rooms.items;
-  items.properties = { id: items.properties['id'], name: items.properties['name'] };
-  items.required = ['id', 'name'];
-  return copy;
-}
-
 /** A DOM-free render root: attributes and custom properties land in maps. */
 export class FakeSurface implements Surface {
   readonly attrs = new Map<string, string>();
@@ -173,7 +159,6 @@ export function siteOptions(surface: Surface, host: FakeHost, over: Partial<Site
 }
 
 export async function makeSite(over: { mode?: Mode; behaviour?: SiteBehaviour; options?: Partial<SiteOptions> } = {}): Promise<TestSite> {
-  const gap = (over.mode ?? 'lean') === 'lean' && over.options?.contracts === undefined ? { contracts: leanContracts() } : {};
   const engine = new FakeEngine();
   // R2: a tap never reaches a model. Any call is recorded and throws, which fails the flow.
   engine.streamTurn = (text: string) => {
@@ -187,7 +172,7 @@ export async function makeSite(over: { mode?: Mode; behaviour?: SiteBehaviour; o
   const failures: unknown[] = [];
   const booted = bootSite(
     { engine: asEngine(engine), trace },
-    siteOptions(surface, host, { ...(over.mode ? { mode: over.mode } : {}), onFailOpen: (e) => failures.push(e), ...gap, ...over.options }),
+    siteOptions(surface, host, { ...(over.mode ? { mode: over.mode } : {}), onFailOpen: (e) => failures.push(e), ...over.options }),
   );
   if (!booted.ok) throw new Error(`bootSite failed: ${booted.errors.map((e) => e.detail).join('; ')}`);
   await booted.site.idle();

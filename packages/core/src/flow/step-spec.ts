@@ -9,7 +9,7 @@ import type { FlowStep } from '../types';
 import type { StepId } from '../types';
 import { buildFields } from './form-spec';
 import { buildInfo, buildReview } from './screen-spec';
-import { Collector, SPEC_KEYS, flow, opt } from './spec-copy';
+import { Collector, SPEC_KEYS, flow, opt, primaryOf } from './spec-copy';
 import type { StepSpecContext, StepSpecResult } from './spec-copy';
 
 export { FLOW_INTENTS, ID_FIELD, SPEC_KEYS } from './spec-copy';
@@ -42,13 +42,8 @@ export function buildStepSpec(stepId: StepId, ctx: StepSpecContext): StepSpecRes
   if (common) {
     if (step.kind === 'collect' || step.kind === 'choose') {
       const fields = buildFields(step, title, ctx, c);
-      spec = {
-        step: stepId,
-        ...common,
-        fields,
-        submit: { label: c.key(ctx.copy?.submit?.[stepId] ?? SPEC_KEYS.continue), action: flow('continue') },
-        advance: { label: c.key(SPEC_KEYS.next), action: flow('next') },
-      };
+      const submit = primaryOf(step, ctx, c);
+      spec = submit && { step: stepId, ...common, fields, submit, advance: { label: c.key(SPEC_KEYS.next), action: flow('next') } };
     } else if (step.kind === 'review') spec = buildReview(step, common, ctx, c);
     else spec = buildInfo(step, common, ctx, c);
   }

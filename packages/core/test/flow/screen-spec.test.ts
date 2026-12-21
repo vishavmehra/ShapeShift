@@ -32,7 +32,7 @@ const q = (leaf: string) => `$data.get_quote.${leaf}` as never;
 const line = (term: string, leaf: string, kind?: 'price' | 'total') => ({ term: key(`test.term.${term}`), value: q(leaf), ...(kind ? { kind } : {}) });
 
 const COPY: SpecCopy = {
-  submit: { review: key('test.book') },
+  submit: { review: key('test.book'), room_details: key('action.hold.label') }, // room_details leads into the hold write: its button is that action (D-125)
   cancel: { review: key('test.cancel') },
   review: {
     review: [
@@ -128,7 +128,7 @@ describe('review step', () => {
 });
 
 describe('info and result steps', () => {
-  it('info: blocks in order, the long text under details, continue as the primary, back after', () => {
+  it('info: blocks in order, the long text under details, the write it leads into as the primary (D-125), back after', () => {
     const spec = built('room_details');
     expect(spec).toMatchObject({
       kind: 'info',
@@ -136,7 +136,7 @@ describe('info and result steps', () => {
       title: 'step.details.title',
       titleParams: { P1: '$data.get_room_details.name' },
       details: { text: 'step.details.moreCount', fields: ['get_room_details.accessibility'] },
-      submit: { label: 'action.continue.label', action: '$flow.continue' },
+      submit: { label: 'action.hold.label', action: '$flow.hold_room' },
       secondary: [{ label: 'action.back.label', action: '$flow.back' }],
     });
     if (spec.kind !== 'info') throw new Error('kind');
@@ -220,7 +220,7 @@ function verdicts(id: StepId, preset: PresetId, vp: number): string[] {
     const pc: PlanContext = {
       catalog: LIVE_CATALOG.components,
       bindings: { actions, intents: FLOW_INTENTS, targets: new Map() },
-      commitment: { step, routeOf: D34_ROUTE },
+      commitment: { step, ...('next' in step ? { next: hotelGraph().steps.find((x) => x.id === step.next) } : {}), routeOf: D34_ROUTE },
       copy: copyMap(),
       pages: plans,
       originalFields: id === 'review' ? ['room', 'checkIn', 'nights', 'guests', 'roomCost', 'cleaningFee', 'total', 'cancellationTerm'] : id === 'room_details' ? ['name', 'floor', 'stepFree', 'shower', 'breakfast', 'cancellationTerm', 'cleaningFee', 'accessibility'] : [],
