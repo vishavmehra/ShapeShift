@@ -182,13 +182,25 @@ describe('#14 a provider that stalls or sends junk after the first byte', () => 
 });
 
 describe('#13 provider fetch never follows redirects', () => {
-  it('redirect: "error" is set, so Authorization cannot be replayed to another host', async () => {
+  // workerd throws "Invalid redirect value" for redirect: 'error' unless the fetch_redirect_error compat flag is
+  // on (proven with a probe on wrangler 4.176.0, compatibility_date 2026-12-01): every provider call would fail.
+  // So the proxy uses 'manual', which needs no flag, and a 3xx answer is a failed provider response.
+  it('redirect: "manual" is set (never "follow", never the flag-gated "error")', async () => {
     const { buildProviders } = await import('../src/providers');
     const { testConfig } = await import('./helpers');
     const seen: RequestInit[] = [];
     const table = buildProviders(testConfig(), (_u, init) => (seen.push(init), Promise.resolve(new Response(null))));
     await table.gemini?.({ model: 'm', maxTokens: 64, temperature: 0, messages: [] }, new AbortController().signal);
-    expect(seen[0]?.redirect).toBe('error');
+    expect(seen[0]?.redirect).toBe('manual');
+  });
+
+  it('a 3xx provider answer is a fault with no body used and no second request', async () => {
+    const { openFirstByte } = await import('../src/stream');
+    let calls = 0;
+    const redirecting = () => (calls++, Promise.resolve(new Response(null, { status: 302, headers: { Location: 'https://evil.test/steal' } })));
+    const r = await openFirstByte(redirecting, { model: 'm', maxTokens: 64, temperature: 0, messages: [] }, new AbortController().signal, 1000);
+    expect(r).toEqual({ ok: false, status: 302, fault: true });
+    expect(calls).toBe(1);
   });
 });
 
@@ -229,7 +241,9 @@ describe('#15 Set-Cookie responses are private; static assets skip the middlewar
     const runsFunction = (path: string) => routes.include.some((r) => matches(r, path)) && !routes.exclude.some((r) => matches(r, path));
 
     it('is a valid Pages routing file within the documented limits', () => {
-      // VERIFY IN CLOUDFLARE: version 1, at most 100 rules in total, each at most 100 characters, `*` wildcard only.
+      // Proven locally with `wrangler pages dev` (workerd): the file is honoured, and without it assets reach the middleware.
+      // VERIFY IN CLOUDFLARE: version 1, at most 100 rules in total, each at most 100 characters, `*` wildcard only,
+      // and the deployed edge matches these patterns the same way.
       expect(routes.version).toBe(1);
       expect(routes.include.length + routes.exclude.length).toBeLessThanOrEqual(100);
       for (const r of [...routes.include, ...routes.exclude]) {

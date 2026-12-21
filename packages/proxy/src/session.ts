@@ -42,7 +42,7 @@ export function setCookieHeader(token: string, ttlS: number, secure: boolean): s
 }
 
 // Page responses only (GET, text/html, outside /llm/): add a cookie when the request has no valid one.
-// VERIFY IN CLOUDFLARE: a Response returned by next() has immutable headers, so it is copied first.
+// VERIFIED LOCALLY (wrangler 4.176.0, workerd, 2026-12-21): a Response returned by next() has immutable headers, so it is copied first.
 export async function withSession(
   req: Request, res: Response, cfg: Pick<Config, 'sidSecret' | 'sidTtlS' | 'env'>, nowMs: number,
 ): Promise<Response> {

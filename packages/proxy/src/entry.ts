@@ -56,7 +56,8 @@ export async function preflightEntry(ctx: PagesContext<Env>): Promise<Response> 
 // one limiter read is shared by every health call (and by concurrent ones, the promise is stored) for
 // PROPOSED.healthTtlMs per isolate. The key is the DO binding object; if Workers hands out a fresh binding
 // object per request the memo simply misses and every call reads once, as before.
-// VERIFY IN CLOUDFLARE: env.LIMITER keeps its identity across requests within an isolate.
+// VERIFIED LOCALLY (wrangler 4.176.0, workerd, 2026-12-21): env.LIMITER keeps its identity across requests (a cached health answer
+// survived the Durable Object going away for the TTL). Only the deployed edge can show how many isolates serve one site.
 const LOCAL_HEALTH_KEY = {};
 const healthMemo = new WeakMap<object, { at: number; result: Promise<HealthResult> }>();
 
@@ -79,6 +80,7 @@ export async function sessionEntry(ctx: PagesContext<Env>): Promise<Response> {
   const res = await ctx.next();
   const parsed = parseConfig(ctx.env);
   // 304 too: a page revalidated by the browser must still be able to refresh an expired cookie.
-  // VERIFY IN CLOUDFLARE: next() yields 304 for conditional asset requests, and browsers apply Set-Cookie from a 304.
+  // VERIFIED LOCALLY (wrangler 4.176.0, workerd, 2026-12-21): next() yields 304 for a conditional asset request and the cookie is added.
+  // VERIFY IN BROWSER: browsers apply Set-Cookie from a 304 (an e2e check, not a server one).
   return parsed.ok && (res.ok || res.status === 304) ? withSession(ctx.request, res, parsed.cfg, Date.now()) : res;
 }

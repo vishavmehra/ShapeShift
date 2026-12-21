@@ -2,10 +2,12 @@
 // One object (idFromName('global')) holds all counters: docs/technical-doc.md §12, decision D-10
 // (Durable Object, never Workers KV).
 //
-// VERIFY IN CLOUDFLARE: the class is exported from a separate Worker (limiter-worker.ts, script
-// "ss-limiter") and bound into the Pages project; binding syntax per docs/dependencies.md §12C.2.
-// VERIFY IN CLOUDFLARE: constructor(state, env) and fetch(request) are the DO entry points, and
-// state.storage.put of one JSON value is allowed on a SQLite-backed object.
+// VERIFIED LOCALLY (wrangler 4.176.0, workerd, 2026-12-21): the class is exported from a separate Worker
+// (limiter-worker.ts, script "ss-limiter") and a Pages dev session binds to it (--do LIMITER=Limiter@ss-limiter);
+// the entry points are new Limiter(ctx, env) and fetch(request); one JSON value is stored with storage.put on a
+// SQLite-backed class and survives a restart of the Worker.
+// VERIFY IN CLOUDFLARE: the deployed Pages project binds to ss-limiter through script_name in wrangler.toml
+// (env.preview / env.production), and the new_sqlite_classes migration applies on `wrangler deploy`.
 import type { DurableObjectNamespaceLike, DurableObjectStateLike } from './cf-types';
 import { PROVIDER_IDS } from './config';
 import { LimiterCore, realClock } from './limiter-core';
@@ -18,12 +20,20 @@ const bad = () => new Response(null, { status: 400 });
 // Providers are a closed set, so the per-provider maps in the state stay bounded.
 const provider = (v: unknown): ProviderId | null => PROVIDER_IDS.find((p) => p === v) ?? null;
 
+const isClock = (v: unknown): v is Clock =>
+  typeof (v as Clock | undefined)?.now === 'function' && typeof (v as Clock).sleep === 'function';
+
 export class Limiter {
   private core: LimiterCore;
   private ready: Promise<void>;
 
-  constructor(private state: DurableObjectStateLike, private clock: Clock = realClock) {
-    this.core = new LimiterCore(clock);
+  private clock: Clock;
+
+  // workerd calls `new Limiter(ctx, env)`: the second argument is the environment, not a clock (a Clock there made
+  // every call fail with "this.clock.now is not a function" in the first local run). Tests pass a fake Clock instead.
+  constructor(private state: DurableObjectStateLike, envOrClock?: unknown) {
+    this.clock = isClock(envOrClock) ? envOrClock : realClock;
+    this.core = new LimiterCore(this.clock);
     this.ready = this.state.blockConcurrencyWhile(async () => {
       const saved = await this.state.storage.get<LimiterState>(KEY);
       this.core = new LimiterCore(this.clock, saved);

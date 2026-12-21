@@ -1,0 +1,19 @@
+# The ss-limiter Worker: hosts only the Limiter Durable Object (src/limiter-worker.ts).
+# Deploy once with `npx wrangler deploy -c wrangler.limiter.toml`; Pages projects bind to it by script_name.
+# Local run against the real Durable Object (two terminals, from packages/proxy):
+#   npx wrangler dev -c wrangler.limiter.toml --port 8795 --inspector-port 9230
+#   npm run dev:mock -- hotel --do LIMITER=Limiter@ss-limiter
+# SQLite-backed class (free-plan compatible): hence new_sqlite_classes, not new_classes.
+# VERIFY IN CLOUDFLARE: deploy succeeds (locally workerd needs the default fetch export in limiter-worker.ts).
+name = "ss-limiter"
+main = "src/limiter-worker.ts"
+workers_dev = false
+compatibility_date = "2026-12-01"
+
+[[durable_objects.bindings]]
+name = "LIMITER"
+class_name = "Limiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Limiter"]

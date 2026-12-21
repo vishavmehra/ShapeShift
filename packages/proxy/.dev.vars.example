@@ -16,4 +16,4 @@ SS_PER_VISITOR_DAY=60
 SS_QUEUE_MS=8000
 SS_BREAKER_MS=60000
 SS_SITE_ORIGINS=http://localhost:8781,http://localhost:8782,http://localhost:8783
-SS_ALIAS_MAP={"ss-concierge":{"provider":"gemini","model":"gemini-flash-lite-latest","max_tokens":600,"temperature":0.3,"fallback":{"provider":"workers-ai","model":"@cf/meta/llama-3.3-70b-instruct-fp8-fast"}},"ss-writer":{"provider":"gemini","model":"gemini-flash-latest","max_tokens":800,"temperature":0.2}}
+SS_ALIAS_MAP={"ss-concierge":{"provider":"gemini","model":"gemini-flash-lite-latest","max_tokens":600,"temperature":0.3,"fallback":{"provider":"workers-ai","model":"@cf/meta/llama-3.3-70b-instruct-fp8-fast"}}}

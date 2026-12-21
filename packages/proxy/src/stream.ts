@@ -154,7 +154,7 @@ export function commitStream(o: Opened, silenceMs: number, onFinish: (f: Finish)
         c.enqueue(errorFrame());
       }
     },
-    // VERIFY IN CLOUDFLARE: cancel() runs on the response body when the client disconnects mid-stream.
+    // VERIFIED LOCALLY (wrangler 4.176.0, workerd, 2026-12-21): cancel() runs on the response body when the client disconnects mid-stream, and request.signal fires.
     cancel() {
       finish(phase === 'error' ? 'stream_error' : 'client_abort');
       o.abort();

@@ -53,9 +53,11 @@ export function buildProviders(cfg: Config, fetchFn: FetchFn = (u, i) => fetch(u
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ep.key}` },
         body: body(req),
-        // A redirect would re-send the Authorization header to wherever it points (review 13, #13).
-        // VERIFY IN CLOUDFLARE: the Workers fetch accepts redirect: 'error' (otherwise use 'manual' and treat 3xx as failure).
-        redirect: 'error',
+        // A redirect would re-send the Authorization header to wherever it points (review 13, #13). 'manual' hands
+        // the 3xx back, and openFirstByte treats any non-ok status as a failed attempt. Not 'error': workerd rejects
+        // it ("Invalid redirect value") unless the fetch_redirect_error compat flag is set, which would fail every call.
+        // Proven in workerd (wrangler 4.176.0, compatibility_date 2026-12-01): manual returns the 302, error throws.
+        redirect: 'manual',
         signal,
       });
     table[id] = call;

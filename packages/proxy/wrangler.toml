@@ -1,0 +1,20 @@
+# Pages config for the proxy functions (docs/dependencies.md 12C.2). Each site's Pages project copies
+# functions/ and _routes.json into its output and uses the same bindings and variables.
+# The top level has NO Durable Object binding: `npm run dev:mock` then runs with the in-memory limiter,
+# which src/entry.ts allows only when SS_ENV=local. Deployed environments bind the limiter below.
+# Secrets and variables are never written here: .dev.vars locally, `wrangler pages secret put` deployed.
+# VERIFY IN CLOUDFLARE: Pages wrangler.toml keys (pages_build_output_dir, env.preview, env.production).
+name = "ss-proxy"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "./dist"
+
+# The Durable Object class lives in the separate Worker ss-limiter (wrangler.limiter.toml): Pages cannot export one.
+[[env.preview.durable_objects.bindings]]
+name = "LIMITER"
+class_name = "Limiter"
+script_name = "ss-limiter"
+
+[[env.production.durable_objects.bindings]]
+name = "LIMITER"
+class_name = "Limiter"
+script_name = "ss-limiter"

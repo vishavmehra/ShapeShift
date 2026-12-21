@@ -65,4 +65,14 @@ describe('Limiter Durable Object + client', () => {
     expect((await obj.fetch(new Request('https://limiter/begin'))).status).toBe(400);
     expect((await obj.fetch(new Request('https://limiter/begin', { method: 'POST', body: 'x' }))).status).toBe(400);
   });
+
+  // workerd constructs a Durable Object as `new Limiter(ctx, env)`: found by the local run (wrangler 4.176.0), where
+  // the env object was taken for the clock and every call died with "this.clock.now is not a function".
+  it('works when the runtime passes its env as the second constructor argument', async () => {
+    const env = { LIMITER: 'a binding' };
+    const port = doLimiter(namespace(new Limiter(fakeState().state, env)), LIMITS);
+    expect((await port.health()).capUsed).toBe(0);
+    expect((await port.begin({ visitor: hex('a'), ip: hex('b') })).ok).toBe(true);
+    expect((await port.health()).capUsed).toBe(1);
+  });
 });

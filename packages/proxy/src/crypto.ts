@@ -1,5 +1,5 @@
 // WebCrypto helpers: HMAC-SHA-256 and a salted short hash. Available in Workers and Node 20+.
-// VERIFY IN CLOUDFLARE: crypto.subtle HMAC sign/verify and SHA-256 digest in Pages Functions.
+// VERIFIED LOCALLY (wrangler 4.176.0, workerd, 2026-12-21): crypto.subtle HMAC sign/verify and SHA-256 digest in Pages Functions.
 const enc = new TextEncoder();
 
 export const b64u = (bytes: Uint8Array): string =>

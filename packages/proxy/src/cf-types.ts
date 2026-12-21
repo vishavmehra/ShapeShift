@@ -2,8 +2,8 @@
 // dependencies (R8); when @cloudflare/workers-types is installed (docs/dependencies.md §5) these
 // can be replaced by the real ones.
 
-// VERIFY IN CLOUDFLARE: Durable Object binding surface (idFromName, get, stub.fetch) and the
-// state surface (storage.get/put, blockConcurrencyWhile) match these shapes.
+// VERIFIED LOCALLY (wrangler 4.176.0, workerd, 2026-12-21): the Durable Object binding surface (idFromName, get, stub.fetch) and the
+// state surface (storage.get/put, blockConcurrencyWhile) match these shapes (scripts/smoke-local.mjs plus a two-process DO run).
 export interface DurableObjectStubLike {
   fetch(input: string, init?: RequestInit): Promise<Response>;
 }
@@ -19,7 +19,7 @@ export interface DurableObjectStateLike {
   blockConcurrencyWhile<T>(fn: () => Promise<T>): Promise<T>;
 }
 
-// VERIFY IN CLOUDFLARE: Pages Functions context fields (request, env, waitUntil, next).
+// VERIFIED LOCALLY (wrangler 4.176.0, workerd, 2026-12-21): Pages Functions context fields (request, env, waitUntil, next).
 export interface PagesContext<E> {
   request: Request;
   env: E;

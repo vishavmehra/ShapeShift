@@ -59,3 +59,30 @@ describe('GET /llm/health (env.template.md §10B)', () => {
     expect(down).toMatchObject({ ok: false, capRemainingPct: null });
   });
 });
+
+// D-65: outside local and preview the endpoint is public and tells a stranger nothing but up or down.
+describe('GET /llm/health in production (D-65)', () => {
+  const prod = (providers: Parameters<typeof rig>[0]) => rig(providers, { SS_ENV: 'production' });
+
+  it('returns exactly {"ok":true} and no detail', async () => {
+    const out = await get(prod({ gemini: okProvider().call, 'workers-ai': okProvider().call }));
+    expect(out.status).toBe(200);
+    expect(out.headers.get('Cache-Control')).toBe('no-store');
+    expect(JSON.parse(out.text)).toEqual({ ok: true });
+  });
+
+  it('returns exactly {"ok":false} with 503 when unhealthy, still no detail', async () => {
+    const noKeys = await get(prod({}));
+    expect(noKeys.status).toBe(503);
+    expect(JSON.parse(noKeys.text)).toEqual({ ok: false });
+    const r = prod({ gemini: okProvider().call });
+    r.deps.limiter = { ...r.deps.limiter, health: () => Promise.reject(new Error('down')) };
+    expect(JSON.parse((await get(r)).text)).toEqual({ ok: false });
+  });
+
+  it('preview keeps the full detail for the maintainer', async () => {
+    const body = JSON.parse((await get(rig({ gemini: okProvider().call, 'workers-ai': okProvider().call }, { SS_ENV: 'preview' }))).text);
+    expect(body).toMatchObject({ ok: true, env: 'preview', providers: { gemini: 'ok' }, breaker: { gemini: 'closed' }, capRemainingPct: 100 });
+  });
+});
+

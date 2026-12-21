@@ -1,6 +1,7 @@
 // GET /llm/health: docs/env.template.md §10B. Configuration health only: no keys, no key
 // prefixes, no account ids, no per-visitor counts. A provider is "ok" when it is configured;
-// we never spend quota probing it.
+// we never spend quota probing it. D-65: in production the endpoint is public, so the body is
+// {"ok":bool} and nothing else; the detail (env, providers, breaker, cap) is local and preview only.
 import type { Config } from './config-parse';
 import { json } from './respond';
 import { REAL_IDS } from './providers';
@@ -31,7 +32,8 @@ export async function computeHealth(cfg: Config, providers: ProviderTable, limit
   );
   const ok = lim !== null && served;
   const capRemainingPct = lim ? Math.max(0, Math.round((100 * (cfg.limits.cap - lim.capUsed)) / cfg.limits.cap)) : null;
-  return { status: ok ? 200 : 503, body: { ok, env: cfg.env, providers: status, breaker, capRemainingPct } };
+  const body = cfg.env === 'production' ? { ok } : { ok, env: cfg.env, providers: status, breaker, capRemainingPct };
+  return { status: ok ? 200 : 503, body };
 }
 
 export async function handleHealth(cfg: Config, providers: ProviderTable, limiter: LimiterPort): Promise<Response> {
