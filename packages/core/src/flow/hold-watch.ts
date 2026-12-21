@@ -39,7 +39,10 @@ export interface HoldView {
   readonly msLeft: number | null;
   /** Raise this one alert now. Non-null on exactly one call per arming and per hold (the end included). */
   readonly alert: 'warning' | 'expired' | null;
-  /** The action the More-time button runs (`$flow.<name>`), while the reducer allows it; else null. */
+  /**
+   * The write's extend action while the reducer allows it, live or warning (D-117), else null. The button is bound to
+   * `$flow.extend` (D-113) and the shell runs this action when it is tapped.
+   */
   readonly extend: ActionName | null;
   /** Once expired: the step to enter so the visitor can hold again, if the flow allows it now. */
   readonly wayOut: StepId | null;
@@ -99,7 +102,7 @@ export function watchHold(prev: HoldWatchState, input: HoldInput): { readonly st
   const expired = ended || holdExpired(expiresAtMs, nowMs);
   const warning = !expired && msUntilHoldWarning(expiresAtMs, nowMs) === 0;
   const phase: HoldPhase = expired ? 'expired' : warning ? 'warning' : 'live';
-  const extend = warning ? extendOffer(graph, flow, hold.write) : null;
+  const extend = expired ? null : extendOffer(graph, flow, hold.write); // visible from the first moment of a live hold (D-117)
   return {
     state: { hold: hold.id, expiresAtMs, warned: warnedBefore || warning || expired, ended: expired },
     view: {

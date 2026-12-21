@@ -86,8 +86,8 @@ describe('the phases of one hold', () => {
   it('live, then one warning at HOLD_WARNING_MS, then one expired alert with the way out', () => {
     const sim = new Sim().toDetails();
     const end = T0 + HOLD_DURATION_MS;
-    expect(sim.at(T0)).toMatchObject({ phase: 'live', alert: null, extend: null, expiresAtMs: end, nextInMs: HOLD_DURATION_MS - HOLD_WARNING_MS });
-    expect(sim.at(end - HOLD_WARNING_MS - 1)).toMatchObject({ phase: 'live', alert: null, nextInMs: 1 });
+    expect(sim.at(T0)).toMatchObject({ phase: 'live', alert: null, extend: 'extend_hold', expiresAtMs: end, nextInMs: HOLD_DURATION_MS - HOLD_WARNING_MS });
+    expect(sim.at(end - HOLD_WARNING_MS - 1)).toMatchObject({ phase: 'live', alert: null, extend: 'extend_hold', nextInMs: 1 });
     expect(sim.at(end - HOLD_WARNING_MS)).toMatchObject({ phase: 'warning', alert: 'warning', extend: 'extend_hold', msLeft: HOLD_WARNING_MS, nextInMs: HOLD_WARNING_MS });
     expect(sim.at(end - 1000)).toMatchObject({ phase: 'warning', alert: null, extend: 'extend_hold' }); // never again
     expect(sim.at(end)).toMatchObject({ phase: 'expired', alert: 'expired', extend: null, wayOut: 'choose_room', msLeft: 0, nextInMs: null });
@@ -143,7 +143,7 @@ describe('More time', () => {
     expect(sim.at(first - HOLD_WARNING_MS).alert).toBe('warning');
     expect(sim.extend()).toBe(true);
     const second = sim.now + HOLD_DURATION_MS;
-    expect(sim.tick()).toMatchObject({ phase: 'live', alert: null, extend: null, expiresAtMs: second });
+    expect(sim.tick()).toMatchObject({ phase: 'live', alert: null, extend: 'extend_hold', expiresAtMs: second }); // More time stays (D-117): no focus is lost
     expect(sim.store.state().receipts['extend_hold']?.status).toBe('succeeded');
     expect(sim.at(second - HOLD_WARNING_MS)).toMatchObject({ phase: 'warning', alert: 'warning', extend: 'extend_hold' });
     expect(sim.at(second - 1).alert).toBeNull();
@@ -273,6 +273,7 @@ describe('properties (R5)', () => {
           expect(endedAlerts).toBeLessThanOrEqual(1); // once per hold
           if (before === 'expired' && !renewed && view.phase !== 'none') expect(view.phase).toBe('expired'); // terminal
           if (ended && view.phase === 'expired') expect(view.extend).toBeNull(); // nothing to extend
+          if (view.phase === 'live' || view.phase === 'warning') expect(view.extend).toBe('extend_hold'); // visible while the hold lives (D-117)
           expect(sim.holds - sim.releases).toBeLessThanOrEqual(1); // D-91
           expect(sim.holds - sim.releases).toBeGreaterThanOrEqual(0);
         }

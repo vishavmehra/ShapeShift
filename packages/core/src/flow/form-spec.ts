@@ -53,7 +53,7 @@ function choiceField(step: Extract<FlowStep, { kind: 'choose' }>, { label, hint 
   const choice: ChoiceSpec = {
     itemsFrom: `$data.${step.options_from}`,
     card: { title: '$item.name', lines: (cc?.lines ?? []).map((k) => c.key(k)), button: c.key(cc?.button ?? SPEC_KEYS.choose) },
-    row: { value: `$item.${ID_FIELD}`, label: '$item.name' },
+    row: { value: `$item.${ID_FIELD}`, label: c.key(cc?.row) ?? '$item.name' },
     n,
     ...opt('more', c.key(cc?.more)),
   };

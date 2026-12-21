@@ -85,6 +85,7 @@ describe('loadSiteSpec: shape', () => {
     ['n of 65', { ...FULL, choices: { room: { n: 65 } } }],
     ['n of 1.5', { ...FULL, choices: { room: { n: 1.5 } } }],
     ['an unknown key in a choice', { ...FULL, choices: { room: { n: 3, colour: 'red' } } }],
+    ['a row that is not a key', { ...FULL, choices: { room: { row: ['step.room.row'] } } }],
     ['lines that is not a list', { ...FULL, choices: { room: { lines: 'step.room.card.price' } } }],
     ['nine lines', { ...FULL, choices: { room: { lines: Array.from({ length: 9 }, (_, i) => `x.l${i}`) } } }],
     ['a token that is not N, D, P or T', { ...FULL, titleParams: { choose_room: { X1: '$data.a.b' } } }],
@@ -142,6 +143,7 @@ describe('loadSiteSpec: against the flow, the contracts and the copy tables', ()
     ['a block that reads an action nobody has', { ...FULL, info: { ...FULL.info, result: { blocks: [{ text: 'result.ref', params: { P1: '$data.nosuch.id' } }] } } }, /info for result: P1 reads nosuch, which is not an action/],
     ['a cancel label for a step that is not there', { ...FULL, cancel: { zzz: 'test.cancel' } }, /cancel for zzz: no such step/],
     ['a line key that is in no table', { ...FULL, choices: { room: { lines: ['step.room.nope'], n: 4 } } }, /step\.room\.nope is not in the copy table/],
+    ['a row key that is in no table', { ...FULL, choices: { room: { row: 'step.room.nope', n: 4 } } }, /step\.room\.nope is not in the copy table/],
   ])('rejects %s', (_name, input, why) => {
     expect(errorsOf(input)).toMatch(why);
   });

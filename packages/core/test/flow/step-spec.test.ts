@@ -74,6 +74,13 @@ describe('hotel steps', () => {
     });
   });
 
+  it('choose_room: a list row reads the site\'s one sentence when it gives one, and the option\'s name when it does not', () => {
+    const ROW = key('step.room.row');
+    const withRow = hotelCtx({ copy: { ...HOTEL_COPY, choices: { room: { ...HOTEL_COPY.choices?.['room'], row: ROW } } }, hasCopy: (k) => k === ROW || hasCopy(k) });
+    expect(specOf('choose_room', withRow).spec.fields[0]?.choice).toMatchObject({ row: { value: '$item.id', label: ROW }, card: { title: '$item.name' } });
+    expect(specOf('choose_room').spec.fields[0]?.choice?.row).toEqual({ value: '$item.id', label: '$item.name' });
+  });
+
   it('every form step solves: the solver accepts what the adapter builds (viewport is the caller\'s: 844)', () => {
     const graph = hotelGraph();
     const ids = graph.steps.filter((s) => s.kind === 'collect' || s.kind === 'choose').map((s) => s.id);
@@ -112,6 +119,8 @@ describe('errors name the problem and never invent copy', () => {
   it('a copy key that is not in the table', () => {
     expect(errorsOf('dates', hotelCtx({ hasCopy: () => false }))).toMatch(/step\.dates\.title is not in the copy table/);
     expect(errorsOf('nights', hotelCtx({ copy: { ...HOTEL_COPY, hints: { nights: key('step.nights.nope') } } }))).toMatch(/step\.nights\.nope is not in the copy table/);
+    // A row sentence is a copy key like any other: one that is in no table is an error, not a guess (I4).
+    expect(errorsOf('choose_room', hotelCtx({ copy: { ...HOTEL_COPY, choices: { room: { row: key('step.room.row'), n: 4 } } } }))).toMatch(/step\.room\.row is not in the copy table/);
   });
 
   it('unknown actions or args, unsupported types, missing choice data', () => {
@@ -230,9 +239,9 @@ describe('properties', () => {
 });
 
 describe('flow intents: the names a $flow binding may carry besides actions (I2)', () => {
-  it('are the five with a generic label key plus cancel (its label is the site\'s); every generic key is in the core copy bound to its intent', () => {
-    expect([...FLOW_INTENTS].sort()).toEqual(['back', 'cancel', 'change', 'choose', 'continue', 'next']);
-    expect(Object.keys(SPEC_KEYS).sort()).toEqual([...FLOW_INTENTS].filter((i) => i !== 'cancel').sort());
+  it('are the five with a generic label key plus cancel (its label is the site\'s) and extend (More time, D-113); every generic key is in the core copy bound to its intent', () => {
+    expect([...FLOW_INTENTS].sort()).toEqual(['back', 'cancel', 'change', 'choose', 'continue', 'extend', 'next']);
+    expect(Object.keys(SPEC_KEYS).sort()).toEqual([...FLOW_INTENTS].filter((i) => i !== 'cancel' && i !== 'extend').sort());
     for (const [intent, k] of Object.entries(SPEC_KEYS)) expect(engineCopy[k], k).toMatchObject({ boundTo: intent });
   });
 

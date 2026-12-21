@@ -15,10 +15,12 @@ export const SPEC_KEYS = {
 } as const;
 
 /**
- * The names a `$flow.<name>` binding may carry besides registered actions (invariant I2). `cancel`
- * has no generic key: a site that offers it gives the label in its spec (`SpecCopy.cancel`).
+ * The names a `$flow.<name>` binding may carry besides registered actions (invariant I2). `cancel` has no
+ * generic key: a site that offers it gives the label in its spec (`SpecCopy.cancel`). `extend` is the
+ * More-time button of a live hold (D-113): the shell runs the write's own extend action (`HoldView.extend`),
+ * so the button is valid on every page of a split step (I3), and its label is the site's `hold.more`.
  */
-export const FLOW_INTENTS: ReadonlySet<string> = new Set([...Object.keys(SPEC_KEYS), 'cancel']);
+export const FLOW_INTENTS: ReadonlySet<string> = new Set([...Object.keys(SPEC_KEYS), 'cancel', 'extend']);
 
 /** Property that identifies an option or a record. The value a choice stores, never a fact a person reads. */
 export const ID_FIELD = 'id';
@@ -28,6 +30,12 @@ export const flow = (name: string): BindingPath => `$flow.${name}`;
 /** Card and list copy a schema cannot give: the lines under a title, the button, "more", the option count. */
 export interface ChoiceCopy {
   readonly lines?: readonly CopyKey[];
+  /**
+   * The one sentence a list row reads (lean and standard show a list): the option's name and facts in the
+   * site's own word order, for example "Garden room, 2,700 a night, sleeps up to 2". Its params name the item
+   * fields it shows (I6). Default: the option's name alone, which is enough only when the option has no other fact.
+   */
+  readonly row?: CopyKey;
   readonly button?: CopyKey;
   readonly more?: CopyKey;
   /** The most options. Default: the array's `maxItems` in the output schema. */

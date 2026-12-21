@@ -124,7 +124,7 @@
       }
     },
     "choice": {
-      "description": "A choice's cards: lines under the title, the button, the 'more' control and the most options shown.",
+      "description": "A choice's cards and rows: lines under the title, the one sentence of a list row, the button, the 'more' control and the most options shown.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -134,6 +134,10 @@
           "items": {
             "$ref": "#/$defs/copyKey"
           }
+        },
+        "row": {
+          "description": "The one sentence a list row reads: the option's name and facts, in the site's word order.",
+          "$ref": "#/$defs/copyKey"
         },
         "button": {
           "$ref": "#/$defs/copyKey"
