@@ -53,14 +53,32 @@ const pureGlobals = ['fetch', 'document', 'window'].map((name) => ({
   message: `Pure module: no ${name} (architecture.md §4.3). Do the side effect in ports/ or input/.`,
 }));
 
+// The engine must not reach the network, a worker or browser storage (security-2026-12-21b S1).
+// tools/check-core-surface.mjs searches the same names as text in the sources and the bundle and
+// has no exceptions, so an adapter folder exempted here must be exempted there too, with a reason.
+const CORE_IO = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'Worker', 'SharedWorker', 'importScripts', 'localStorage', 'sessionStorage'];
+const coreGlobals = CORE_IO.map((name) => ({
+  name,
+  message: `Core must not use ${name} (S1, D-104a): no network, worker or browser storage in the engine.`,
+}));
+const coreProperties = [
+  { object: 'document', property: 'cookie', message: 'Core must not touch cookies (S1).' },
+  { object: 'navigator', property: 'sendBeacon', message: 'Core must not send beacons (S1).' },
+];
+
 export default defineConfig([
-  { ignores: ['**/dist/**', '**/node_modules/**', 'coverage/**', '.cache/**', 'sites/**', 'docs/**', 'scratchpad/**'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', 'coverage/**', '.cache/**', 'sites/**', 'docs/**', 'scratchpad/**', '**/.remember/**'] },
   { files: TS, extends: [tseslint.configs.recommended], rules: imports([RUNTIME]) },
   { files: ['packages/core/src/**/*.ts'], rules: imports([RUNTIME, ...CORE_ONLY]) },
   { files: ['packages/core/src/catalog/**/*.ts'], rules: imports([RUNTIME, ...CORE_ONLY, CATALOG]) },
   { files: ['packages/core/src/ports/**/*.ts'], rules: imports(CORE_ONLY) },
   { files: ['packages/cli/src/**/*.ts'], rules: imports([RUNTIME, CLI]) },
-  { files: PURE, rules: { 'no-restricted-globals': ['error', ...pureGlobals] } },
+  {
+    files: ['packages/core/src/**/*.ts'],
+    rules: { 'no-restricted-globals': ['error', ...coreGlobals], 'no-restricted-properties': ['error', ...coreProperties] },
+  },
+  // After the core-wide block: a pure module gets its own list, so it repeats the core names.
+  { files: PURE, rules: { 'no-restricted-globals': ['error', ...coreGlobals, ...pureGlobals] } },
   {
     // CLAUDE.md §4.1: no default exports, except custom element registration files.
     files: ['packages/*/src/**/*.ts'],

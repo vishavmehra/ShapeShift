@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // npm run sites:build (CLAUDE.md §8.1). Needs the pinned upstream clone (AGENTIC_WEB_CLONE, default
-// .cache/agentic-web; get it with `bash tools/fetch-upstream.sh <dir>`). For every site that has a .hocon network:
-//   1. rebuild its network and discovery files with the pinned upstream build_network.mjs
+// .cache/agentic-web; get it with `bash tools/fetch-upstream.sh <dir>`). For every folder under sites/ that has an
+// agent-manifest.json (see tools/lib/sites.mjs; `--list` prints them and exits):
+//   1. rebuild each of its .hocon networks and the discovery files with the pinned upstream build_network.mjs
 //   2. copy the engine into sites/<site>/shapeshift/: shapeshift.js and shapeshift.css (from
 //      tools/build-core.mjs) and audit-axe.js (axe-core, self-hosted: the sandbox audit loads it
 //      by URL, never from a CDN). These three files are generated and gitignored.
@@ -11,8 +12,15 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { listSites, sitesDirOf } from './lib/sites.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const sitesDir = sitesDirOf(root);
+const sites = listSites(sitesDir);
+if (process.argv.includes('--list')) {
+  console.log(sites.join('\n'));
+  process.exit(0);
+}
 const pin = JSON.parse(readFileSync(join(root, 'tools/runtime-integrity.json'), 'utf8'));
 const clone = resolve(root, process.env.AGENTIC_WEB_CLONE ?? '.cache/agentic-web');
 const buildNetwork = join(clone, 'skills/agentify-website/scripts/build_network.mjs');
@@ -27,6 +35,7 @@ const fail = (message) => {
 };
 
 // The pinned clone first, so nothing is built from the wrong upstream.
+if (sites.length === 0) fail(`no folder with an agent-manifest.json under ${sitesDir}`);
 let head = '';
 try {
   head = execFileSync('git', ['-C', clone, 'rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -50,15 +59,12 @@ const engine = [
   [join(dist, 'shapeshift.css'), 'shapeshift.css'],
   [join(root, 'node_modules/axe-core/axe.min.js'), 'audit-axe.js'],
 ];
-const sitesDir = join(root, 'sites');
-const sites = readdirSync(sitesDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => join(sitesDir, e.name));
-for (const dir of sites) {
+for (const name of sites) {
+  const dir = join(sitesDir, name);
   const hocons = readdirSync(dir).filter((f) => f.endsWith('.hocon'));
-  if (hocons.length === 0) continue;
-  const name = dir.slice(sitesDir.length + 1);
+  if (hocons.length === 0) console.log(`WARNING: sites/${name} has an agent-manifest.json but no .hocon network, so no network was built`);
   for (const hocon of hocons) {
-    const manifest = existsSync(join(dir, 'agent-manifest.json')) ? ['--manifest', 'agent-manifest.json'] : [];
-    const r = node(buildNetwork, [hocon, ...manifest], dir);
+    const r = node(buildNetwork, [hocon, '--manifest', 'agent-manifest.json'], dir);
     if (r.code !== 0) fail(`build_network.mjs ${hocon} (sites/${name})\n${tail(r.out)}`);
     for (const line of r.out.split('\n').filter((l) => l.startsWith('WARNING:'))) console.log(`  ${line}`);
     console.log(`network   sites/${name}/${hocon}`);

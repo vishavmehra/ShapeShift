@@ -72,6 +72,32 @@ describe('catalog and cli boundaries', () => {
   });
 });
 
+describe('core reaches no network, worker or browser storage (S1)', () => {
+  it.each([
+    'fetch',
+    'XMLHttpRequest',
+    'WebSocket',
+    'EventSource',
+    'Worker',
+    'SharedWorker',
+    'importScripts',
+    'localStorage',
+    'sessionStorage',
+  ])('rejects %s anywhere under packages/core/src', async (name) => {
+    for (const file of ['packages/core/src/flow/bad.ts', 'packages/core/src/ports/bad.ts', 'packages/core/src/steward/bad.ts']) {
+      const out = await lint(file, `export const f = () => ${name};\n`);
+      expect(out.join('\n')).toMatch(/no-restricted-globals/);
+    }
+  });
+  it.each(['document.cookie', 'navigator.sendBeacon'])('rejects %s', async (expr) => {
+    const out = await lint('packages/core/src/ports/bad.ts', `export const f = () => ${expr};\n`);
+    expect(out.join('\n')).toMatch(/no-restricted-properties/);
+  });
+  it('allows the same names in a local variable that shadows nothing global', async () => {
+    expect(await lint('packages/core/src/flow/ok.ts', 'export const f = (fetchPlan: number) => fetchPlan;\n')).toEqual([]);
+  });
+});
+
 describe('pure modules and default exports', () => {
   it.each([
     ['packages/core/src/layout/solver.ts', 'fetch'],
@@ -81,8 +107,9 @@ describe('pure modules and default exports', () => {
     const out = await lint(file, `export const f = () => ${name};\n`);
     expect(out.join('\n')).toMatch(/no-restricted-globals/);
   });
-  it('allows fetch outside the pure modules', async () => {
-    expect(await lint('packages/core/src/ports/net.ts', 'export const f = () => fetch;\n')).toEqual([]);
+  it('allows fetch outside core (cli, tests)', async () => {
+    expect(await lint('packages/cli/src/net.ts', 'export const f = () => fetch;\n')).toEqual([]);
+    expect(await lint('packages/core/test/net.test.ts', 'export const f = () => fetch;\n')).toEqual([]);
   });
   it('rejects default exports except in catalog ss-*.ts', async () => {
     const code = 'export default function f() {}\n';

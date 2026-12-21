@@ -3,7 +3,9 @@
 // Every sites/*/runtime/ directory must hold exactly the files, with exactly the SHA-256 hashes,
 // listed in tools/runtime-integrity.json:
 //   { "upstream": url, "commit": sha, "sourceDir": path, "files": { "<path relative to runtime/>": "<sha256 hex>" } }
-// No runtime directories and no JSON file is a pass (nothing vendored yet). Zero dependencies.
+// A site folder (one with an agent-manifest.json) must have a runtime/ directory: a new site cannot
+// skip the check by not vendoring one. No runtime directories, no site and no JSON file is a pass
+// (nothing vendored yet). Zero dependencies.
 //
 //   node tools/check-runtime-integrity.mjs              verify, print OK
 //   node tools/check-runtime-integrity.mjs --quiet      verify, print failures only
@@ -63,6 +65,16 @@ function runtimeDirs() {
     .filter((e) => e.isDirectory())
     .map((e) => join(sites, e.name, 'runtime'))
     .filter((d) => existsSync(d) && statSync(d).isDirectory());
+}
+
+/** Site folders that have an agent-manifest.json but no runtime/ directory. */
+function sitesWithoutRuntime() {
+  const sites = join(root, 'sites');
+  if (!existsSync(sites)) return [];
+  return readdirSync(sites, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && existsSync(join(sites, e.name, 'agent-manifest.json')))
+    .filter((e) => !(existsSync(join(sites, e.name, 'runtime')) && statSync(join(sites, e.name, 'runtime')).isDirectory()))
+    .map((e) => `sites/${e.name}`);
 }
 
 /** The parsed, well-formed manifest, or null after printing why not. */
@@ -127,6 +139,11 @@ function against(dir) {
 function verify(quiet) {
   const dirs = runtimeDirs();
   const rel = (d) => d.slice(root.length + 1).replaceAll('\\', '/');
+  const bare = sitesWithoutRuntime();
+  if (bare.length > 0) {
+    console.error(`FAIL: ${bare.join(', ')} has an agent-manifest.json but no runtime/ directory (copy it verbatim from the pinned commit)`);
+    return 1;
+  }
   if (!existsSync(manifestPath)) {
     if (dirs.length === 0) {
       if (!quiet) console.log('OK: no sites/*/runtime/ directories and no tools/runtime-integrity.json');
