@@ -1,0 +1,4 @@
+/* Stands in for tokens.css in the sandbox frame: a 64 px target floor like large-simple mode. */
+body { margin: 0; font: 18px/1.6 sans-serif; color: #111; background: #fff; }
+main { padding: 16px; }
+button { min-width: 64px; min-height: 64px; font: inherit; }

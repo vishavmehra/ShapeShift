@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:shapeshift:schema:catalog:fixture",
+  "title": "Frozen test catalog: heading, button, status (the catalog 0.1.0 shapes)",
+  "description": "Unit tests of the plan validator use this copy so they do not move when catalog-ui extends catalog.schema.json. catalog-integration.test.ts checks the real file.",
+  "$defs": {
+    "copyKey": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9_.]+$" },
+    "binding": { "type": "string", "pattern": "^\\$(data|flow|item|hidden)(\\.[A-Za-z0-9_]+)+$" },
+    "params": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[NDPT][0-9]+$" },
+      "additionalProperties": { "$ref": "#/$defs/binding" }
+    },
+    "ss-heading": {
+      "type": "object",
+      "properties": {
+        "c": { "const": "ss-heading" },
+        "level": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "text": { "$ref": "#/$defs/copyKey" },
+        "params": { "$ref": "#/$defs/params" }
+      },
+      "required": ["c", "level", "text"],
+      "additionalProperties": false
+    },
+    "ss-button": {
+      "type": "object",
+      "properties": {
+        "c": { "const": "ss-button" },
+        "label": { "$ref": "#/$defs/copyKey" },
+        "params": { "$ref": "#/$defs/params" },
+        "bind": {
+          "type": "object",
+          "properties": { "action": { "$ref": "#/$defs/binding" } },
+          "required": ["action"],
+          "additionalProperties": false
+        },
+        "variant": { "enum": ["primary", "secondary"] },
+        "fullWidth": { "type": "boolean" }
+      },
+      "required": ["c", "label"],
+      "additionalProperties": false
+    },
+    "ss-status": {
+      "type": "object",
+      "properties": { "c": { "const": "ss-status" } },
+      "required": ["c"],
+      "additionalProperties": false
+    },
+    "node": {
+      "oneOf": [
+        { "$ref": "#/$defs/ss-heading" },
+        { "$ref": "#/$defs/ss-button" },
+        { "$ref": "#/$defs/ss-status" }
+      ]
+    }
+  },
+  "$ref": "#/$defs/node"
+}

@@ -1,0 +1,110 @@
+// I2 Typed bindings (technical-doc §5.5): every control binds to a registered action or a flow
+// intent, a field control drives an action argument its component can fill, and every data
+// binding resolves in an output schema. PURE.
+import type { ActionContract, ActionName, ActionSchema, ScreenNode, ScreenPlan } from '../../types';
+import { actionPaths, dataPaths, flowActionName, lastSegment } from '../plan-walk';
+import { propertySchema, resolvePath } from '../schema-path';
+import { resultOf, violation } from '../violation';
+import type { InvariantResult } from '../violation';
+
+/** The action argument a plan field fills (from the FlowGraph's collect and choose steps). */
+export interface FieldTarget {
+  readonly action: ActionName;
+  readonly arg: string;
+}
+
+export interface BindingContext {
+  readonly actions: ReadonlyMap<ActionName, ActionContract>;
+  /** Generic flow intents a `$flow.<name>` may name besides registered actions, e.g. `choose`. */
+  readonly intents: ReadonlySet<string>;
+  /** `bind.field` to the action argument it fills. */
+  readonly targets: ReadonlyMap<string, FieldTarget>;
+}
+
+const BUTTONS: ReadonlySet<string> = new Set(['ss-button']);
+const CHOICES: ReadonlySet<string> = new Set(['ss-choice-cards', 'ss-choice-list']);
+const INPUTS: ReadonlySet<string> = new Set(['ss-date', 'ss-stepper', 'ss-text']);
+const isControl = (c: string): boolean => BUTTONS.has(c) || CHOICES.has(c) || INPUTS.has(c);
+
+const isNumeric = (t: unknown): boolean => t === 'integer' || t === 'number';
+
+/** The component-to-schema table: can `c` fill an argument shaped like `arg`? */
+export function canFill(c: string, arg: ActionSchema, hasOptions: boolean): boolean {
+  const type = arg['type'];
+  const scalar = type === 'string' || isNumeric(type) || type === 'boolean';
+  // A boolean is its own two options; other scalars need an enum or a list from data.
+  if (CHOICES.has(c)) return type === 'boolean' || (scalar && (hasOptions || Array.isArray(arg['enum'])));
+  if (Array.isArray(arg['enum'])) return false; // a closed set is chosen, never typed
+  if (c === 'ss-date') return type === 'string' && arg['format'] === 'date';
+  if (c === 'ss-stepper') return isNumeric(type) && typeof arg['minimum'] === 'number' && typeof arg['maximum'] === 'number';
+  if (c === 'ss-text') return (type === 'string' && arg['format'] === undefined) || isNumeric(type);
+  return false;
+}
+
+export function checkBindings(plan: ScreenPlan, ctx: BindingContext): InvariantResult {
+  const errors = plan.nodes.flatMap((node, i) => nodeFaults(node, i, ctx));
+  return resultOf(errors.map((detail) => violation('I2', detail)));
+}
+
+function nodeFaults(node: ScreenNode, i: number, ctx: BindingContext): string[] {
+  const out: string[] = [];
+  const at = `node ${i}`;
+  const needsAction = BUTTONS.has(node.c) || node.c === 'ss-choice-cards';
+  const needsField = INPUTS.has(node.c) || node.c === 'ss-choice-list';
+  if (isControl(node.c) && node.bind === undefined) out.push(`${at}: control has no binding`);
+  if (node.bind !== undefined) {
+    if (needsAction && node.bind.action === undefined) out.push(`${at}: control has no action`);
+    if (needsField && node.bind.field === undefined) out.push(`${at}: field control has no field`);
+    if (node.bind.field !== undefined) out.push(...fieldFaults(node, node.bind.field, at, ctx));
+  }
+  for (const path of actionPaths(node)) {
+    const name = flowActionName(path);
+    if (name === undefined || !(ctx.actions.has(name) || ctx.intents.has(name))) {
+      out.push(`${at}: binding names no registered action or flow intent`);
+    }
+  }
+  out.push(...dataFaults(node, at, ctx));
+  return out;
+}
+
+function fieldFaults(node: ScreenNode, field: string, at: string, ctx: BindingContext): string[] {
+  const target = ctx.targets.get(field);
+  const input = target === undefined ? undefined : ctx.actions.get(target.action)?.inputSchema;
+  const schema = target === undefined || input === undefined ? undefined : propertySchema(input, target.arg);
+  if (schema === undefined) return [`${at}: field ${field} fills no action argument`];
+  if (!canFill(node.c, schema, node.items_from !== undefined || node.options !== undefined)) {
+    return [`${at}: component cannot fill the type of argument for ${field}`];
+  }
+  // A stepper may be narrower than its argument, never wider.
+  const lo = schema['minimum'];
+  const hi = schema['maximum'];
+  const tooWide =
+    (typeof node.min === 'number' && typeof lo === 'number' && node.min < lo) ||
+    (typeof node.max === 'number' && typeof hi === 'number' && node.max > hi);
+  return tooWide ? [`${at}: stepper range exceeds the argument range for ${field}`] : [];
+}
+
+function outputOf(path: string, ctx: BindingContext): ActionSchema | undefined {
+  const [action, ...rest] = path.split('.').slice(1);
+  const out = action === undefined ? undefined : ctx.actions.get(action)?.outputSchema;
+  return out === undefined ? undefined : resolvePath(out, rest);
+}
+
+function dataFaults(node: ScreenNode, at: string, ctx: BindingContext): string[] {
+  const out: string[] = [];
+  const paths = dataPaths(node);
+  for (const p of paths) {
+    if (p.startsWith('$data.') && outputOf(p, ctx) === undefined) {
+      out.push(`${at}: data binding ${lastSegment(p)} does not resolve in an output schema`);
+    }
+  }
+  if (node.items_from !== undefined) {
+    const list = node.items_from.startsWith('$data.') ? outputOf(node.items_from, ctx) : undefined;
+    if (list?.['type'] !== 'array') out.push(`${at}: items_from is not a list`);
+  }
+  const usesItem = paths.some((p) => p.startsWith('$item.'));
+  if ((usesItem || node.item !== undefined) && node.items_from === undefined) {
+    out.push(`${at}: item template or $item binding outside a list`);
+  }
+  return out;
+}

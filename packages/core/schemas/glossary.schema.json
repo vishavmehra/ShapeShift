@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:shapeshift:schema:glossary:1",
+  "title": "Glossary (api-contracts.md section 7, content.md section 10A)",
+  "description": "Names stay as written; locked terms render only from here (invariant I4). Neither may contain a placeholder bracket.",
+  "type": "object",
+  "properties": {
+    "names": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[A-Za-z][A-Za-z0-9_]*$" },
+      "additionalProperties": { "$ref": "#/$defs/strings" }
+    },
+    "locked": {
+      "type": "object",
+      "propertyNames": { "pattern": "^T\\.[A-Za-z][A-Za-z0-9_]*$" },
+      "additionalProperties": { "$ref": "#/$defs/strings" }
+    }
+  },
+  "required": ["names", "locked"],
+  "additionalProperties": false,
+  "$defs": {
+    "text": { "type": "string", "pattern": "^[^\\u27e6\\u27e7]+$" },
+    "strings": {
+      "type": "object",
+      "properties": { "en": { "$ref": "#/$defs/text" }, "hi": { "$ref": "#/$defs/text" } },
+      "required": ["en", "hi"],
+      "additionalProperties": false
+    }
+  }
+}
