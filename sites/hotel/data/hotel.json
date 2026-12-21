@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "currency": "INR",
+  "locale": "en-IN",
+  "timeZone": "Asia/Kolkata",
+  "checkInFrom": "14:00",
+  "checkOutBy": "11:00",
+  "taxesIncluded": true,
+  "bookableFromDays": 1,
+  "bookableToDays": 180,
+  "fullDates": ["2027-03-20", "2027-03-21"],
+  "holdMinutes": 10,
+  "holdWarnSeconds": 120,
+  "nearestSearchDays": 30,
+  "bookingPrefix": "SB-",
+  "bookingSeqStart": 4821,
+  "holdPrefix": "H-",
+  "holdSeqStart": 1001
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Find a booking – Seabreeze Hotel</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body data-page="find">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<div class="wrap bar">
+<a class="wordmark" href="index.html">Seabreeze Hotel</a>
+<nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="rooms.html">Rooms</a></li><li><a href="find-booking.html" aria-current="page">Find a booking</a></li></ul></nav>
+</div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+<noscript><p class="notice">This demonstration needs JavaScript to search, hold and book rooms. Turn it on, then reload this page.</p></noscript>
+<h1>Find a booking</h1>
+<p class="lede">Check whether a booking went through. Enter the hold reference shown while you booked.</p>
+<div class="panel">
+<section class="error-summary" tabindex="-1" aria-labelledby="error-summary-h" hidden>
+<h2 id="error-summary-h">There is a problem</h2>
+<ul></ul>
+
+</section>
+<form id="find-form" novalidate>
+<div class="fields">
+<div class="field">
+<label for="holdId">Hold reference</label>
+<p class="hint" id="holdId-hint">For example, H-1001</p>
+<input id="holdId" name="holdId" type="text" autocomplete="off" aria-describedby="holdId-hint">
+</div>
+</div>
+<button class="btn" type="submit">Find booking</button>
+</form>
+<p class="result" id="find-result" role="status"></p>
+</div>
+</main>
+<footer class="site-footer">
+<div class="wrap"><p>Seabreeze Hotel is a fictional hotel made for a demonstration. No real bookings are made.</p></div>
+</footer>
+<script type="module" src="js/find.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Check everything – Seabreeze Hotel</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body data-page="review">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<div class="wrap bar">
+<a class="wordmark" href="index.html">Seabreeze Hotel</a>
+<nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="rooms.html">Rooms</a></li><li><a href="find-booking.html">Find a booking</a></li></ul></nav>
+</div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+<noscript><p class="notice">This demonstration needs JavaScript to search, hold and book rooms. Turn it on, then reload this page.</p></noscript>
+<h1>Check everything</h1>
+<div id="review-missing" hidden>
+<p class="notice">No room is held. Choose a room first.</p>
+<p><a class="btn" href="rooms.html">Choose a room again</a></p>
+</div>
+<div id="review-main" hidden>
+<ul class="summary" id="review-list"></ul>
+<p><a href="book.html">Change your details</a></p>
+<section class="error-summary" tabindex="-1" aria-labelledby="error-summary-h" hidden>
+<h2 id="error-summary-h">There is a problem</h2>
+<ul></ul>
+<p id="error-links" hidden><a href="find-booking.html">Find a booking</a> <a href="rooms.html">Choose a room again</a></p>
+</section>
+<p><button class="btn" id="book-btn" type="button"></button></p>
+</div>
+<dialog id="confirm" aria-labelledby="confirm-h">
+<h2 id="confirm-h" tabindex="-1">Book this room?</h2>
+<p id="confirm-body"></p>
+<div class="actions">
+<button class="btn btn-secondary" id="confirm-no" type="button">No, go back</button>
+<button class="btn" id="confirm-yes" type="button">Yes, book it</button>
+</div>
+</dialog>
+</main>
+<footer class="site-footer">
+<div class="wrap"><p>Seabreeze Hotel is a fictional hotel made for a demonstration. No real bookings are made.</p></div>
+</footer>
+<script type="module" src="js/review.js"></script>
+</body>
+</html>

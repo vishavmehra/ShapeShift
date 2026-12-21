@@ -1,0 +1,242 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createHotelBackend, HotelError } from "../backend/hotel-backend.js";
+import { memoryStore } from "../backend/stores.js";
+import { check } from "../backend/schema.js";
+import { contracts } from "../backend/contracts.js";
+import { loadSite } from "./load-site.js";
+
+// Hotel time: 12:00 on 2026-12-21 (06:30 UTC). Bookable check-in: 2026-12-22 to 2027-06-19.
+const START = Date.parse("2026-12-21T06:30:00Z");
+
+function setup() {
+  let now = START;
+  const store = memoryStore();
+  const backend = createHotelBackend({ ...loadSite(), store, clock: () => new Date(now) });
+  return { ...backend, store, advance: (ms) => (now += ms) };
+}
+const stay = { room: "garden", checkIn: "2027-02-10", nights: 2, guests: 2 };
+const sly = { guestName: "Asha Verma", guestEmail: "asha@example.com" };
+const throwsCode = (fn, code, field) =>
+  assert.throws(fn, (e) => e instanceof HotelError && e.code === code && (field === undefined || e.field === field));
+
+test("effect levels are honest (api-contracts 10C)", () => {
+  const effects = Object.fromEntries(Object.entries(contracts).map(([k, v]) => [k, v.effect]));
+  assert.deepEqual(effects, {
+    search_rooms: "read",
+    get_room_details: "read",
+    get_policies: "read",
+    hold_room: "write",
+    release_hold: "write",
+    extend_hold: "write",
+    book_room: "irreversible",
+    find_booking: "read",
+  });
+  assert.deepEqual(contracts.book_room.slyReads, ["guestName", "guestEmail"]);
+});
+
+test("price fields carry x-ss-kind price (I8)", () => {
+  const rooms = contracts.search_rooms.outputSchema.properties.rooms.items.properties;
+  assert.equal(rooms.pricePerNight["x-ss-kind"], "price");
+  assert.equal(contracts.get_room_details.outputSchema.properties.cleaningFee["x-ss-kind"], "price");
+  assert.equal(contracts.book_room.outputSchema.properties.total["x-ss-kind"], "price");
+});
+
+test("search_rooms returns exactly {count, rooms:[{id,name,pricePerNight,maxGuests}]}", () => {
+  const { actions } = setup();
+  const out = actions.search_rooms({ checkIn: "2027-02-10", nights: 2, guests: 2 });
+  assert.deepEqual(check(contracts.search_rooms.outputSchema, out), []);
+  assert.equal(out.count, 3);
+  assert.deepEqual(out.rooms, [
+    { id: "garden", name: "Garden room", pricePerNight: 4200, maxGuests: 2 },
+    { id: "seaview", name: "Sea view room", pricePerNight: 5800, maxGuests: 3 },
+    { id: "harbour", name: "Harbour suite", pricePerNight: 9500, maxGuests: 4 },
+  ]);
+});
+
+test("search_rooms filters by guests", () => {
+  const { actions } = setup();
+  const ids = (guests) => actions.search_rooms({ checkIn: "2027-02-10", nights: 1, guests }).rooms.map((r) => r.id);
+  assert.deepEqual(ids(1), ["garden", "seaview", "harbour", "budget"]);
+  assert.deepEqual(ids(3), ["seaview", "harbour"]);
+  assert.deepEqual(ids(4), ["harbour"]);
+  assert.deepEqual(ids(5), []);
+});
+
+test("full dates (2027-03-20, 2027-03-21) return no rooms, including stays that cross them", () => {
+  const { actions } = setup();
+  const count = (checkIn, nights) => actions.search_rooms({ checkIn, nights, guests: 1 }).count;
+  assert.equal(count("2027-03-20", 1), 0);
+  assert.equal(count("2027-03-21", 1), 0);
+  assert.equal(count("2027-03-19", 2), 0);
+  assert.equal(count("2027-03-19", 1), 4);
+  assert.equal(count("2027-03-22", 3), 4);
+});
+
+test("nearestFreeDates suggests the nearest free check-in day before and after", () => {
+  const { helpers } = setup();
+  const near = (checkIn, nights, guests) => helpers.nearestFreeDates({ checkIn, nights, guests });
+  assert.deepEqual(near("2027-03-20", 1, 2), ["2027-03-19", "2027-03-22"]);
+  assert.deepEqual(near("2027-03-19", 2, 2), ["2027-03-18", "2027-03-22"]);
+  assert.deepEqual(near("2027-03-20", 1, 5), []);
+  // At the edge of the window only the later side is open.
+  assert.deepEqual(near("2026-12-22", 1, 1), ["2026-12-23"]);
+});
+
+test("bookable window is today+1 to today+180 in hotel time", () => {
+  const { actions } = setup();
+  const search = (checkIn) => actions.search_rooms({ checkIn, nights: 1, guests: 1 });
+  throwsCode(() => search("2026-12-21"), "DATE_RANGE", "checkIn");
+  assert.equal(search("2026-12-22").count, 4);
+  assert.equal(search("2027-06-19").count, 4);
+  throwsCode(() => search("2027-06-20"), "DATE_RANGE", "checkIn");
+});
+
+test("inputs are validated strictly and errors name fields, not values", () => {
+  const { actions } = setup();
+  const bad = (args, field) => throwsCode(() => actions.search_rooms(args), "VALIDATION", field);
+  bad({ checkIn: "2027-02-10", nights: 0, guests: 1 }, "nights");
+  bad({ checkIn: "2027-02-10", nights: 15, guests: 1 }, "nights");
+  bad({ checkIn: "2027-02-10", nights: 1, guests: 7 }, "guests");
+  bad({ checkIn: "2027-02-30", nights: 1, guests: 1 }, "checkIn");
+  bad({ checkIn: "2027-02-10", nights: 1 }, "guests");
+  bad({ checkIn: "2027-02-10", nights: 1, guests: 1, extra: 1 }, "extra");
+  try {
+    actions.search_rooms({ checkIn: "secret-value", nights: 1, guests: 1 });
+  } catch (e) {
+    assert.ok(!e.message.includes("secret-value"));
+  }
+});
+
+test("get_room_details states the doc facts plainly", () => {
+  const { actions } = setup();
+  const d = (room) => actions.get_room_details({ room });
+  for (const id of ["garden", "seaview", "harbour", "budget"]) {
+    assert.deepEqual(check(contracts.get_room_details.outputSchema, d(id)), []);
+  }
+  assert.deepEqual(d("garden"), {
+    id: "garden",
+    name: "Garden room",
+    floor: 0,
+    stepFree: true,
+    shower: "Roll-in shower",
+    breakfast: "Breakfast included",
+    cancellationTerm: "Non-refundable",
+    cleaningFee: 600,
+    accessibility: ["Ground floor", "Step-free entrance", "Roll-in shower"],
+  });
+  assert.deepEqual(d("seaview").accessibility, ["2nd floor", "Lift", "Grab bars"]);
+  assert.equal(d("seaview").breakfast, "Breakfast is extra: ₹450 per person per day. It is not in the total.");
+  assert.equal(d("seaview").cancellationTerm, "Free cancellation until 48 hours before arrival");
+  assert.deepEqual(d("harbour").accessibility, ["3rd floor", "Lift", "Visual fire alarm"]);
+  assert.equal(d("harbour").cancellationTerm, "Free cancellation until 7 days before arrival");
+  assert.equal(d("harbour").cleaningFee, 900);
+  assert.deepEqual(d("budget").accessibility, ["1st floor", "Stairs only"]);
+  assert.equal(d("budget").breakfast, "Breakfast is not available.");
+  throwsCode(() => d("nope"), "ROOM_UNKNOWN", "room");
+});
+
+test("get_policies", () => {
+  const { actions } = setup();
+  const out = actions.get_policies({});
+  assert.deepEqual(check(contracts.get_policies.outputSchema, out), []);
+  assert.equal(out.taxesIncluded, true);
+});
+
+test("hold_room returns {holdId, expiresAt} 10 minutes ahead", () => {
+  const { actions } = setup();
+  const out = actions.hold_room(stay);
+  assert.deepEqual(check(contracts.hold_room.outputSchema, out), []);
+  assert.equal(out.holdId, "H-1001");
+  assert.equal(out.expiresAt, new Date(START + 600_000).toISOString());
+  assert.equal(actions.hold_room(stay).holdId, "H-1002");
+});
+
+test("hold_room refuses too many guests, full dates and unknown rooms", () => {
+  const { actions } = setup();
+  throwsCode(() => actions.hold_room({ ...stay, guests: 3 }), "GUESTS_EXCEEDED", "guests");
+  throwsCode(() => actions.hold_room({ ...stay, checkIn: "2027-03-20" }), "DATE_FULL", "checkIn");
+  throwsCode(() => actions.hold_room({ ...stay, room: "nope" }), "ROOM_UNKNOWN", "room");
+});
+
+test("release_hold and extend_hold", () => {
+  const ctx = setup();
+  const { actions } = ctx;
+  const { holdId } = actions.hold_room(stay);
+  ctx.advance(9 * 60_000);
+  const { expiresAt } = actions.extend_hold({ holdId });
+  assert.equal(expiresAt, new Date(START + 19 * 60_000).toISOString());
+  assert.deepEqual(actions.release_hold({ holdId }), { ok: true });
+  throwsCode(() => actions.extend_hold({ holdId }), "HOLD_ENDED");
+  assert.deepEqual(actions.release_hold({ holdId: "H-9999" }), { ok: false });
+});
+
+test("book_room: worked total, reference format, status (content 6.3)", () => {
+  const { actions } = setup();
+  const { holdId } = actions.hold_room(stay);
+  const out = actions.book_room({ holdId, ...stay }, sly);
+  assert.deepEqual(check(contracts.book_room.outputSchema, out), []);
+  assert.deepEqual(out, { bookingId: "SB-4821", total: 9000, status: "confirmed" });
+});
+
+test("book_room never double-books a hold (outcome unknown means reconcile, not retry)", () => {
+  const { actions } = setup();
+  const { holdId } = actions.hold_room(stay);
+  actions.book_room({ holdId, ...stay }, sly);
+  throwsCode(() => actions.book_room({ holdId, ...stay }, sly), "HOLD_USED");
+  assert.deepEqual(actions.find_booking({ holdId }), { found: true, bookingId: "SB-4821" });
+});
+
+test("find_booking answers found:false without a bookingId key", () => {
+  const { actions } = setup();
+  const { holdId } = actions.hold_room(stay);
+  const out = actions.find_booking({ holdId });
+  assert.deepEqual(out, { found: false });
+  assert.deepEqual(check(contracts.find_booking.outputSchema, out), []);
+  assert.deepEqual(actions.find_booking({ holdId: "H-0000" }), { found: false });
+});
+
+test("book_room rejects a changed stay, an ended hold and an unknown hold", () => {
+  const ctx = setup();
+  const { actions } = ctx;
+  const { holdId } = actions.hold_room(stay);
+  throwsCode(() => actions.book_room({ holdId, ...stay, nights: 3 }, sly), "HOLD_MISMATCH");
+  throwsCode(() => actions.book_room({ holdId: "H-0000", ...stay }, sly), "HOLD_UNKNOWN");
+  ctx.advance(600_001);
+  throwsCode(() => actions.book_room({ holdId, ...stay }, sly), "HOLD_ENDED");
+  assert.deepEqual(actions.find_booking({ holdId }), { found: false });
+});
+
+test("PII is accepted only through slyData", () => {
+  const { actions, store } = setup();
+  const { holdId } = actions.hold_room(stay);
+  // In the main args: refused, and the error names the field only.
+  assert.throws(
+    () => actions.book_room({ holdId, ...stay, guestName: "Asha Verma" }, sly),
+    (e) => e.code === "VALIDATION" && e.field === "guestName" && !e.message.includes("Asha"),
+  );
+  // Missing or bad slyData: refused.
+  throwsCode(() => actions.book_room({ holdId, ...stay }), "DETAILS_INVALID", "guestName");
+  throwsCode(() => actions.book_room({ holdId, ...stay }, { ...sly, guestEmail: "nope" }), "DETAILS_INVALID", "guestEmail");
+  throwsCode(() => actions.book_room({ holdId, ...stay }, { ...sly, guestName: "" }), "DETAILS_INVALID", "guestName");
+  throwsCode(() => actions.book_room({ holdId, ...stay }, { ...sly, nickname: "x" }), "DETAILS_INVALID", "nickname");
+  // Accepted, then dropped: nothing in the stored state or the output carries it.
+  const out = actions.book_room({ holdId, ...stay }, sly);
+  const dump = JSON.stringify(store.load()) + JSON.stringify(out);
+  assert.ok(!dump.includes("Asha") && !dump.includes("asha@example.com"));
+});
+
+test("state persists through the store across backend instances", () => {
+  const store = memoryStore();
+  const make = () => createHotelBackend({ ...loadSite(), store, clock: () => new Date(START) });
+  const a = make();
+  const { holdId } = a.actions.hold_room(stay);
+  a.actions.book_room({ holdId, ...stay }, sly);
+  assert.deepEqual(make().actions.find_booking({ holdId }), { found: true, bookingId: "SB-4821" });
+  assert.equal(make().actions.hold_room(stay).holdId, "H-1002");
+});
+
+test("quote matches the doc's worked total", () => {
+  const { helpers } = setup();
+  assert.deepEqual(helpers.quote("garden", 2), { roomCost: 8400, cleaningFee: 600, total: 9000 });
+});

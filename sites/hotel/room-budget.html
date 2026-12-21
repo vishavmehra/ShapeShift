@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Courtyard single – Seabreeze Hotel</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body data-page="room">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<div class="wrap bar">
+<a class="wordmark" href="index.html">Seabreeze Hotel</a>
+<nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="rooms.html">Rooms</a></li><li><a href="find-booking.html">Find a booking</a></li></ul></nav>
+</div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+<noscript><p class="notice">This demonstration needs JavaScript to search, hold and book rooms. Turn it on, then reload this page.</p></noscript>
+<p class="back"><a href="rooms.html">Back to all rooms</a></p>
+<div class="room-head">
+<svg class="arch hero-art" viewBox="0 0 120 150" aria-hidden="true" focusable="false"><path d="M6 150V62a54 54 0 0 1 108 0V150Z" fill="#E4DACB"/><rect x="6" y="70" width="108" height="80" fill="#D9CDBB"/><rect x="6" y="100" width="108" height="3" fill="#C2B39E"/><rect x="6" y="126" width="108" height="3" fill="#C2B39E"/><rect x="34" y="84" width="22" height="30" fill="#4A6670"/><rect x="78" y="118" width="18" height="20" fill="#B8431F"/><circle cx="87" cy="108" r="9" fill="#5E9A6E"/><rect x="6" y="138" width="108" height="12" fill="#B9AB96"/><path d="M6 150V62a54 54 0 0 1 108 0V150Z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M60 8V150M6 100H114" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>
+<div>
+<h1 class="display">Courtyard single</h1>
+<p class="lede">A single room looking onto the courtyard.</p>
+<p class="price">₹2,600 a night</p>
+</div>
+</div>
+<section aria-labelledby="about-h">
+<h2 id="about-h">About this room</h2>
+<ul class="facts"><li>Sleeps up to 1</li><li>Breakfast is not available.</li><li>Cancellation: Non-refundable</li><li>Cleaning fee: ₹300 for the whole stay</li><li>Taxes included</li></ul>
+</section>
+<section aria-labelledby="access-h">
+<h2 id="access-h">Access</h2>
+<ul class="facts"><li>1st floor</li><li>Stairs only</li></ul>
+</section>
+<section class="panel" aria-labelledby="hold-h">
+<h2 id="hold-h">Dates and guests</h2>
+<section class="error-summary" tabindex="-1" aria-labelledby="error-summary-h" hidden>
+<h2 id="error-summary-h">There is a problem</h2>
+<ul></ul>
+
+</section>
+<form class="stay-form" data-room="budget" novalidate>
+<div class="fields">
+<div class="field">
+<label for="checkIn">When do you arrive?</label>
+<p class="hint" id="checkIn-hint">For example, 14 March</p>
+<input id="checkIn" name="checkIn" type="date" aria-describedby="checkIn-hint">
+</div>
+<div class="field">
+<label for="nights">How many nights?</label>
+<select id="nights" name="nights"><option value="1">1 night</option><option value="2">2 nights</option><option value="3">3 nights</option><option value="4">4 nights</option><option value="5">5 nights</option><option value="6">6 nights</option><option value="7">7 nights</option><option value="8">8 nights</option><option value="9">9 nights</option><option value="10">10 nights</option><option value="11">11 nights</option><option value="12">12 nights</option><option value="13">13 nights</option><option value="14">14 nights</option></select>
+</div>
+<div class="field">
+<label for="guests">How many guests?</label>
+<p class="hint" id="guests-hint">Up to 1 per room</p>
+<select id="guests" name="guests" aria-describedby="guests-hint"><option value="1">1 guest</option></select>
+</div>
+</div>
+<button class="btn" type="submit">Hold this room</button>
+</form>
+<p class="hint">Holding a room keeps it for 10 minutes. You can release it at any time.</p>
+</section>
+</main>
+<footer class="site-footer">
+<div class="wrap"><p>Seabreeze Hotel is a fictional hotel made for a demonstration. No real bookings are made.</p></div>
+</footer>
+<script type="module" src="js/room.js"></script>
+</body>
+</html>

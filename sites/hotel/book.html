@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Your details – Seabreeze Hotel</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body data-page="book">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<div class="wrap bar">
+<a class="wordmark" href="index.html">Seabreeze Hotel</a>
+<nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="rooms.html">Rooms</a></li><li><a href="find-booking.html">Find a booking</a></li></ul></nav>
+</div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+<noscript><p class="notice">This demonstration needs JavaScript to search, hold and book rooms. Turn it on, then reload this page.</p></noscript>
+<h1>Your details</h1>
+<div id="book-missing" hidden>
+<p class="notice">No room is held. Choose a room first.</p>
+<p><a class="btn" href="rooms.html">Choose a room again</a></p>
+</div>
+<div id="book-main" hidden>
+<p class="lede" id="book-summary"></p>
+<p id="hold-until"></p>
+<p id="hold-ref"></p>
+<div id="hold-status" role="status"></div>
+<p><button class="btn btn-secondary" id="hold-more" type="button" hidden>More time</button></p>
+<p id="hold-again" hidden><a class="btn" href="rooms.html">Choose a room again</a></p>
+<div class="panel">
+<section class="error-summary" tabindex="-1" aria-labelledby="error-summary-h" hidden>
+<h2 id="error-summary-h">There is a problem</h2>
+<ul></ul>
+
+</section>
+<form id="details-form" novalidate>
+<div class="fields">
+<div class="field">
+<label for="guestName">Your full name</label>
+<input id="guestName" name="guestName" type="text" autocomplete="name">
+</div>
+<div class="field">
+<label for="guestEmail">Your email</label>
+<p class="hint" id="guestEmail-hint">We send the booking confirmation here.</p>
+<input id="guestEmail" name="guestEmail" type="email" autocomplete="email" aria-describedby="guestEmail-hint">
+</div>
+</div>
+<div class="actions">
+<button class="btn" type="submit">Check your booking</button>
+<button class="btn btn-secondary" id="release" type="button">Release this room</button>
+</div>
+</form>
+</div>
+</div>
+</main>
+<footer class="site-footer">
+<div class="wrap"><p>Seabreeze Hotel is a fictional hotel made for a demonstration. No real bookings are made.</p></div>
+</footer>
+<script type="module" src="js/book.js"></script>
+</body>
+</html>

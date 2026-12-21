@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Rooms – Seabreeze Hotel</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body data-page="rooms">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<div class="wrap bar">
+<a class="wordmark" href="index.html">Seabreeze Hotel</a>
+<nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="rooms.html" aria-current="page">Rooms</a></li><li><a href="find-booking.html">Find a booking</a></li></ul></nav>
+</div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+<noscript><p class="notice">This demonstration needs JavaScript to search, hold and book rooms. Turn it on, then reload this page.</p></noscript>
+<h1>Rooms</h1>
+<p class="lede" id="rooms-summary">Choose your dates to see which rooms are free.</p>
+<section class="panel" aria-labelledby="search-h">
+<h2 id="search-h">Find a free room</h2>
+<section class="error-summary" tabindex="-1" aria-labelledby="error-summary-h" hidden>
+<h2 id="error-summary-h">There is a problem</h2>
+<ul></ul>
+
+</section>
+<form class="stay-form" method="get" action="rooms.html" novalidate>
+<div class="fields">
+<div class="field">
+<label for="checkIn">When do you arrive?</label>
+<p class="hint" id="checkIn-hint">For example, 14 March</p>
+<input id="checkIn" name="checkIn" type="date" aria-describedby="checkIn-hint">
+</div>
+<div class="field">
+<label for="nights">How many nights?</label>
+<select id="nights" name="nights"><option value="1">1 night</option><option value="2">2 nights</option><option value="3">3 nights</option><option value="4">4 nights</option><option value="5">5 nights</option><option value="6">6 nights</option><option value="7">7 nights</option><option value="8">8 nights</option><option value="9">9 nights</option><option value="10">10 nights</option><option value="11">11 nights</option><option value="12">12 nights</option><option value="13">13 nights</option><option value="14">14 nights</option></select>
+</div>
+<div class="field">
+<label for="guests">How many guests?</label>
+<p class="hint" id="guests-hint">Up to 4 per room</p>
+<select id="guests" name="guests" aria-describedby="guests-hint"><option value="1">1 guest</option><option value="2">2 guests</option><option value="3">3 guests</option><option value="4">4 guests</option></select>
+</div>
+</div>
+<button class="btn" type="submit">Show free rooms</button>
+</form>
+</section>
+<p class="notice" id="no-rooms" hidden></p>
+<ul class="rooms">
+<li class="room" data-room="garden">
+<svg class="arch" viewBox="0 0 120 150" aria-hidden="true" focusable="false"><path d="M6 150V62a54 54 0 0 1 108 0V150Z" fill="#BFE0E6"/><rect x="6" y="84" width="108" height="20" fill="#8DBE98"/><rect x="6" y="104" width="108" height="46" fill="#5E9A6E"/><rect x="80" y="92" width="4" height="22" fill="#6B4F3A"/><circle cx="82" cy="82" r="15" fill="#3F7D52"/><circle cx="30" cy="118" r="3" fill="#E9C46A"/><circle cx="46" cy="130" r="3" fill="#F4F8F7"/><circle cx="22" cy="138" r="3" fill="#F4F8F7"/><path d="M6 150V62a54 54 0 0 1 108 0V150Z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M60 8V150M6 100H114" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>
+<div class="room-body">
+<h2 id="garden-h">Garden room</h2>
+<p>A double bed and a large window onto the garden.</p>
+<ul class="facts"><li>Ground floor</li><li>Step-free entrance</li><li>Roll-in shower</li><li>Breakfast included</li><li>Cancellation: Non-refundable</li></ul>
+</div>
+<div class="room-buy">
+<p class="price">₹4,200 a night</p>
+<p class="stay-total" hidden></p>
+<a class="btn" href="room-garden.html" aria-describedby="garden-h">Choose Garden room</a>
+</div>
+</li>
+<li class="room" data-room="seaview">
+<svg class="arch" viewBox="0 0 120 150" aria-hidden="true" focusable="false"><path d="M6 150V62a54 54 0 0 1 108 0V150Z" fill="#BFE0E6"/><circle cx="84" cy="46" r="11" fill="#F2C14E"/><rect x="6" y="78" width="108" height="72" fill="#2F7FA3"/><rect x="6" y="96" width="108" height="4" fill="#4C9BBE"/><rect x="6" y="112" width="108" height="4" fill="#4C9BBE"/><rect x="6" y="130" width="108" height="4" fill="#4C9BBE"/><path d="M6 150V62a54 54 0 0 1 108 0V150Z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M60 8V150M6 100H114" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>
+<div class="room-body">
+<h2 id="seaview-h">Sea view room</h2>
+<p>A room with a view of the sea.</p>
+<ul class="facts"><li>2nd floor</li><li>Lift</li><li>Grab bars</li><li>Breakfast is extra: ₹450 per person per day. It is not in the total.</li><li>Cancellation: Free cancellation until 48 hours before arrival</li></ul>
+</div>
+<div class="room-buy">
+<p class="price">₹5,800 a night</p>
+<p class="stay-total" hidden></p>
+<a class="btn" href="room-seaview.html" aria-describedby="seaview-h">Choose Sea view room</a>
+</div>
+</li>
+<li class="room" data-room="harbour">
+<svg class="arch" viewBox="0 0 120 150" aria-hidden="true" focusable="false"><path d="M6 150V62a54 54 0 0 1 108 0V150Z" fill="#CDE3E8"/><rect x="6" y="80" width="108" height="70" fill="#2B7A8C"/><rect x="6" y="74" width="70" height="10" fill="#425A66"/><path d="M62 112h30l-6 8h-18z" fill="#B8431F"/><path d="M76 86v24h12z" fill="#F4F8F7"/><rect x="6" y="126" width="108" height="4" fill="#3E93A5"/><path d="M6 150V62a54 54 0 0 1 108 0V150Z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M60 8V150M6 100H114" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>
+<div class="room-body">
+<h2 id="harbour-h">Harbour suite</h2>
+<p>A suite that looks over the harbour.</p>
+<ul class="facts"><li>3rd floor</li><li>Lift</li><li>Visual fire alarm</li><li>Breakfast included</li><li>Cancellation: Free cancellation until 7 days before arrival</li></ul>
+</div>
+<div class="room-buy">
+<p class="price">₹9,500 a night</p>
+<p class="stay-total" hidden></p>
+<a class="btn" href="room-harbour.html" aria-describedby="harbour-h">Choose Harbour suite</a>
+</div>
+</li>
+<li class="room" data-room="budget">
+<svg class="arch" viewBox="0 0 120 150" aria-hidden="true" focusable="false"><path d="M6 150V62a54 54 0 0 1 108 0V150Z" fill="#E4DACB"/><rect x="6" y="70" width="108" height="80" fill="#D9CDBB"/><rect x="6" y="100" width="108" height="3" fill="#C2B39E"/><rect x="6" y="126" width="108" height="3" fill="#C2B39E"/><rect x="34" y="84" width="22" height="30" fill="#4A6670"/><rect x="78" y="118" width="18" height="20" fill="#B8431F"/><circle cx="87" cy="108" r="9" fill="#5E9A6E"/><rect x="6" y="138" width="108" height="12" fill="#B9AB96"/><path d="M6 150V62a54 54 0 0 1 108 0V150Z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M60 8V150M6 100H114" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>
+<div class="room-body">
+<h2 id="budget-h">Courtyard single</h2>
+<p>A single room looking onto the courtyard.</p>
+<ul class="facts"><li>1st floor</li><li>Stairs only</li><li>Breakfast is not available.</li><li>Cancellation: Non-refundable</li></ul>
+</div>
+<div class="room-buy">
+<p class="price">₹2,600 a night</p>
+<p class="stay-total" hidden></p>
+<a class="btn" href="room-budget.html" aria-describedby="budget-h">Choose Courtyard single</a>
+</div>
+</li>
+</ul>
+</main>
+<footer class="site-footer">
+<div class="wrap"><p>Seabreeze Hotel is a fictional hotel made for a demonstration. No real bookings are made.</p></div>
+</footer>
+<script type="module" src="js/search.js"></script>
+</body>
+</html>

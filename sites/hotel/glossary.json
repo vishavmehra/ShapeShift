@@ -1,0 +1,22 @@
+{
+  "names": {
+    "hotel": { "en": "Seabreeze Hotel", "hi": "Seabreeze Hotel" },
+    "garden": { "en": "Garden room", "hi": "Garden room" },
+    "seaview": { "en": "Sea view room", "hi": "Sea view room" },
+    "harbour": { "en": "Harbour suite", "hi": "Harbour suite" },
+    "budget": { "en": "Courtyard single", "hi": "Courtyard single" }
+  },
+  "locked": {
+    "T.nonRefundable": { "en": "Non-refundable", "hi": "वापसी योग्य नहीं" },
+    "T.freeCancel48": {
+      "en": "Free cancellation until 48 hours before arrival",
+      "hi": "आगमन से 48 घंटे पहले तक मुफ़्त रद्दीकरण"
+    },
+    "T.freeCancel7d": {
+      "en": "Free cancellation until 7 days before arrival",
+      "hi": "आगमन से 7 दिन पहले तक मुफ़्त रद्दीकरण"
+    },
+    "T.taxesIncluded": { "en": "Taxes included", "hi": "कर शामिल" },
+    "T.breakfastIncluded": { "en": "Breakfast included", "hi": "नाश्ता शामिल" }
+  }
+}

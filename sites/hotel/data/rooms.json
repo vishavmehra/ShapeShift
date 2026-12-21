@@ -1,0 +1,54 @@
+{
+  "v": 1,
+  "rooms": [
+    {
+      "id": "garden",
+      "pricePerNight": 4200,
+      "cleaningFee": 600,
+      "maxGuests": 2,
+      "breakfast": "included",
+      "cancellation": "T.nonRefundable",
+      "floor": 0,
+      "stepFree": true,
+      "shower": "rollIn",
+      "features": ["stepFreeEntrance", "rollInShower"]
+    },
+    {
+      "id": "seaview",
+      "pricePerNight": 5800,
+      "cleaningFee": 600,
+      "maxGuests": 3,
+      "breakfast": "extra",
+      "breakfastPerPersonPerDay": 450,
+      "cancellation": "T.freeCancel48",
+      "floor": 2,
+      "stepFree": false,
+      "shower": "notStated",
+      "features": ["lift", "grabBars"]
+    },
+    {
+      "id": "harbour",
+      "pricePerNight": 9500,
+      "cleaningFee": 900,
+      "maxGuests": 4,
+      "breakfast": "included",
+      "cancellation": "T.freeCancel7d",
+      "floor": 3,
+      "stepFree": false,
+      "shower": "notStated",
+      "features": ["lift", "visualAlarm"]
+    },
+    {
+      "id": "budget",
+      "pricePerNight": 2600,
+      "cleaningFee": 300,
+      "maxGuests": 1,
+      "breakfast": "none",
+      "cancellation": "T.nonRefundable",
+      "floor": 1,
+      "stepFree": false,
+      "shower": "notStated",
+      "features": ["stairsOnly"]
+    }
+  ]
+}
