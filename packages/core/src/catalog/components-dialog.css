@@ -1,0 +1,77 @@
+/*
+ * Styles for ss-dialog-presenter (accessibility.md §5.8, assets.md §4A.7 and §4A.8).
+ * Tokens only. The native <dialog> supplies the top layer, the focus trap and the inert
+ * background; this file only skins it.
+ */
+ss-dialog-presenter {
+  display: contents;
+}
+
+ss-dialog-presenter > dialog {
+  box-sizing: border-box;
+  inline-size: calc(100% - 2 * var(--ss-gap));
+  max-inline-size: calc(var(--ss-max-line) + 4 * var(--ss-gap)); /* CT 5 max-line */
+  max-block-size: calc(100dvh - 2 * var(--ss-gap));
+  margin: auto;
+  padding: calc(var(--ss-gap) * 2);
+  overflow: auto;
+  border: calc(var(--ss-border-width) * 2) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+  color: var(--ss-fg);
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+}
+
+ss-dialog-presenter > dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap);
+}
+
+/* The scrim follows the theme foreground; forced colours repaint it with system colours. */
+ss-dialog-presenter > dialog::backdrop {
+  background: color-mix(in srgb, var(--ss-fg) 55%, transparent);
+}
+
+ss-dialog-presenter > dialog > h2 {
+  margin: 0;
+  font-size: var(--ss-h1-size); /* AS 9A: the dialog question is the largest text on it */
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+ss-dialog-presenter > dialog > h2:focus-visible {
+  outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+  outline-offset: var(--ss-focus-ring);
+}
+
+ss-dialog-presenter > dialog > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Consent: the exact request text in a bordered box (assets.md §4A.8). */
+ss-dialog-presenter .ss-dialog-quote {
+  margin: 0;
+  padding: var(--ss-gap);
+  border: calc(var(--ss-border-width) * 2) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  overflow-wrap: anywhere;
+}
+
+/* Safe choice first, then the affirmative one, never touching: at least twice the mode gap
+   apart (assets.md §4A.7). Large and one-step stack them; lean puts them side by side until
+   the width runs out. */
+ss-dialog-presenter .ss-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--ss-gap) * 2);
+  margin-block-start: var(--ss-gap);
+}
+
+[data-ss-mode="large-simple"] ss-dialog-presenter .ss-dialog-actions,
+[data-ss-mode="one-step"] ss-dialog-presenter .ss-dialog-actions {
+  flex-direction: column;
+}

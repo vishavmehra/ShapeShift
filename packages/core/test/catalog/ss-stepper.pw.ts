@@ -4,10 +4,7 @@
  */
 import { expect, test } from '@playwright/test';
 import type { FixtureSpec } from './fixture/entry';
-import { EXPECTED, MODES, openFixture, readFocusRing } from './harness';
-import { fieldsAxeMatrix, fieldsReflowMatrix, useFieldComponents } from './ss-fields-shim';
-
-useFieldComponents();
+import { axeMatrix, EXPECTED, MODES, openFixture, readFocusRing, reflowMatrix } from './harness';
 
 const RANGE = 'Between 1 and 6 nights.';
 const ERROR = 'Enter how many rooms.';
@@ -21,8 +18,8 @@ const SPECS: readonly FixtureSpec[] = [
   { tag: 'ss-stepper', attrs: { label: 'Rooms', name: 'rooms', min: '1', required: '', error: ERROR } },
 ];
 
-fieldsAxeMatrix(SPECS);
-fieldsReflowMatrix(SPECS);
+axeMatrix(SPECS);
+reflowMatrix(SPECS);
 
 test('accessibility tree: label, value, buttons, description and state', async ({ page }, testInfo) => {
   await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });

@@ -94,24 +94,35 @@ export async function readFocusRing(locator: Locator): Promise<{
   });
 }
 
-/** axe in every mode x theme, plus OS-dark (no explicit theme) and forced colours. */
-export function axeMatrix(specs: readonly FixtureSpec[]): void {
+/** A step run after the fixture is mounted (for example: open a dialog). */
+export type AfterMount = (page: Page) => Promise<void>;
+
+/**
+ * axe in every mode x theme, plus OS-dark (no explicit theme) and forced colours.
+ * `afterMount` runs after the nodes are mounted and before axe runs. `label` keeps titles unique
+ * when one file calls the matrix for more than one state (for example closed and open).
+ */
+export function axeMatrix(specs: readonly FixtureSpec[], afterMount?: AfterMount, label?: string): void {
+  const suffix = label === undefined ? '' : ` [${label}]`;
   for (const mode of MODES) {
     for (const theme of THEMES) {
-      test(`axe: 0 violations, 0 incomplete (${mode}, ${theme})`, async ({ page }, testInfo) => {
+      test(`axe: 0 violations, 0 incomplete (${mode}, ${theme})${suffix}`, async ({ page }, testInfo) => {
         await openFixture(page, testInfo, { mode, theme, specs });
+        await afterMount?.(page);
         await expectAxeClean(page);
       });
     }
-    test(`axe: OS dark preference without explicit theme (${mode})`, async ({ page }, testInfo) => {
+    test(`axe: OS dark preference without explicit theme (${mode})${suffix}`, async ({ page }, testInfo) => {
       await page.emulateMedia({ colorScheme: 'dark' });
       await openFixture(page, testInfo, { mode, specs });
+      await afterMount?.(page);
       expect(await rootToken(page, '--ss-bg')).toBe('#121417'); // AS 4.1 dark --ss-bg
       await expectAxeClean(page);
     });
-    test(`axe: forced colours (${mode})`, async ({ page }, testInfo) => {
+    test(`axe: forced colours (${mode})${suffix}`, async ({ page }, testInfo) => {
       await page.emulateMedia({ forcedColors: 'active' });
       await openFixture(page, testInfo, { mode, specs });
+      await afterMount?.(page);
       expect(await rootToken(page, '--ss-bg')).toBe('Canvas');
       await expectAxeClean(page);
     });
@@ -119,15 +130,17 @@ export function axeMatrix(specs: readonly FixtureSpec[]): void {
 }
 
 /** WCAG 1.4.10 (320 px reflow) and 1.4.12 (text spacing): no sideways scroll, nothing clipped. */
-export function reflowMatrix(specs: readonly FixtureSpec[]): void {
+export function reflowMatrix(specs: readonly FixtureSpec[], afterMount?: AfterMount, label?: string): void {
+  const suffix = label === undefined ? '' : ` [${label}]`;
   for (const mode of MODES) {
-    test(`reflow at 320 px and text spacing (${mode})`, async ({ page }, testInfo) => {
+    test(`reflow at 320 px and text spacing (${mode})${suffix}`, async ({ page }, testInfo) => {
       await openFixture(page, testInfo, {
         mode,
         theme: 'light',
         specs,
         viewport: { width: 320, height: 640 },
       });
+      await afterMount?.(page);
       const measure = (): Promise<{ sideways: boolean; overflowing: string[] }> =>
         page.evaluate(() => {
           const doc = document.documentElement;

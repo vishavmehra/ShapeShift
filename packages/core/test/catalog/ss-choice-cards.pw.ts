@@ -4,12 +4,9 @@
  */
 import { expect, test } from '@playwright/test';
 import type { FixtureSpec } from './fixture/entry';
-import { EXPECTED, MODES, openFixture, readFocusRing } from './harness';
-import { fieldsAxeMatrix, fieldsReflowMatrix, useFieldComponents } from './ss-fields-shim';
-import type { Setup } from './ss-fields-shim';
+import { axeMatrix, EXPECTED, MODES, openFixture, readFocusRing, reflowMatrix } from './harness';
+import type { AfterMount } from './harness';
 import type { ChoiceCard } from '../../src/catalog/ss-choice-cards';
-
-useFieldComponents();
 
 const CARDS: readonly ChoiceCard[] = [
   {
@@ -37,14 +34,14 @@ const SPECS: readonly FixtureSpec[] = [
   { tag: 'ss-choice-cards', attrs: { 'labelled-by': 'rooms-h' } },
 ];
 
-const setup: Setup = (page) =>
+const setup: AfterMount = (page) =>
   page.evaluate((cards) => {
     const host = document.querySelector('ss-choice-cards');
     if (host !== null) host.items = cards;
   }, CARDS);
 
 async function open(
-  page: Parameters<Setup>[0],
+  page: Parameters<AfterMount>[0],
   testInfo: Parameters<typeof openFixture>[1],
   mode: (typeof MODES)[number],
 ): Promise<void> {
@@ -52,8 +49,8 @@ async function open(
   await setup(page);
 }
 
-fieldsAxeMatrix(SPECS, setup);
-fieldsReflowMatrix(SPECS, setup);
+axeMatrix(SPECS, setup);
+reflowMatrix(SPECS, setup);
 
 test('accessibility tree: named list of items, each a heading, details and one button', async ({
   page,

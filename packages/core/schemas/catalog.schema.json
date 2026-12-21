@@ -1,10 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:shapeshift:schema:catalog:0.1.0",
-  "title": "SHAPESHIFT catalog 0.1.0: ScreenPlan node shapes",
+  "$id": "urn:shapeshift:schema:catalog:0.2.0",
+  "title": "SHAPESHIFT catalog 0.2.0: ScreenPlan node shapes",
   "description": "Allowed ScreenPlan nodes (invariant I1) and their properties. Text is copy keys only (I4); bindings use only the four roots in api-contracts.md section 5. Catalog version lives in $defs.catalogVersion.const; bump the minor version when a component is added.",
   "$defs": {
-    "catalogVersion": { "const": "0.1.0" },
+    "catalogVersion": {
+      "const": "0.2.0"
+    },
     "copyKey": {
       "description": "Copy table key (api-contracts.md section 7). Never a literal string.",
       "type": "string",
@@ -18,52 +20,627 @@
     "params": {
       "description": "Placeholder token id (N1, D1, P1, T1) to binding path.",
       "type": "object",
-      "propertyNames": { "pattern": "^[NDPT][0-9]+$" },
-      "additionalProperties": { "$ref": "#/$defs/binding" }
+      "propertyNames": {
+        "pattern": "^[NDPT][0-9]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/binding"
+      }
     },
     "ss-heading": {
       "description": "A real h1-h6. Level 1 is the step heading that receives focus on a screen change.",
       "type": "object",
       "properties": {
-        "c": { "const": "ss-heading" },
-        "level": { "type": "integer", "minimum": 1, "maximum": 6 },
-        "text": { "$ref": "#/$defs/copyKey" },
-        "params": { "$ref": "#/$defs/params" }
+        "c": {
+          "const": "ss-heading"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "text": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        }
       },
-      "required": ["c", "level", "text"],
+      "required": [
+        "c",
+        "level",
+        "text"
+      ],
       "additionalProperties": false
     },
     "ss-button": {
       "description": "A native button. Label is a copy key; for action labels the compiler checks boundTo against bind.action (I7).",
       "type": "object",
       "properties": {
-        "c": { "const": "ss-button" },
-        "label": { "$ref": "#/$defs/copyKey" },
-        "params": { "$ref": "#/$defs/params" },
+        "c": {
+          "const": "ss-button"
+        },
+        "label": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        },
         "bind": {
           "type": "object",
-          "properties": { "action": { "$ref": "#/$defs/binding" } },
-          "required": ["action"],
+          "properties": {
+            "action": {
+              "$ref": "#/$defs/binding"
+            }
+          },
+          "required": [
+            "action"
+          ],
           "additionalProperties": false
         },
-        "variant": { "description": "Absent means secondary.", "enum": ["primary", "secondary"] },
-        "fullWidth": { "type": "boolean" }
+        "variant": {
+          "description": "Absent means secondary.",
+          "enum": [
+            "primary",
+            "secondary"
+          ]
+        },
+        "fullWidth": {
+          "type": "boolean"
+        }
       },
-      "required": ["c", "label"],
+      "required": [
+        "c",
+        "label"
+      ],
       "additionalProperties": false
     },
     "ss-status": {
       "description": "The single polite status region. Its text is set at run time from copy keys by the flow, never by the plan.",
       "type": "object",
-      "properties": { "c": { "const": "ss-status" } },
-      "required": ["c"],
+      "properties": {
+        "c": {
+          "const": "ss-status"
+        }
+      },
+      "required": [
+        "c"
+      ],
+      "additionalProperties": false
+    },
+    "ss-text-block": {
+      "description": "Reading text: a copy key, or a binding for peer or answer text. Rendered as text nodes only; long text is split by the CRUSE mapper, not here.",
+      "type": "object",
+      "properties": {
+        "c": {
+          "const": "ss-text-block"
+        },
+        "text": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/copyKey"
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ]
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        }
+      },
+      "required": [
+        "c",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "ss-more-details": {
+      "description": "Counted disclosure (I6). The text key carries a count placeholder; count binds the number of hidden items. The hidden items are the plan's moreDetails fields.",
+      "type": "object",
+      "properties": {
+        "c": {
+          "const": "ss-more-details"
+        },
+        "text": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "count": {
+          "$ref": "#/$defs/binding"
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        }
+      },
+      "required": [
+        "c",
+        "text",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "reviewLine": {
+      "description": "One term/value line of a review. Never dropped (I8). A price value is formatted with its currency before it reaches the element.",
+      "type": "object",
+      "properties": {
+        "term": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "value": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/copyKey"
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ]
+        },
+        "kind": {
+          "description": "Absent means text.",
+          "enum": [
+            "text",
+            "price",
+            "total"
+          ]
+        }
+      },
+      "required": [
+        "term",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "reviewGroup": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/reviewLine"
+          }
+        },
+        "change": {
+          "description": "Optional change control: label key and the flow action it fires.",
+          "type": "object",
+          "properties": {
+            "label": {
+              "$ref": "#/$defs/copyKey"
+            },
+            "action": {
+              "$ref": "#/$defs/binding"
+            }
+          },
+          "required": [
+            "label",
+            "action"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "ss-review": {
+      "description": "Every review line, in order (I8). Heading is optional: omit it when the plan already has an ss-heading, so a screen has one h1.",
+      "type": "object",
+      "properties": {
+        "c": {
+          "const": "ss-review"
+        },
+        "text": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        },
+        "groups": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/reviewGroup"
+          }
+        }
+      },
+      "required": [
+        "c",
+        "groups"
+      ],
+      "additionalProperties": false
+    },
+    "ss-dialog-presenter": {
+      "description": "Mounted once by the confirm and consent ports, which call present() with resolved text. It carries no plan properties.",
+      "type": "object",
+      "properties": {
+        "c": {
+          "const": "ss-dialog-presenter"
+        }
+      },
+      "required": [
+        "c"
+      ],
+      "additionalProperties": false
+    },
+    "textRef": {
+      "description": "A copy key, or a binding for data text.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/copyKey"
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "ss-text": {
+      "type": "object",
+      "properties": {
+        "c": {
+          "const": "ss-text"
+        },
+        "label": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "hint": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "bind": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "field"
+          ],
+          "additionalProperties": false
+        },
+        "type": {
+          "enum": [
+            "text",
+            "email",
+            "tel"
+          ]
+        },
+        "autocomplete": {
+          "type": "string",
+          "pattern": "^[a-z0-9 -]+$"
+        },
+        "multiline": {
+          "type": "boolean"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        }
+      },
+      "required": [
+        "c",
+        "label",
+        "bind"
+      ],
+      "additionalProperties": false
+    },
+    "ss-stepper": {
+      "type": "object",
+      "properties": {
+        "c": {
+          "const": "ss-stepper"
+        },
+        "label": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "hint": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "bind": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "field"
+          ],
+          "additionalProperties": false
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ]
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        }
+      },
+      "required": [
+        "c",
+        "label",
+        "bind"
+      ],
+      "additionalProperties": false
+    },
+    "ss-date": {
+      "type": "object",
+      "properties": {
+        "c": {
+          "const": "ss-date"
+        },
+        "label": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "hint": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "bind": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "field"
+          ],
+          "additionalProperties": false
+        },
+        "min": {
+          "$ref": "#/$defs/binding"
+        },
+        "max": {
+          "$ref": "#/$defs/binding"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        }
+      },
+      "required": [
+        "c",
+        "label",
+        "bind"
+      ],
+      "additionalProperties": false
+    },
+    "ss-choice-list": {
+      "type": "object",
+      "properties": {
+        "c": {
+          "const": "ss-choice-list"
+        },
+        "legend": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "hint": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "mode": {
+          "enum": [
+            "radio",
+            "immediate"
+          ]
+        },
+        "bind": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "$ref": "#/$defs/binding"
+            },
+            "field": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "field"
+          ],
+          "additionalProperties": false
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "label": {
+                "$ref": "#/$defs/copyKey"
+              }
+            },
+            "required": [
+              "value",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "items_from": {
+          "$ref": "#/$defs/binding"
+        },
+        "item": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "$ref": "#/$defs/binding"
+            },
+            "label": {
+              "$ref": "#/$defs/textRef"
+            }
+          },
+          "required": [
+            "value",
+            "label"
+          ],
+          "additionalProperties": false
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        }
+      },
+      "required": [
+        "c",
+        "legend",
+        "bind"
+      ],
+      "anyOf": [
+        {
+          "properties": {
+            "options": true
+          },
+          "required": [
+            "options"
+          ]
+        },
+        {
+          "properties": {
+            "items_from": true,
+            "item": true
+          },
+          "required": [
+            "items_from",
+            "item"
+          ]
+        }
+      ],
+      "additionalProperties": false,
+      "description": "Either a fixed options list or items_from plus an item template. The true entries only declare the names for Ajv strict mode; the real shapes are in properties above."
+    },
+    "ss-choice-cards": {
+      "type": "object",
+      "properties": {
+        "c": {
+          "const": "ss-choice-cards"
+        },
+        "bind": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "$ref": "#/$defs/binding"
+            },
+            "field": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "additionalProperties": false
+        },
+        "items_from": {
+          "$ref": "#/$defs/binding"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "headingLevel": {
+          "enum": [
+            2,
+            3
+          ]
+        },
+        "item": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "$ref": "#/$defs/textRef"
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/copyKey"
+              }
+            },
+            "button": {
+              "$ref": "#/$defs/copyKey"
+            }
+          },
+          "required": [
+            "title",
+            "lines",
+            "button"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "c",
+        "bind",
+        "items_from",
+        "item"
+      ],
       "additionalProperties": false
     },
     "node": {
       "oneOf": [
-        { "$ref": "#/$defs/ss-heading" },
-        { "$ref": "#/$defs/ss-button" },
-        { "$ref": "#/$defs/ss-status" }
+        {
+          "$ref": "#/$defs/ss-heading"
+        },
+        {
+          "$ref": "#/$defs/ss-button"
+        },
+        {
+          "$ref": "#/$defs/ss-status"
+        },
+        {
+          "$ref": "#/$defs/ss-text-block"
+        },
+        {
+          "$ref": "#/$defs/ss-more-details"
+        },
+        {
+          "$ref": "#/$defs/ss-review"
+        },
+        {
+          "$ref": "#/$defs/ss-dialog-presenter"
+        },
+        {
+          "$ref": "#/$defs/ss-text"
+        },
+        {
+          "$ref": "#/$defs/ss-stepper"
+        },
+        {
+          "$ref": "#/$defs/ss-date"
+        },
+        {
+          "$ref": "#/$defs/ss-choice-list"
+        },
+        {
+          "$ref": "#/$defs/ss-choice-cards"
+        }
       ]
     }
   },

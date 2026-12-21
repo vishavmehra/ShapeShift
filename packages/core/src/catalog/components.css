@@ -54,7 +54,7 @@ ss-button > button {
   /* AS 9A "Content + 24 px padding" (read as 24 px each side); block padding is half the
      mode gap so wrapped labels never touch the edge, and --ss-target still governs a
      single-line button (8/16/24 px gap -> 4/8/12 px). */
-  padding-inline: 24px;
+  padding-inline: var(--ss-button-pad-inline); /* AS 9A */
   padding-block: calc(var(--ss-gap) / 2);
   border: var(--ss-border-width) solid var(--ss-border);
   border-radius: var(--ss-radius);

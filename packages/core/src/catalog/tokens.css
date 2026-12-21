@@ -29,6 +29,9 @@
   --ss-radius: 8px;
   /* AS 9A card "1 px border"; high-contrast theme raises it (AS 4B, below) */
   --ss-border-width: 1px;
+  /* AS 9A button "Content + 24 px padding", read as 24 px on each inline side; shared by
+     ss-button, ss-stepper and the ss-more-details summary */
+  --ss-button-pad-inline: 24px;
   /* CT 5 --ss-motion: "reduced if OS asks". Keyword, not a duration: no component
      animates today; anything that ever does must be gated on this token. */
   --ss-motion: full;

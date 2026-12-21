@@ -169,11 +169,12 @@ describe('tokens.css palette (assets.md §4.1, §4B)', () => {
 });
 
 describe('tokens.css shared, forced colours, motion', () => {
-  it('font stack is assets.md §4.2; radius is inside the 8-12 px range; default border 1 px', () => {
+  it('font stack is assets.md §4.2; radius is inside the 8-12 px range; default border 1 px; button padding 24 px', () => {
     expect(tokensOf(':root')).toMatchObject({
       '--ss-font': 'system-ui, -apple-system, "segoe ui", roboto, "noto sans", "noto sans devanagari", "nirmala ui", sans-serif',
       '--ss-radius': '8px',
       '--ss-border-width': '1px',
+      '--ss-button-pad-inline': '24px', // assets.md §9A button: Content + 24 px padding
     });
   });
 

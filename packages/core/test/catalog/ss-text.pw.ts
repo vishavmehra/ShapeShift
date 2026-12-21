@@ -4,10 +4,7 @@
  */
 import { expect, test } from '@playwright/test';
 import type { FixtureSpec } from './fixture/entry';
-import { EXPECTED, MODES, openFixture, readFocusRing } from './harness';
-import { fieldsAxeMatrix, fieldsReflowMatrix, useFieldComponents } from './ss-fields-shim';
-
-useFieldComponents();
+import { axeMatrix, EXPECTED, MODES, openFixture, readFocusRing, reflowMatrix } from './harness';
 
 const ERROR = 'Enter a phone number with at least 10 digits.';
 const SPECS: readonly FixtureSpec[] = [
@@ -24,8 +21,8 @@ const SPECS: readonly FixtureSpec[] = [
   { tag: 'ss-text', attrs: { label: 'Access needs', name: 'notes', multiline: '', rows: '3' } },
 ];
 
-fieldsAxeMatrix(SPECS);
-fieldsReflowMatrix(SPECS);
+axeMatrix(SPECS);
+reflowMatrix(SPECS);
 
 test('accessibility tree: role, name, description and state', async ({ page }, testInfo) => {
   await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });

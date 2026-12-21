@@ -1,0 +1,185 @@
+/**
+ * <ss-dialog-presenter> with `present(request)`: the confirm and consent dialog.
+ *
+ * Contract: docs/accessibility.md §5.8, §8C, flow.md §14. The confirm and consent ports
+ * (packages/core/src/ports/) drive it; this file imports nothing from them or from the
+ * runtime. The ports resolve copy, call present(), and map the answer to what the runtime
+ * wants (docs/api-contracts.md §10E).
+ *
+ *  - ONE native <dialog>, opened with showModal() (focus trap and inert background are the
+ *    browser's), named by aria-labelledby -> its h2.
+ *  - Focus goes to the h2 on open (never to "Yes"/"Allow"); on close it returns to the
+ *    opener, if that element is still in the page (flow.md §14). When it is gone the flow
+ *    moves focus to the new screen's h1 after the returned promise settles.
+ *  - "No / Don't allow" is FIRST in the DOM and in reading order; there is no default button
+ *    (nothing is autofocused, no <form method="dialog">, no submit button); the two buttons
+ *    are separated by at least twice the mode gap (components-dialog.css).
+ *  - Esc, a close from any other source, removal of this element and dismiss() all resolve
+ *    'decline'. Only a click on the accept button resolves 'accept': fail closed.
+ *  - The accept button sits under data-ss-no-dwell: dwell activation must never accept
+ *    (accessibility.md §5.8). Contract for the head adapter: skip any target for which
+ *    target.closest('[data-ss-no-dwell]') is not null.
+ *    VERIFY IN INPUT: the head pointer adapter does not exist yet; honour that attribute.
+ *  - One dialog at a time: a second present() while one is open rejects (the port then falls
+ *    back to the runtime's own dialog, architecture.md §6).
+ *
+ * VERIFY IN BROWSER: the focus the browser puts on a dialog child is replaced by an explicit
+ * heading.focus() right after showModal(); covered by ss-dialog-presenter.pw.ts.
+ *
+ * R4: all text through textContent; strings arrive resolved (never a model's string, I4).
+ */
+import { buildLineList } from './review-lines';
+import type { ReviewLine } from './review-lines';
+
+export type DialogDecision = 'accept' | 'decline';
+
+export interface DialogRequest {
+  /** Resolved dialog heading (an h2), for example "Book this room?". */
+  readonly heading: string;
+  /** Resolved paragraphs shown under the heading. */
+  readonly paragraphs?: readonly string[];
+  /** Every review line the visitor must see before saying yes (I8). Rendered in order. */
+  readonly lines?: readonly ReviewLine[];
+  /** Consent only: the exact text the peer will receive, shown verbatim in a bordered box. */
+  readonly quote?: string;
+  /** The safe choice, for example "No, go back" or "Don't allow". Placed first. */
+  readonly declineLabel: string;
+  /** The affirmative choice, for example "Yes, book it" or "Allow". Placed second. */
+  readonly acceptLabel: string;
+  /** Element to refocus on close. Defaults to the element focused when present() is called. */
+  readonly opener?: HTMLElement | null;
+}
+
+export type DialogRefusal = 'busy' | 'not-connected' | 'invalid-request';
+
+/** present() rejects with this; the port treats any rejection as "presenter failed". */
+export class DialogPresenterError extends Error {
+  readonly reason: DialogRefusal;
+  constructor(reason: DialogRefusal) {
+    super(`ss-dialog-presenter: ${reason}`);
+    this.name = 'DialogPresenterError';
+    this.reason = reason;
+  }
+}
+
+let dialogCounter = 0;
+
+function paragraph(text: string): HTMLParagraphElement {
+  const p = document.createElement('p');
+  p.textContent = text;
+  return p;
+}
+
+function button(label: string): HTMLElement {
+  const b = document.createElement('ss-button');
+  b.setAttribute('label', label);
+  return b;
+}
+
+interface Built {
+  readonly dialog: HTMLDialogElement;
+  readonly heading: HTMLHeadingElement;
+  readonly decline: HTMLElement;
+  readonly accept: HTMLElement;
+}
+
+function build(request: DialogRequest): Built {
+  dialogCounter += 1;
+  const dialog = document.createElement('dialog');
+  const heading = document.createElement('h2');
+  heading.id = `ss-dialog-${dialogCounter}-h`;
+  heading.tabIndex = -1;
+  heading.setAttribute('autofocus', '');
+  heading.textContent = request.heading;
+  dialog.setAttribute('aria-labelledby', heading.id);
+  dialog.append(heading);
+  for (const text of request.paragraphs ?? []) dialog.append(paragraph(text));
+  if (request.lines !== undefined && request.lines.length > 0) dialog.append(buildLineList(request.lines));
+  if (request.quote !== undefined && request.quote !== '') {
+    const quote = document.createElement('blockquote');
+    quote.className = 'ss-dialog-quote';
+    quote.textContent = request.quote;
+    dialog.append(quote);
+  }
+  const decline = button(request.declineLabel);
+  const accept = button(request.acceptLabel);
+  accept.setAttribute('data-ss-no-dwell', '');
+  const actions = document.createElement('div');
+  actions.className = 'ss-dialog-actions';
+  actions.append(decline, accept); // safe choice first
+  dialog.append(actions);
+  return { dialog, heading, decline, accept };
+}
+
+export class SsDialogPresenter extends HTMLElement {
+  #settle: ((decision: DialogDecision) => void) | null = null;
+
+  /** True while a dialog is on screen. */
+  get isOpen(): boolean {
+    return this.#settle !== null;
+  }
+
+  present(request: DialogRequest): Promise<DialogDecision> {
+    if (!this.isConnected) return Promise.reject(new DialogPresenterError('not-connected'));
+    if (this.#settle !== null) return Promise.reject(new DialogPresenterError('busy'));
+    if (request.heading === '' || request.declineLabel === '' || request.acceptLabel === '') {
+      return Promise.reject(new DialogPresenterError('invalid-request'));
+    }
+    const opener =
+      request.opener !== undefined
+        ? request.opener
+        : document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+    const { dialog, heading, decline, accept } = build(request);
+
+    return new Promise<DialogDecision>((resolve, reject) => {
+      let done = false;
+      const settle = (decision: DialogDecision): void => {
+        if (done) return;
+        done = true;
+        this.#settle = null;
+        if (dialog.open) dialog.close();
+        dialog.remove();
+        if (opener?.isConnected === true) opener.focus();
+        resolve(decision);
+      };
+      decline.addEventListener('click', () => settle('decline'));
+      accept.addEventListener('click', () => settle('accept'));
+      // Esc fires cancel, then close. Any close that did not come from the accept button is a no.
+      dialog.addEventListener('close', () => settle('decline'));
+      this.#settle = settle;
+      this.append(dialog);
+      try {
+        dialog.showModal();
+        heading.focus();
+      } catch (error) {
+        done = true;
+        this.#settle = null;
+        dialog.remove();
+        reject(error instanceof Error ? error : new DialogPresenterError('invalid-request'));
+      }
+    });
+  }
+
+  /** Closes the open dialog as a refusal (for example a timeout owned by the port). */
+  dismiss(): void {
+    this.#settle?.('decline');
+  }
+
+  disconnectedCallback(): void {
+    this.dismiss();
+  }
+}
+
+export function defineSsDialogPresenter(): void {
+  if (!customElements.get('ss-dialog-presenter')) {
+    customElements.define('ss-dialog-presenter', SsDialogPresenter);
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'ss-dialog-presenter': SsDialogPresenter;
+  }
+}

@@ -4,10 +4,7 @@
  */
 import { expect, test } from '@playwright/test';
 import type { FixtureSpec } from './fixture/entry';
-import { EXPECTED, MODES, openFixture, readFocusRing } from './harness';
-import { fieldsAxeMatrix, fieldsReflowMatrix, useFieldComponents } from './ss-fields-shim';
-
-useFieldComponents();
+import { axeMatrix, EXPECTED, MODES, openFixture, readFocusRing, reflowMatrix } from './harness';
 
 const HINT = 'Choose the day you arrive.';
 const ERROR = 'Choose a departure date.';
@@ -37,8 +34,8 @@ const SPECS: readonly FixtureSpec[] = [
   },
 ];
 
-fieldsAxeMatrix(SPECS);
-fieldsReflowMatrix(SPECS);
+axeMatrix(SPECS);
+reflowMatrix(SPECS);
 
 interface DateHost extends HTMLElement {
   value: string;

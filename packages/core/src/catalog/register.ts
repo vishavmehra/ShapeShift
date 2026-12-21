@@ -4,8 +4,17 @@
  * import the engine (docs/architecture.md §4.3).
  */
 import { defineSsButton } from './ss-button';
+import { defineSsChoiceCards } from './ss-choice-cards';
+import { defineSsChoiceList } from './ss-choice-list';
+import { defineSsDate } from './ss-date';
+import { defineSsDialogPresenter } from './ss-dialog-presenter';
 import { defineSsHeading } from './ss-heading';
+import { defineSsMoreDetails } from './ss-more-details';
+import { defineSsReview } from './ss-review';
 import { defineSsStatus } from './ss-status';
+import { defineSsStepper } from './ss-stepper';
+import { defineSsText } from './ss-text';
+import { defineSsTextBlock } from './ss-text-block';
 
 export interface CatalogOptions {
   /** T.ANNOUNCE_MIN_GAP_MS (docs/config-and-thresholds.md §10B). */
@@ -16,4 +25,13 @@ export function registerCatalog(options: CatalogOptions): void {
   defineSsHeading();
   defineSsButton();
   defineSsStatus(options.announceMinGapMs);
+  defineSsTextBlock();
+  defineSsMoreDetails();
+  defineSsReview();
+  defineSsDialogPresenter();
+  defineSsText();
+  defineSsStepper();
+  defineSsDate();
+  defineSsChoiceList();
+  defineSsChoiceCards();
 }

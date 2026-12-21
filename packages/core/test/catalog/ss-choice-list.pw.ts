@@ -4,12 +4,9 @@
  */
 import { expect, test } from '@playwright/test';
 import type { FixtureSpec } from './fixture/entry';
-import { EXPECTED, MODES, openFixture, readFocusRing } from './harness';
-import { fieldsAxeMatrix, fieldsReflowMatrix, useFieldComponents } from './ss-fields-shim';
-import type { Setup } from './ss-fields-shim';
+import { axeMatrix, EXPECTED, MODES, openFixture, readFocusRing, reflowMatrix } from './harness';
+import type { AfterMount } from './harness';
 import type { ChoiceOption } from '../../src/catalog/ss-choice-list';
-
-useFieldComponents();
 
 const ROOMS: readonly ChoiceOption[] = [
   { value: 'garden', label: 'Garden room, 4,200 rupees a night' },
@@ -35,7 +32,7 @@ const SPECS: readonly FixtureSpec[] = [
   { tag: 'ss-choice-list', attrs: { legend: 'Meal plan', name: 'meals', error: ERROR } },
 ];
 
-const setup: Setup = (page) =>
+const setup: AfterMount = (page) =>
   page.evaluate((lists) => {
     document.querySelectorAll('ss-choice-list').forEach((el, i) => {
       el.items = lists[i] ?? [];
@@ -43,7 +40,7 @@ const setup: Setup = (page) =>
   }, LISTS);
 
 async function open(
-  page: Parameters<Setup>[0],
+  page: Parameters<AfterMount>[0],
   testInfo: Parameters<typeof openFixture>[1],
   mode: (typeof MODES)[number],
   theme: 'light' | undefined = 'light',
@@ -52,8 +49,8 @@ async function open(
   await setup(page);
 }
 
-fieldsAxeMatrix(SPECS, setup);
-fieldsReflowMatrix(SPECS, setup);
+axeMatrix(SPECS, setup);
+reflowMatrix(SPECS, setup);
 
 test('accessibility tree: groups named by legend, counted radios, button list', async ({ page }, testInfo) => {
   await open(page, testInfo, 'lean');

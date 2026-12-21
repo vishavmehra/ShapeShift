@@ -33,7 +33,7 @@ ss-stepper > div > button {
   flex: 1 1 auto;
   min-block-size: var(--ss-target);
   max-inline-size: 100%; /* 320 px reflow */
-  padding-inline: 24px; /* AS 9A "Content + 24 px padding", as ss-button */
+  padding-inline: var(--ss-button-pad-inline); /* AS 9A, as ss-button */
   padding-block: calc(var(--ss-gap) / 2);
   border: var(--ss-border-width) solid var(--ss-border);
   border-radius: var(--ss-radius);

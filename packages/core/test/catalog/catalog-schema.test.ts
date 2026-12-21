@@ -30,6 +30,55 @@ const valid = [
     fullWidth: true,
   },
   { c: 'ss-status' },
+  { c: 'ss-text-block', text: 'step.room.description' },
+  { c: 'ss-text-block', text: '$data.peer_answer.text', params: { P1: '$data.peer.name' } },
+  { c: 'ss-more-details', text: 'step.room.more', count: '$hidden.count' },
+  { c: 'ss-dialog-presenter' },
+  {
+    c: 'ss-choice-cards',
+    bind: { action: '$flow.choose', field: 'room' },
+    items_from: '$data.search_rooms.rooms',
+    limit: 3,
+    headingLevel: 2,
+    item: { title: '$item.name', lines: ['step.room.card.price'], button: 'action.choose.label' },
+  },
+  {
+    c: 'ss-choice-list',
+    legend: 'step.guests.legend',
+    mode: 'radio',
+    bind: { field: 'bed_type' },
+    options: [{ value: 'twin', label: 'option.bed.twin' }],
+  },
+  {
+    c: 'ss-choice-list',
+    legend: 'step.room.legend',
+    bind: { action: '$flow.choose', field: 'room' },
+    items_from: '$data.search_rooms.rooms',
+    item: { value: '$item.id', label: '$item.name' },
+  },
+  { c: 'ss-date', label: 'field.arrival.label', bind: { field: 'arrival' }, min: '$data.today', required: true },
+  { c: 'ss-stepper', label: 'field.guests.label', bind: { field: 'guests' }, min: 1, max: '$data.max_guests' },
+  { c: 'ss-text', label: 'field.name.label', bind: { field: 'guest_name' }, type: 'text', autocomplete: 'name' },
+  {
+    c: 'ss-review',
+    text: 'review.title',
+    groups: [
+      {
+        id: 'price',
+        lines: [
+          { term: 'review.room', value: '$data.hold.room_name' },
+          { term: 'review.cleaning_fee', value: '$data.hold.cleaning_fee', kind: 'price' },
+          { term: 'review.total', value: '$data.hold.total', kind: 'total' },
+          { term: 'review.cancellation', value: 'review.non_refundable' },
+        ],
+      },
+      {
+        id: 'guest',
+        lines: [{ term: 'review.name', value: '$flow.answers.guest_name' }],
+        change: { label: 'review.change_guest', action: '$flow.go_guest' },
+      },
+    ],
+  },
 ];
 
 const invalid: [string, unknown][] = [
@@ -48,12 +97,61 @@ const invalid: [string, unknown][] = [
   ['unknown variant', { c: 'ss-button', label: 'a.b', variant: 'danger' }],
   ['event handler prop', { c: 'ss-button', label: 'a.b', onclick: 'x()' }],
   ['status text comes from the flow at run time, not the plan', { c: 'ss-status', text: 'status.slow' }],
+  ['literal text block (I4)', { c: 'ss-text-block', text: 'Rooms are quiet.' }],
+  ['text block without text', { c: 'ss-text-block' }],
+  ['more-details without a count (I6)', { c: 'ss-more-details', text: 'step.room.more' }],
+  ['more-details count must be a binding', { c: 'ss-more-details', text: 'step.room.more', count: 2 }],
+  ['more-details with a literal summary (I4)', { c: 'ss-more-details', text: '2 more details', count: '$hidden.count' }],
+  ['dialog presenter takes no plan properties', { c: 'ss-dialog-presenter', text: 'confirm.title' }],
+  ['choice cards without an item template', { c: 'ss-choice-cards', bind: { action: '$flow.choose' }, items_from: '$data.rooms' }],
+  [
+    'choice cards with a literal button label (I4)',
+    {
+      c: 'ss-choice-cards',
+      bind: { action: '$flow.choose' },
+      items_from: '$data.rooms',
+      item: { title: '$item.name', lines: [], button: 'Choose' },
+    },
+  ],
+  ['choice list without options or items_from', { c: 'ss-choice-list', legend: 'step.a', bind: { field: 'f' } }],
+  ['choice list with an unknown mode', { c: 'ss-choice-list', legend: 'step.a', mode: 'dropdown', bind: { field: 'f' }, options: [] }],
+  ['date with a literal label (I4)', { c: 'ss-date', label: 'Arrival', bind: { field: 'arrival' } }],
+  ['date without a field binding', { c: 'ss-date', label: 'field.arrival.label', bind: {} }],
+  ['stepper with a fractional limit', { c: 'ss-stepper', label: 'field.guests.label', bind: { field: 'g' }, min: 1.5 }],
+  ['text with an unknown input type', { c: 'ss-text', label: 'field.a.label', bind: { field: 'a' }, type: 'password' }],
+  ['text with an unsafe autocomplete token', { c: 'ss-text', label: 'field.a.label', bind: { field: 'a' }, autocomplete: 'on" onfocus=x' }],
+  ['review without groups', { c: 'ss-review' }],
+  ['review with an empty group list', { c: 'ss-review', groups: [] }],
+  ['review group without lines', { c: 'ss-review', groups: [{ id: 'price', lines: [] }] }],
+  [
+    'review line with a literal term (I4)',
+    { c: 'ss-review', groups: [{ id: 'price', lines: [{ term: 'Cleaning fee', value: '$data.fee' }] }] },
+  ],
+  [
+    'review line without a value',
+    { c: 'ss-review', groups: [{ id: 'price', lines: [{ term: 'review.fee' }] }] },
+  ],
+  [
+    'review line with an unknown kind',
+    { c: 'ss-review', groups: [{ id: 'price', lines: [{ term: 'review.fee', value: '$data.fee', kind: 'hidden' }] }] },
+  ],
+  [
+    'review change without an action',
+    {
+      c: 'ss-review',
+      groups: [{ id: 'guest', lines: [{ term: 'review.a', value: '$data.a' }], change: { label: 'review.change' } }],
+    },
+  ],
+  [
+    'review group id with capitals',
+    { c: 'ss-review', groups: [{ id: 'Guest', lines: [{ term: 'review.a', value: '$data.a' }] }] },
+  ],
 ];
 
 describe('catalog.schema.json', () => {
-  it('is catalog version 0.1.0', () => {
-    expect(schema.$defs['catalogVersion']?.const).toBe('0.1.0');
-    expect(schema.$id.endsWith(':0.1.0')).toBe(true);
+  it('is catalog version 0.2.0', () => {
+    expect(schema.$defs['catalogVersion']?.const).toBe('0.2.0');
+    expect(schema.$id.endsWith(':0.2.0')).toBe(true);
   });
 
   it('allows exactly the components that are defined', () => {
