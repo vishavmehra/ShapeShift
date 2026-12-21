@@ -8,14 +8,15 @@ import { createDataStore, type DataStore } from '../data/store';
 import type { SpecCopy } from '../flow/step-spec';
 import { RECONCILE, indexGraph, type FlowState } from '../flow/state';
 import { createFlowStore, type FlowStore, type FlowStoreDeps } from '../flow/store';
+import { createIntentBus, type IntentBus, type OtherIntent, type Targets } from '../input/intent-bus';
 import type { SpanHandle, Spans } from '../obs/spans';
 import type { ActionQueue } from '../ports/action-queue';
 import type { CopyText } from '../ports/dialog-presenters';
-import type { ActionContract, Derived, FlowGraph, NeedsMap, ScreenPlan, SsError } from '../types';
+import type { ActionContract, Derived, FlowGraph, InputModality, NeedsMap, ScreenPlan, SsError } from '../types';
 import type { Vault } from '../vault/vault';
 import { createRunner } from './actions';
-import { MODE_PLAIN, MODE_PRESET, applyTokens, deriveFor, type Mode } from './modes';
-import type { ScreenIO, ScreenSource, Surface } from './surface';
+import { MODE_PLAIN, MODE_PRESET, applyLook, applyTokens, deriveFor, type Mode } from './modes';
+import type { RenderRoot, ScreenIO, ScreenSource, Surface } from './surface';
 import { createTapHandler } from './taps';
 
 export interface SiteModeDeps {
@@ -39,12 +40,20 @@ export interface SiteModeDeps {
   readonly data?: DataStore;
   readonly storeDeps?: FlowStoreDeps;
   readonly onFailOpen?: (errors: readonly SsError[]) => void;
+  /** What the shown screen offers an intent to press (`domTargets(root)` in the browser). */
+  readonly targets?: Targets;
+  /** Intents that are not a press (help, repeat, free speech). The text of `say` goes only to a port that asks consent first. */
+  readonly other?: (intent: OtherIntent, via: InputModality) => void;
 }
 
 export interface SiteMode {
   readonly store: FlowStore;
+  /** The one door for every press (D-115): keyboard, voice, head, switch and touch all come through it. */
+  readonly bus: IntentBus;
   readonly data: DataStore;
   mode(): Mode;
+  /** The current mode's look (target size, text scale, theme, motion) on another element, such as the dialog. */
+  look(target: RenderRoot): void;
   /** The preset, derive, tokens, then the current step again. Focus lands on its h1. */
   setMode(mode: Mode): Promise<void>;
   /** Resolves when no screen is being built and no action is running. */
@@ -114,14 +123,20 @@ export function startSiteMode(d: SiteModeDeps): SiteMode {
   async function drawPage(state: FlowState, mine: number): Promise<void> {
     const plan = pages[page];
     if (plan === undefined) return;
+    const fresh = (): boolean => !stopped && mine === generation;
     const io: ScreenIO = {
       text: text(),
       data,
       derived,
       plain: MODE_PLAIN[mode],
       answers: state.answers,
-      isCurrent: () => !stopped && mine === generation,
-      onTap: (tap) => onTap(tap),
+      isCurrent: fresh,
+      // D-115: a press on a screen that has been replaced, or while an earlier press is still being answered
+      // (its confirm, receipt or reconcile), is dropped here. It is never queued: R3.
+      onTap: (tap) => {
+        const r = bus.submit(tap, fresh);
+        return r.ok ? r.done : Promise.resolve(false);
+      },
     };
     const span: SpanHandle<'ss.screen'> = d.spans.start('ss.screen', { step: state.step, class: derived.classId, source: plan.source });
     try {
@@ -152,9 +167,6 @@ export function startSiteMode(d: SiteModeDeps): SiteMode {
     return kind !== 'read' && kind !== 'write' && kind !== 'irreversible' && s.step !== RECONCILE;
   };
 
-  function onTap(tap: Parameters<ScreenIO['onTap']>[0]): Promise<boolean> {
-    return taps(tap);
-  }
   const taps = createTapHandler({
     store,
     vault: d.vault,
@@ -166,6 +178,12 @@ export function startSiteMode(d: SiteModeDeps): SiteMode {
       const state = store.state();
       track(drawPage(state, ++generation).catch((e: unknown) => fail(e)));
     },
+  });
+
+  const bus = createIntentBus({
+    sink: taps,
+    ...(d.targets ? { targets: d.targets } : {}),
+    ...(d.other ? { other: d.other } : {}),
   });
 
   function fail(e: unknown): void {
@@ -193,9 +211,11 @@ export function startSiteMode(d: SiteModeDeps): SiteMode {
 
   return {
     store,
+    bus,
     data,
     idle,
     mode: () => mode,
+    look: (target) => applyLook(target, mode, derived),
     async setMode(next) {
       mode = next;
       store.dispatch({ type: 'ModeChanged', preset: MODE_PRESET[next] });

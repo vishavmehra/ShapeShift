@@ -27,15 +27,23 @@ export function deriveFor(mode: Mode, needs: NeedsMap = {}, siteLocale?: string)
   );
 }
 
-/** Mode, target size, text scale, contrast, motion, language and direction on the render root. */
-export function applyTokens(root: RenderRoot, mode: Mode, derived: Derived): void {
+/**
+ * Mode, contrast, motion, target size and text scale: what a catalog element reads from itself or an
+ * ancestor. Also set on the dialog element, which sits outside the render root (S2).
+ */
+export function applyLook(root: RenderRoot, mode: Mode, derived: Derived): void {
   const t = derived.tokens;
   root.setAttribute('data-ss-mode', mode);
-  root.setAttribute('lang', t.locale);
-  root.setAttribute('dir', t.dir);
   root.setAttribute('data-ss-motion', t.motion);
   if (t.contrast === 'high') root.setAttribute('data-ss-theme', 'high-contrast');
   else root.removeAttribute('data-ss-theme');
   root.style.setProperty('--ss-target', `${t.targetPx}px`);
   root.style.setProperty('--ss-text-scale', String(t.textScale));
+}
+
+/** The look, plus language and direction, on the render root. */
+export function applyTokens(root: RenderRoot, mode: Mode, derived: Derived): void {
+  applyLook(root, mode, derived);
+  root.setAttribute('lang', derived.tokens.locale);
+  root.setAttribute('dir', derived.tokens.dir);
 }

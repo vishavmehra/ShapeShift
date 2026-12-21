@@ -14,6 +14,16 @@ vi.mock('../../src/catalog/register', () => ({
   },
 }));
 
+/** What startSite needs of the render root: listeners for the keyboard adapter. */
+function fakeRoot() {
+  const listeners = new Map<string, number>();
+  const root = {
+    addEventListener: (type: string) => void listeners.set(type, (listeners.get(type) ?? 0) + 1),
+    removeEventListener: (type: string) => void listeners.set(type, (listeners.get(type) ?? 0) - 1),
+  };
+  return { root: root as unknown as HTMLElement, listeners };
+}
+
 beforeEach(() => {
   registered.calls.length = 0;
 });
@@ -24,11 +34,15 @@ describe('startSite', () => {
     registered.engine = engine;
     registerHotel(engine);
     const own = engine.onActionConfirm;
-    const result = startSite({ engine: asEngine(engine), trace: new FakeTrace() }, siteOptions(new FakeSurface(), new FakeHost()));
+    const { root, listeners } = fakeRoot();
+    const result = startSite({ engine: asEngine(engine), trace: new FakeTrace() }, { ...siteOptions(new FakeSurface(), new FakeHost()), root });
     expect(result.ok).toBe(true);
+    expect([...listeners.values()].every((n) => n === 1)).toBe(true); // the keyboard adapter is on the root
     expect(registered.calls).toEqual([{ gap: ANNOUNCE_MIN_GAP_MS, confirmHandler: own }]); // the runtime was still untouched
     expect(engine.onActionConfirm).not.toBe(own);
     if (result.ok) result.stop();
+    expect([...listeners.values()].every((n) => n === 0)).toBe(true); // and stop() takes it off again
+    expect(listeners.size).toBeGreaterThan(0);
   });
 
   it('a site that fails to boot still leaves the page as it was', () => {
@@ -36,7 +50,7 @@ describe('startSite', () => {
     registered.engine = engine;
     registerHotel(engine);
     const own = engine.onActionConfirm;
-    const result = startSite({ engine: asEngine(engine), trace: new FakeTrace() }, siteOptions(new FakeSurface(), new FakeHost(), { flows: {} }));
+    const result = startSite({ engine: asEngine(engine), trace: new FakeTrace() }, { ...siteOptions(new FakeSurface(), new FakeHost(), { flows: {} }), root: fakeRoot().root });
     expect(result.ok).toBe(false);
     expect(engine.onActionConfirm).toBe(own);
   });

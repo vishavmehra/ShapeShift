@@ -28,6 +28,7 @@ export type { DomSurfaceDeps } from './shell/dom-surface.js';
 export type { Mode } from './shell/modes.js';
 export type { SiteMode } from './shell/site-mode.js';
 export { startSite } from './shell/start.js';
+export type { StartOptions } from './shell/start.js';
 export type { RenderRoot, ScreenIO, ScreenSource, ScreensResult, Surface, Tap } from './shell/surface.js';
 export { createDomSandboxPort } from './audit/dom-sandbox.js';
 export type { DomSandboxDeps } from './audit/dom-sandbox.js';

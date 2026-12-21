@@ -8,7 +8,17 @@ import { buildCopyTable } from '../../src/text/tables';
 import type { CopyTableFile } from '../../src/types/copy';
 import type { Glossary } from '../../src/types/copy';
 
+/** The element the shell sets mode tokens on: attributes and custom properties land in maps. */
+export class FakeElement {
+  readonly attrs = new Map<string, string>();
+  readonly styles = new Map<string, string>();
+  setAttribute = (n: string, v: string): void => void this.attrs.set(n, v);
+  removeAttribute = (n: string): void => void this.attrs.delete(n);
+  readonly style = { setProperty: (n: string, v: string): void => void this.styles.set(n, v) };
+}
+
 export class FakeHost implements DialogHost {
+  readonly element = new FakeElement();
   readonly requests: DialogRequest[] = [];
   dismissed = 0;
   /** What the visitor answers next; a function lets a test answer per dialog. */
