@@ -44,7 +44,7 @@ describe('planKey', () => {
       { ...a, derived: derivedFor('large-simple', 900) }, // another b bin
       { ...a, derived: derivedFor('large-simple', 240, 0.04, 700) }, // another a bin
       { ...a, derived: derivedFor('one-step', 240) },
-      { ...a, catalog: { ...a.catalog, major: '1' } },
+      { ...a, catalog: { ...a.catalog, version: '0.4.0' } },
       { ...a, catalog: catalogOf('ss-heading', 'ss-button', 'ss-text') },
       { ...a, step: stepOf([field(0, 'text')]) },
     ];
@@ -151,10 +151,10 @@ describe('catalogViewFromSchema', () => {
     $defs: { catalogVersion: { const: '2.5.0' }, copyKey: { type: 'string' }, 'ss-heading': def('ss-heading'), 'ss-button': def('ss-button') },
   };
 
-  it('lists exactly the components the schema defines, with the version and its major', () => {
+  it('lists exactly the components the schema defines, with the version', () => {
     const view = catalogViewFromSchema(mini);
     expect([...view.components].sort()).toEqual(['ss-button', 'ss-heading']);
-    expect([view.version, view.major]).toEqual(['2.5.0', '2']);
+    expect(view.version).toBe('2.5.0');
   });
 
   it('reads the real catalog schema: at least heading, button and status, with a semver version', () => {
@@ -162,7 +162,6 @@ describe('catalogViewFromSchema', () => {
     const view = catalogViewFromSchema(real);
     for (const c of ['ss-heading', 'ss-button', 'ss-status'] as const) expect(view.components.has(c)).toBe(true);
     expect(view.version).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(view.major).toBe(view.version.split('.')[0]);
   });
 
   it('gives an empty view for anything that is not a catalog schema', () => {

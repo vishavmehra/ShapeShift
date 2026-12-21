@@ -1,7 +1,8 @@
 // What the solver is given and what it returns. Pure types plus the catalog view.
-// The solver sees a StepSpec, not a FlowStep: a FlowStep names fields but not their types, which
-// live in the action schemas. The adapter (flow/compile) fills the spec; the solver only chooses
-// chunking, components, target size and order, and writes copy keys and bindings from the spec.
+// The solver sees a ScreenSpec (form, review or info), not a FlowStep: a FlowStep names fields but
+// not their types, which live in the action schemas. The adapter (flow/step-spec) fills the spec;
+// the solver only chooses chunking, components, target size and order, and writes copy keys and
+// bindings from the spec.
 import type {
   BindingPath,
   ComponentName,
@@ -10,9 +11,11 @@ import type {
   ItemTemplate,
   PlanParams,
   PlanSource,
+  ReviewGroup,
   RowTemplate,
   ScreenPlan,
   StepId,
+  TextRef,
 } from '../types';
 
 export type FieldKind = 'text' | 'number' | 'date' | 'choice';
@@ -37,6 +40,11 @@ export interface FieldSpec {
   readonly label: CopyKey;
   readonly hint?: CopyKey;
   readonly required?: boolean;
+  /**
+   * A personal field (name, email): its answer lives in the vault. Data classification for the
+   * flow, never a layout input: the solver and the plan cache key ignore it (R6). Absent or `true`.
+   */
+  readonly vault?: true;
   /** For `choice`: the flow action it drives, for example `$flow.choose` (invariant I2). */
   readonly action?: BindingPath;
   /** For `text`: HTML input type and autocomplete token (WCAG 1.3.5). */
@@ -54,10 +62,22 @@ export interface ButtonSpec {
   readonly action: BindingPath;
 }
 
-export interface StepSpec {
+/** What every screen kind carries. */
+interface ScreenBase {
   readonly step: StepId;
   readonly title: CopyKey;
   readonly titleParams?: PlanParams;
+  /**
+   * Buttons after the primary on every page, for example back and cancel. Secondary look, in this
+   * order. Each label's `boundTo` must name its own action (I7). A review's per-group "Change"
+   * control is not here: it is `ReviewGroup.change`.
+   */
+  readonly secondary?: readonly ButtonSpec[];
+}
+
+/** A form step: collected fields or a choice. The default kind (`kind` may be left out). */
+export interface StepSpec extends ScreenBase {
+  readonly kind?: 'form';
   /** In flow order. The solver keeps this order and shows every field (I6). */
   readonly fields: readonly FieldSpec[];
   /** The last screen's primary button. */
@@ -66,17 +86,55 @@ export interface StepSpec {
   readonly advance: ButtonSpec;
 }
 
+/**
+ * A review step (I8): one `ss-review` per page. Groups are never split, merged, reordered or
+ * dropped; the chunk limit counts groups. The commit control is `submit`: last page only (I3).
+ */
+export interface ReviewSpec extends ScreenBase {
+  readonly kind: 'review';
+  readonly groups: readonly ReviewGroup[];
+  readonly submit: ButtonSpec;
+  readonly advance: ButtonSpec;
+}
+
+/** One `ss-text-block`: a copy key (with `params` for its tokens) or a data binding. */
+export interface TextBlockSpec {
+  readonly text: TextRef;
+  readonly params?: PlanParams;
+}
+
+/** Long text kept off the screen but counted: `fields` become `plan.moreDetails` (I6). */
+export interface InfoDetails {
+  /** Copy key of the disclosure, with one token `⟦N1⟧` for the count. */
+  readonly text: CopyKey;
+  /** Data field paths, for example `get_room_details.accessibility`. At least one. */
+  readonly fields: readonly string[];
+}
+
+/**
+ * An info or result step. Always one page: it is reading, not interaction, so the chunk limit does
+ * not apply; text too long for a screen goes in `details`. A result has no `submit` (terminal).
+ */
+export interface InfoSpec extends ScreenBase {
+  readonly kind: 'info';
+  /** In order, all shown. */
+  readonly blocks: readonly TextBlockSpec[];
+  readonly details?: InfoDetails;
+  readonly submit?: ButtonSpec;
+}
+
+/** What the solver is given for one step. */
+export type ScreenSpec = StepSpec | ReviewSpec | InfoSpec;
+
 /** The components the loaded catalog offers; anything not listed is unavailable (I1). */
 export interface CatalogView {
-  /** For example `0.1.0`. */
+  /** The catalog.schema.json version, for example `0.3.0`. Pinned into every plan (D-72). */
   readonly version: string;
-  /** Major part, pinned into every plan. */
-  readonly major: string;
   readonly components: ReadonlySet<ComponentName>;
 }
 
 export interface SolveInput {
-  readonly step: StepSpec;
+  readonly step: ScreenSpec;
   readonly derived: Derived;
   readonly catalog: CatalogView;
   /** Window height in px: where the layout model runs out of screen. Supplied, never assumed. */

@@ -17,6 +17,7 @@ import type {
   StepEntered,
   VaultKey,
   VaultRef,
+  WhyReport,
 } from '../../src/types';
 
 declare const modelText: ModelText;
@@ -207,6 +208,12 @@ export const pageNoCount: ScreenPlan = { ...plan, page: { index: 0 } };
 export const pageBadIndex: ScreenPlan = { ...plan, page: { index: '0', count: 2 } };
 // @ts-expect-error no other keys on a page
 export const pageExtra: ScreenPlan = { ...plan, page: { index: 0, count: 2, label: 'Part 1' } };
+
+// --- D-73: "Why this screen" reports lean's unlimited chunk limit as null -------------------------
+export const whyLean: WhyReport['ability'] = { targetPx: 44, chunkLimit: null };
+export const whyFew: WhyReport['ability'] = { targetPx: 56, chunkLimit: 3 };
+// @ts-expect-error a chunk limit is a number or null
+export const whyBad: WhyReport['ability'] = { targetPx: 44, chunkLimit: 'all' };
 
 // --- FlowEvent is a discriminated union -------------------------------------------------------
 export function describe(e: FlowEvent): string {

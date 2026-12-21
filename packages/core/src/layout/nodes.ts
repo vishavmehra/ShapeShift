@@ -3,9 +3,9 @@
 // used only if the loaded catalog lists them (I1). Nodes are typed `ScreenNode`, which follows
 // catalog.schema.json (0.2.0, D-45): `label` on inputs and buttons, `legend` on a list.
 import { CARDS_MAX } from '../config/thresholds';
-import type { ComponentName, ScreenNode, StructClass } from '../types';
+import type { ComponentName, CopyKey, ScreenNode, StructClass } from '../types';
 import type { FieldMetric } from './chunk';
-import type { ButtonSpec, CatalogView, FieldKind, FieldSpec, SolveError, StepSpec } from './spec';
+import type { ButtonSpec, CatalogView, FieldKind, FieldSpec, ScreenSpec, SolveError } from './spec';
 
 // VERIFY IN CATALOG: a component is used only if the loaded CatalogView lists it, so a catalog
 // without ss-choice-cards, ss-choice-list or ss-more-details degrades (list, no hiding) or errors.
@@ -15,6 +15,8 @@ export const COMPONENT = {
   more: 'ss-more-details',
   cards: 'ss-choice-cards',
   list: 'ss-choice-list',
+  review: 'ss-review',
+  textBlock: 'ss-text-block',
 } as const;
 
 /** Component for each non-choice kind (accessibility.md §5: native controls only). */
@@ -41,7 +43,7 @@ const fail = (reason: SolveError, detail: string): FieldChoice => ({ ok: false, 
 /** Properties may be passed as `undefined`; they are left out so the node has no such key. */
 type Props = { [K in keyof Omit<ScreenNode, 'c'>]?: ScreenNode[K] | undefined };
 
-function node(c: ComponentName, props: Props): ScreenNode {
+export function node(c: ComponentName, props: Props): ScreenNode {
   // Safe cast: every entry came from `Props`, a ScreenNode minus `c`, with undefined removed.
   return { c, ...Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined)) } as ScreenNode;
 }
@@ -89,7 +91,7 @@ function planChoice(f: FieldSpec, cls: StructClass, cat: CatalogView): FieldChoi
     }
     // Cards show CARDS_MAX and the rest sit behind "more". Without that control nothing may be hidden.
     if (ch.more === undefined || !cat.components.has(COMPONENT.more)) return undefined;
-    const more = node(COMPONENT.more, { text: ch.more, count: '$hidden.count' });
+    const more = moreNode(ch.more);
     const shown = CARDS_MAX + 1;
     return {
       ok: true,
@@ -114,11 +116,24 @@ export function planField(f: FieldSpec, cls: StructClass, cat: CatalogView): Fie
   return cat.components.has(c) ? planInput(f, c) : fail('no-component', c);
 }
 
-export function headingNode(step: StepSpec): ScreenNode {
+export function headingNode(step: ScreenSpec): ScreenNode {
   return node(COMPONENT.heading, { level: 1, text: step.title, params: step.titleParams });
 }
 
-/** Every screen has one primary action: the step's submit, or "next" while the step is split. */
+/**
+ * The counted disclosure (I6). Its copy carries one count token, `⟦N1⟧`, which the node binds to
+ * the number of hidden items; the compiler (I4) requires the binding for exactly that token.
+ */
+export function moreNode(text: CopyKey): ScreenNode {
+  return node(COMPONENT.more, { text, count: '$hidden.count', params: { N1: '$hidden.count' } });
+}
+
+/** A screen's one primary action: the step's submit, or "next" while the step is split. */
 export function buttonNode(b: ButtonSpec): ScreenNode {
   return node(COMPONENT.button, { label: b.label, bind: { action: b.action }, variant: 'primary' });
+}
+
+/** Back, cancel and the like: no `variant`, which the catalog reads as secondary. */
+export function secondaryNode(b: ButtonSpec): ScreenNode {
+  return node(COMPONENT.button, { label: b.label, bind: { action: b.action } });
 }

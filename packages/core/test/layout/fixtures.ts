@@ -19,7 +19,6 @@ export const ALL_COMPONENTS: readonly ComponentName[] = [
 
 export const catalogOf = (...components: ComponentName[]): CatalogView => ({
   version: '0.3.0',
-  major: '0',
   components: new Set(components),
 });
 

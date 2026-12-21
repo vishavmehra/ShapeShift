@@ -1,7 +1,7 @@
 // Plan cache (architecture §6 "Plan cache (local)"; config §8 PLAN_CACHE_DAYS, §10D
 // PLAN_CACHE_MAX_ENTRIES). In memory and pure apart from the injected clock; writing it to
 // IndexedDB is the storage layer's job. The key is the RFC 8785 canonical JSON of every input the
-// solver reads, so equal inputs share an entry and any difference (including the catalog major)
+// solver reads, so equal inputs share an entry and any difference (including the catalog version, D-72)
 // forces a re-solve.
 //
 // R6 (security review S3-13): the key is safe by construction. It holds only what the solver reads,
@@ -13,16 +13,19 @@ import canonicalize from 'canonicalize';
 import { PLAN_CACHE_DAYS, PLAN_CACHE_MAX_ENTRIES } from '../config/thresholds';
 import type { ScreenPlan } from '../types';
 import { binAbility } from './ability-bins';
-import type { SolveInput, Solved } from './spec';
+import type { FieldSpec, SolveInput, Solved } from './spec';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A form field without `vault`: where an answer is stored never changes the plan (R6). */
+const layoutOf = (f: FieldSpec): object => Object.fromEntries(Object.entries(f).filter(([k]) => k !== 'vault'));
 
 /** Canonical JSON of every solver input, minus `source` (where a plan came from never changes it). */
 export function planKey(input: SolveInput): string {
   const { step, derived, catalog, viewportHeightPx } = input;
   const { aBin, bBin } = binAbility(derived.ability);
   const key = {
-    step,
+    step: step.kind === 'review' || step.kind === 'info' ? step : { ...step, fields: step.fields.map(layoutOf) },
     class: derived.classId,
     structural: derived.structural,
     targetPx: derived.tokens.targetPx,
@@ -30,7 +33,7 @@ export function planKey(input: SolveInput): string {
     chunkLimit: derived.ability.chunkLimit, // null (no limit) for lean, which is JSON
     aBin,
     bBin,
-    catalog: { major: catalog.major, components: [...catalog.components].sort() },
+    catalog: { version: catalog.version, components: [...catalog.components].sort() },
     viewportHeightPx,
   };
   return canonicalize(key) ?? '';

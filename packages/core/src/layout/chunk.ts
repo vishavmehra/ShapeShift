@@ -27,6 +27,8 @@ export interface ChunkParams {
   readonly viewportPx: number;
   /** Most fields on one screen: 1, 3, or `null` for no limit. */
   readonly limit: number | null;
+  /** Buttons under the primary (back, cancel): height only, they are not the target of a hit. */
+  readonly extraRows?: number;
 }
 
 export function screenCost(f: readonly FieldMetric[], p: ChunkParams): number {
@@ -45,7 +47,7 @@ export function screenCost(f: readonly FieldMetric[], p: ChunkParams): number {
     if (m.options > 0) cost += HICK_K_MS * Math.log2(m.options + 1);
   }
   hit(rows + 0.5); // the screen's button
-  return cost + SCREEN_COST_MS * Math.max(1, Math.ceil(((rows + 1) * pitch) / p.viewportPx));
+  return cost + SCREEN_COST_MS * Math.max(1, Math.ceil(((rows + 1 + (p.extraRows ?? 0)) * pitch) / p.viewportPx));
 }
 
 /** Sizes of the screens, in order; their sum is `fields.length`. One empty screen if no fields. */

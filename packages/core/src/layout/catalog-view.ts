@@ -17,5 +17,5 @@ export function catalogViewFromSchema(schema: unknown): CatalogView {
   }
   const v = isRecord(defs['catalogVersion']) ? defs['catalogVersion']['const'] : undefined;
   const version = typeof v === 'string' ? v : '';
-  return { version, major: version.split('.')[0] ?? '', components };
+  return { version, components };
 }

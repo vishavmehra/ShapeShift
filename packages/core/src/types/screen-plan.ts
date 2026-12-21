@@ -81,9 +81,8 @@ export type ButtonVariant = 'primary' | 'secondary';
 export interface ScreenNode {
   readonly c: ComponentName;
   readonly level?: HeadingLevel;
-  /** Heading, `ss-text-block`, `ss-more-details` and `ss-review` text. (`ss-text-block` also
-   * allows a binding in the schema; not typed here yet, see the D-45 report.) */
-  readonly text?: CopyKey;
+  /** Heading, `ss-more-details` and `ss-review` text: a copy key. `ss-text-block` may also bind data. */
+  readonly text?: TextRef;
   readonly params?: PlanParams;
   readonly bind?: NodeBinding;
   readonly items_from?: BindingPath;

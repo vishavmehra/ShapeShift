@@ -5,8 +5,9 @@
 // Output uses only components the given catalog lists (I1) and shows every field (I6).
 import type { ScreenNode, ScreenPlan } from '../types';
 import { binAbility } from './ability-bins';
+import { bodyOf } from './body';
 import { chooseChunks, type ChunkParams } from './chunk';
-import { COMPONENT, buttonNode, headingNode, planField, type FieldPlan } from './nodes';
+import { COMPONENT, buttonNode, headingNode, secondaryNode } from './nodes';
 import type { SolveInput, SolveResult } from './spec';
 import { chooseTargetPx } from './target-size';
 
@@ -20,17 +21,15 @@ export function solve(input: SolveInput): SolveResult {
     if (!catalog.components.has(c)) return bad('no-component', c);
   }
 
-  const fields: FieldPlan[] = [];
-  for (const f of step.fields) {
-    const got = planField(f, derived.structural, catalog);
-    if (!got.ok) return bad(got.reason, got.detail);
-    fields.push(got.plan);
-  }
+  const got = bodyOf(step, derived.structural, catalog);
+  if (!got.ok) return bad(got.reason, got.detail);
+  const { body } = got;
 
   const { ability, tokens } = derived;
   // The solver sees ability only as bins (ability-bins.ts), so the plan cache key can too.
   const { a, b } = binAbility(ability);
   const targetPx = chooseTargetPx(b, tokens.targetPx, tokens.spacing, viewportHeightPx);
+  const secondary = step.secondary ?? [];
   const params: ChunkParams = {
     a,
     b,
@@ -38,23 +37,29 @@ export function solve(input: SolveInput): SolveResult {
     gapPx: tokens.spacing,
     viewportPx: viewportHeightPx,
     limit: ability.chunkLimit,
+    extraRows: secondary.length,
   };
-  const { sizes, cost } = chooseChunks(fields.map((f) => f.metric), params);
+  const { sizes, cost } = chooseChunks(body.metrics, params);
 
   const plans: ScreenPlan[] = [];
   let at = 0;
   sizes.forEach((size, i) => {
-    const nodes: ScreenNode[] = [headingNode(step)];
-    for (const f of fields.slice(at, at + size)) nodes.push(f.node, ...(f.more ? [f.more] : []));
-    nodes.push(buttonNode(i === sizes.length - 1 ? step.submit : step.advance));
+    const isLast = i === sizes.length - 1;
+    // Only a form or a review is ever split, and both name an advance button; an info screen is one page.
+    const primary = isLast ? step.submit : 'advance' in step ? step.advance : undefined;
+    const nodes: ScreenNode[] = [headingNode(step), ...body.slice(at, at + size)];
+    if (isLast) nodes.push(...body.last.nodes);
+    // Primary first among the buttons, then back, cancel and the like, in the order given.
+    if (primary !== undefined) nodes.push(buttonNode(primary));
+    nodes.push(...secondary.map(secondaryNode));
     at += size;
     plans.push({
       v: 1,
-      catalog: catalog.major,
+      catalog: catalog.version,
       step: step.step,
       class: derived.classId,
       nodes,
-      moreDetails: [],
+      moreDetails: isLast ? [...body.last.moreDetails] : [],
       // Only a split step has pages (D-64); an unsplit step's plan omits the key.
       ...(sizes.length > 1 ? { page: { index: i, count: sizes.length } } : {}),
       source: input.source ?? 'live',

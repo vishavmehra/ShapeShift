@@ -47,7 +47,7 @@ export interface WhyBinding {
 export interface WhyReport {
   readonly preset?: PresetId;
   readonly classId: ClassId;
-  readonly ability: { readonly targetPx: number; readonly chunkLimit: number };
+  readonly ability: { readonly targetPx: number; readonly chunkLimit: number | null };
   readonly planSource: PlanSource;
   readonly planHash: PlanHash;
   /** `null` when no audit record exists for this plan (for example a live plan not yet audited). */
