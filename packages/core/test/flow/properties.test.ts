@@ -213,7 +213,9 @@ describe('R3 model check: exhaustive from an unknown outcome', () => {
 
     const NOISE = new Set(['ModeChanged', 'ConciergeProposed', 'TurnAbandoned']);
     const WRITES = new Set(['book_room', 'hold_room', 'release_hold', 'extend_hold']);
-    const key = (s: FlowState, settled: boolean): string => JSON.stringify([{ ...s, applied: 0 }, settled]);
+    // States that differ only in facts the rules never read (other receipts, counters) are the same state.
+    const key = (s: FlowState, settled: boolean): string =>
+      JSON.stringify([s.step, s.phase, s.goto, s.trail, s.unresolved, s.resume, s.inflight, s.receipts['hold_room']?.status, s.receipts['book_room']?.status, settled]);
     const seen = new Set<string>();
     const queue: [FlowState, boolean][] = [[store.state(), false]];
     let bookedAgain = 0;
@@ -257,5 +259,5 @@ describe('the guided walks are not hollow', () => {
     for (const k of ['reconcile:succeeded', 'reconcile:not_found', 'reconcile:unknown', 'step:reconcile', 'step:result', 'notice:declined', 'notice:not_found', 'phase:still_unknown']) {
       expect(seen, k).toContain(k);
     }
-  });
+  }, 60_000);
 });

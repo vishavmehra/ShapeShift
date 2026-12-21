@@ -71,6 +71,8 @@ export interface WriteStep extends StepWithNext {
   readonly action: ActionName;
   /** Action that reverses this write; must exist. */
   readonly undo?: ActionName;
+  /** Write that gives more time on this write (D-57), for example `extend_hold`; must exist. */
+  readonly extend?: ActionName;
 }
 
 export interface ReviewStep extends StepWithNext {

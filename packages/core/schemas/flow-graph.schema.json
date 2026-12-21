@@ -131,6 +131,7 @@
         "title_key": { "$ref": "#/$defs/copyKey" },
         "action": { "$ref": "#/$defs/ident" },
         "undo": { "$ref": "#/$defs/ident" },
+        "extend": { "$ref": "#/$defs/ident" },
         "next": { "$ref": "#/$defs/stepId" }
       }
     },

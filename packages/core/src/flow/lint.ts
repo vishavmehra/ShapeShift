@@ -77,8 +77,11 @@ export function lintFlowGraph(graph: FlowGraph): readonly SsError[] {
         out.push(err('review-before-irreversible', `${s.id} (${s.action}) has no earlier review step for it`));
       }
       if (s.reconcile_with === s.action) out.push(err('reconcile', `${s.id}.reconcile_with must be a different (read) action`));
-    } else if (s.kind === 'write' && s.undo === s.action) {
-      out.push(err('undo', `${s.id}.undo must differ from its action`));
+    } else if (s.kind === 'write') {
+      if (s.undo === s.action) out.push(err('undo', `${s.id}.undo must differ from its action`));
+      if (s.extend !== undefined && (s.extend === s.action || s.extend === s.undo)) {
+        out.push(err('extend', `${s.id}.extend must differ from its action and its undo`));
+      }
     }
   });
   if (vaultFields > VAULT_MAX_FIELDS) out.push(err('vault', `more than ${VAULT_MAX_FIELDS} vault fields`));
@@ -152,6 +155,7 @@ export function lintAgainstActions(graph: FlowGraph, actions: readonly ActionCon
       inputsFilled(a, at);
       provide(a);
       if (s.undo) inputsFilled(need(s.undo, 'write', `${at}.undo`), `${at}.undo`);
+      if (s.extend) inputsFilled(need(s.extend, 'write', `${at}.extend`), `${at}.extend`);
     } else if (s.kind === 'review') {
       need(s.for, 'irreversible', at);
     } else if (s.kind === 'irreversible') {

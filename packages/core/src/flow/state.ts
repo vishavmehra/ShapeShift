@@ -64,6 +64,8 @@ export interface GraphIndex {
   readonly reviewFor: ReadonlyMap<ActionName, StepId>;
   /** Undo action (for example `release_hold`) to the write step it reverses. */
   readonly undoFor: ReadonlyMap<ActionName, StepId>;
+  /** Extend action (for example `extend_hold`) to the write step it gives more time on. */
+  readonly extendFor: ReadonlyMap<ActionName, StepId>;
   readonly suggestable: ReadonlySet<StepId>;
 }
 
@@ -77,15 +79,22 @@ export function indexGraph(graph: FlowGraph): GraphIndex {
   const actions = new Set<ActionName>();
   const reviewFor = new Map<ActionName, StepId>();
   const undoFor = new Map<ActionName, StepId>();
+  const extendFor = new Map<ActionName, StepId>();
   for (const s of graph.steps) {
     byId.set(s.id, s);
     const a = stepAction(s);
     if (a) actions.add(a);
     if (s.kind === 'collect') for (const f of s.fields) fields.set(f.name, { step: s.id, vault: 'vault' in f });
     else if (s.kind === 'choose') fields.set(s.field, { step: s.id, vault: false });
-    else if (s.kind === 'write' && s.undo) {
-      actions.add(s.undo);
-      undoFor.set(s.undo, s.id);
+    else if (s.kind === 'write') {
+      if (s.undo) {
+        actions.add(s.undo);
+        undoFor.set(s.undo, s.id);
+      }
+      if (s.extend) {
+        actions.add(s.extend);
+        extendFor.set(s.extend, s.id);
+      }
     }
     else if (s.kind === 'irreversible') actions.add(s.reconcile_with);
     else if (s.kind === 'review') reviewFor.set(s.for, s.id);
@@ -97,6 +106,7 @@ export function indexGraph(graph: FlowGraph): GraphIndex {
     actions,
     reviewFor,
     undoFor,
+    extendFor,
     suggestable: new Set(graph.suggestable ?? []),
   };
   cache.set(graph, index);

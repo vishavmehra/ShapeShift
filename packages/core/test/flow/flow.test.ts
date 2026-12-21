@@ -239,6 +239,71 @@ describe('undo of a hold (S-11, D-34)', () => {
   });
 });
 
+describe('extend a hold: "More time" (S-54, D-57)', () => {
+  const held = (): ReturnType<typeof newStore> => {
+    const store = newStore();
+    toGuestDetails(store);
+    return store;
+  };
+
+  it('extend_hold works from a later screen and changes nothing but the receipt', () => {
+    const store = held();
+    expect(canRequest(store.graph, store.state(), 'extend_hold')).toBe(true);
+    const before = store.state();
+    expect(run(store, 'extend_hold')).toBe(true);
+    expect(store.state()).toMatchObject({ step: 'guest_details', phase: 'collecting', trail: before.trail, unresolved: null });
+    expect(store.state().receipts['hold_room']?.status).toBe('succeeded');
+    expect(store.state().receipts['extend_hold']?.status).toBe('succeeded');
+    expect(canRequest(store.graph, store.state(), 'extend_hold')).toBe(true); // as often as needed
+    expect(run(store, 'extend_hold')).toBe(true);
+    expect(canRequest(store.graph, store.state(), 'release_hold')).toBe(true); // and the hold can still be undone
+  });
+
+  it('works on the review screen too, and the booking continues after it', () => {
+    const store = held();
+    answer(store, 'guestName'); answer(store, 'guestEmail'); enter(store, 'review');
+    expect(run(store, 'extend_hold')).toBe(true);
+    expect(store.state().step).toBe('review');
+    expect(enter(store, 'commit')).toBe(true);
+  });
+
+  it('is refused with no hold, on the booking step, while booking runs, and after booking', () => {
+    const fresh = newStore();
+    expect(canRequest(fresh.graph, fresh.state(), 'extend_hold')).toBe(false);
+    const store = held();
+    answer(store, 'guestName'); answer(store, 'guestEmail'); enter(store, 'review'); enter(store, 'commit');
+    expect(canRequest(store.graph, store.state(), 'extend_hold')).toBe(false);
+    request(store, 'book_room');
+    expect(canRequest(store.graph, store.state(), 'extend_hold')).toBe(false);
+    receive(store, 'succeeded');
+    expect(store.state().step).toBe('result');
+    expect(canRequest(store.graph, store.state(), 'extend_hold')).toBe(false);
+  });
+
+  it('a hold that was released cannot be extended', () => {
+    const store = held();
+    run(store, 'release_hold');
+    expect(canRequest(store.graph, store.state(), 'extend_hold')).toBe(false);
+  });
+
+  it('declined or failed: the visitor keeps going; unknown: everything that writes stops (R3)', () => {
+    const declined = held();
+    run(declined, 'extend_hold', 'cancelled');
+    expect(declined.state()).toMatchObject({ step: 'guest_details', phase: 'collecting', notice: 'declined' });
+    const failed = held();
+    answer(failed, 'guestName'); answer(failed, 'guestEmail');
+    run(failed, 'extend_hold', 'error');
+    expect(failed.state()).toMatchObject({ step: 'guest_details', phase: 'collecting' });
+    expect(failed.state().receipts['extend_hold']?.status).toBe('error');
+    expect(canAdvance(failed.graph, failed.state())).toBe('review');
+    const unknown = held();
+    run(unknown, 'extend_hold', 'unknown');
+    expect(unknown.state()).toMatchObject({ phase: 'still_unknown', unresolved: 'extend_hold' });
+    expect(canRequest(unknown.graph, unknown.state(), 'release_hold')).toBe(false);
+    expect(canRequest(unknown.graph, unknown.state(), 'extend_hold')).toBe(false);
+  });
+});
+
 describe('privacy (R6): events never carry personal values', () => {
   it('a vault field accepts only its own pointer', () => {
     const store = newStore();

@@ -15,8 +15,8 @@
       "options_from": "search_rooms.rooms", "field": "room", "next": "room_details" },
     { "id": "room_details", "kind": "info", "title_key": "step.details.title",
       "data_from": "get_room_details", "next": "hold" },
-    { "id": "hold", "kind": "write", "action": "hold_room", "undo": "release_hold", "next": "guest_details" },
-    { "id": "guest_details", "kind": "collect",
+    { "id": "hold", "kind": "write", "title_key": "flow.hold.title", "action": "hold_room", "undo": "release_hold", "extend": "extend_hold", "next": "guest_details" },
+    { "id": "guest_details", "kind": "collect", "title_key": "flow.details.title",
       "fields": [
         { "name": "guestName", "vault": true, "autocomplete": "name" },
         { "name": "guestEmail", "vault": true, "autocomplete": "email" }

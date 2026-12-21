@@ -89,6 +89,39 @@ describe('FlowGraph loader', () => {
   });
 });
 
+describe('extend (D-57)', () => {
+  const holdStep = (g: Record<string, unknown>): Record<string, unknown> => stepsOf(g).find((s) => s['id'] === 'hold')!;
+
+  it('the hotel hold step extends with extend_hold and lints clean', () => {
+    const graph = hotelGraph();
+    const hold = graph.steps.find((s) => s.id === 'hold');
+    expect(hold).toMatchObject({ kind: 'write', action: 'hold_room', undo: 'release_hold', extend: 'extend_hold' });
+    expect(lintAgainstActions(graph, hotelActions)).toEqual([]);
+  });
+
+  it('only a write step may extend; extend must be a different action than the write and the undo', () => {
+    const onRead = clone();
+    stepsOf(onRead)[3]!['extend'] = 'extend_hold';
+    expect(loadFlowGraph(onRead).ok).toBe(false);
+    const same = clone();
+    holdStep(same)['extend'] = 'hold_room';
+    const r = loadFlowGraph(same);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.map((e) => e.detail).join()).toMatch(/extend must differ/);
+    const sameAsUndo = clone();
+    holdStep(sameAsUndo)['extend'] = 'release_hold';
+    expect(loadFlowGraph(sameAsUndo).ok).toBe(false);
+  });
+
+  it('contract lint: extend must be a write that can be filled', () => {
+    const graph = hotelGraph();
+    const asRead = hotelActions.map((a) => (a.name === 'extend_hold' ? { ...a, effect: 'read' as const } : a));
+    expect(lintAgainstActions(graph, asRead).map((e) => e.detail).join()).toMatch(/extend_hold is read, expected write/);
+    const unknown = hotelActions.filter((a) => a.name !== 'extend_hold');
+    expect(lintAgainstActions(graph, unknown).map((e) => e.detail).join()).toMatch(/unknown action extend_hold/);
+  });
+});
+
 describe('precompiled validator (the browser cannot compile at runtime under the CSP)', () => {
   it('the schema precompiles, and the standalone code agrees with the runtime validator', () => {
     const ajv = new Ajv2020({ strict: true, allErrors: true, discriminator: true, code: { source: true } });

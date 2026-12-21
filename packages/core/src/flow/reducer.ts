@@ -2,7 +2,7 @@
 // no I/O, and it never throws. An event it cannot accept comes back with a `rejected` reason and the
 // SAME state object, so the store simply does not log it. Because rejected events are never logged,
 // replay(log) always reproduces the live state (PR-02). No model is involved anywhere (R2).
-import type { ActionName, FlowEvent, FlowGraph, ReceiptSummary, StepId } from '../types';
+import type { ActionName, FlowEvent, FlowGraph, ReceiptSummary, StepId, WriteStep } from '../types';
 import { isVaultRef, piiLike, wellFormed } from './event-shape';
 import { RECONCILE, indexGraph, initialState, nextOf } from './state';
 import type { FlowState, GraphIndex, Notice } from './state';
@@ -56,6 +56,15 @@ function toReview(ix: GraphIndex, s: FlowState, action: string, notice: Notice):
   if (review === undefined) return 'not_allowed';
   const at = s.trail.lastIndexOf(review);
   return { step: review, phase: 'collecting', goto: null, notice, resume: null, trail: at < 0 ? s.trail : s.trail.slice(0, at) };
+}
+
+/** The write an undo or extend action belongs to. */
+function sideOf(ix: GraphIndex, action: ActionName): { write: WriteStep; role: 'undo' | 'extend' } | undefined {
+  for (const [map, role] of [[ix.undoFor, 'undo'], [ix.extendFor, 'extend']] as const) {
+    const write = ix.byId.get(map.get(action) ?? '');
+    if (write?.kind === 'write') return { write, role };
+  }
+  return undefined;
 }
 
 /** After an undo succeeds: back to the last screen before the write, which no longer stands. */
@@ -115,10 +124,10 @@ const actionRequested: Handler<Extract<FlowEvent, { type: 'ActionRequested' }>> 
   }
   const step = ix.byId.get(s.step);
   if (s.phase !== 'collecting' && s.phase !== 'failed') return 'not_allowed';
-  const reverses = ix.byId.get(ix.undoFor.get(e.action) ?? '');
-  if (reverses?.kind === 'write') {
-    // Undo (S-11): from any later screen, while the write stands and the booking has not started.
-    const ok = s.unresolved === null && s.receipts[reverses.action]?.status === 'succeeded' && s.trail.includes(reverses.id) && step?.kind !== 'result' && step?.kind !== 'irreversible';
+  const side = sideOf(ix, e.action);
+  if (side) {
+    // Undo (S-11) and extend (S-54): from any later screen, while the write stands and the booking has not started.
+    const ok = s.unresolved === null && s.receipts[side.write.action]?.status === 'succeeded' && s.trail.includes(side.write.id) && step?.kind !== 'result' && step?.kind !== 'irreversible';
     return ok ? { inflight, phase: 'running', notice: null } : 'not_allowed';
   }
   if (step?.kind === 'info') return step.data_from === e.action ? { inflight, phase: 'running', notice: null } : 'not_allowed';
@@ -143,12 +152,13 @@ const receiptReceived: Handler<Extract<FlowEvent, { type: 'ReceiptReceived' }>> 
   if (piiLike(mine.summary)) return 'pii_like';
   const base: Patch = { inflight: null, receipts: { ...s.receipts, [inf.action]: mine } };
   if (s.phase === 'reconciling') return base; // the port reads the result and sends ReconcileResult
-  const undone = ix.byId.get(ix.undoFor.get(inf.action) ?? '');
-  // An undo is a write whatever screen it was pressed on.
-  const kind = undone ? 'write' : ix.byId.get(inf.step)?.kind;
+  const side = sideOf(ix, inf.action);
+  // An undo or an extend is a write whatever screen it was pressed on, and never moves the visitor on.
+  const kind = side ? 'write' : ix.byId.get(inf.step)?.kind;
   switch (mine.status) {
     case 'succeeded':
-      if (undone?.kind === 'write') return unwind(ix, s, undone.id, undone.action, mine);
+      if (side?.role === 'undo') return unwind(ix, s, side.write.id, side.write.action, mine);
+      if (side) return { ...base, phase: 'collecting' };
       return AUTO_ADVANCE.has(kind ?? '') ? { ...base, phase: 'done', goto: successor(ix, s) } : { ...base, phase: 'collecting' };
     case 'unknown':
       // R3: never retry. An irreversible action reconciles; a write cannot, so it stops with help.
@@ -161,7 +171,8 @@ const receiptReceived: Handler<Extract<FlowEvent, { type: 'ReceiptReceived' }>> 
       return typeof back === 'string' ? back : { ...base, ...back };
     }
     default:
-      return { ...base, phase: 'failed' };
+      // A failed undo or extend leaves the screen as it was; the receipt status tells the UI.
+      return { ...base, phase: side ? 'collecting' : 'failed' };
   }
 };
 
