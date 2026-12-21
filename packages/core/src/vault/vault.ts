@@ -2,9 +2,9 @@
 // It is the only place PII lives (CLAUDE.md §11). Events carry `ref()` pointers; actions get the
 // boxed values as sly_data through `forAction()`. It never logs and never persists.
 import { VAULT_MAX_FIELDS } from '../config/thresholds';
-import type { SlyData, VaultKey, VaultRef } from '../types';
+import type { PiiValue, SlyData, VaultKey, VaultReader, VaultRef } from '../types';
 import { box } from './pii';
-import type { PiiValue } from '../types';
+import { readerOf } from './reader';
 
 /**
  * Keys the pinned runtime forwards to other origins (`http_headers`, `backend_token`; privacy.md PQ-4,
@@ -31,6 +31,13 @@ export interface Vault {
   ref(key: string): VaultRef;
   /** Boxed values for the keys an action declares in `slyData.reads`. Reserved keys never pass. */
   forAction(reads: readonly string[]): SlyData;
+  /**
+   * The one read-only view of the values, as text, for drawing them: a `$vault.<field>` review line (D-111, SC 3.3.4).
+   * The vault never opens a box itself: `open` is the port's (ports/direct-action-port.ts), the one place that may (R6).
+   * Hand the view to the shell and nowhere else. It reads live, so a cleared vault shows nothing, and it can neither
+   * store nor delete.
+   */
+  reader(open: (value: PiiValue) => string): VaultReader;
   readonly size: number;
   /** "Forget me" (flow.md S-52) and tab restore: the vault starts empty. */
   clear(): void;
@@ -57,6 +64,7 @@ export function createVault(): Vault {
       }
       return out;
     },
+    reader: (open) => readerOf((key) => (RESERVED_VAULT_KEYS.has(key) ? undefined : store.get(key)), open),
     get size() {
       return store.size;
     },

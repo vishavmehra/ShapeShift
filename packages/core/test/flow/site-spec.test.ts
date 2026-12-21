@@ -255,3 +255,57 @@ describe('precompiled validator (the browser cannot compile at runtime under the
     }
   });
 });
+
+describe('loadSiteSpec: a review line may show a vault field (D-111, SC 3.3.4)', () => {
+  const vline = (value: string, kind?: string) => ({ term: 'test.term.room', value, ...(kind ? { kind } : {}) });
+  const withGuest = (...lines: object[]): Record<string, unknown> => ({ ...clone(), review: { review: [...FULL.review.review, { id: 'guest', lines }] } });
+  const guests = [vline('$vault.guestName'), vline('$vault.guestEmail')];
+
+  it('accepts the guest name and email, which are the vault fields of guest_details, and returns them as written', () => {
+    expect(errorsOf(withGuest(...guests))).toBe('');
+    const r = loadSiteSpec(withGuest(...guests));
+    expect(r.ok && r.spec.review?.['review']?.at(-1)?.lines.map((l) => l.value)).toEqual(['$vault.guestName', '$vault.guestEmail']);
+  });
+
+  it.each([
+    ['a flow field that is not personal', '$vault.checkIn', /group guest: \$vault\.checkIn is not a vault field of the flow/],
+    ['a field no step has', '$vault.nosuch', /group guest: \$vault\.nosuch is not a vault field of the flow/],
+    ['a name like an inherited property', '$vault.constructor', /\$vault\.constructor is not a vault field of the flow/],
+  ])('rejects %s', (_n, value, why) => {
+    expect(errorsOf(withGuest(vline(value)))).toMatch(why);
+  });
+
+  it.each(['price', 'total'])('rejects a vault value drawn as a %s: it is text, never an amount', (kind) => {
+    expect(errorsOf(withGuest(vline('$vault.guestName', kind)))).toMatch(/\$vault\.guestName is not a price/);
+  });
+
+  it.each([
+    ['no field', '$vault'], ['an empty field', '$vault.'], ['a path of two', '$vault.guest.name'], ['a digit first', '$vault.1x'],
+    ['a space', '$vault.has space'], ['another case', '$Vault.guestName'], ['another root', '$vaults.guestName'], ['64 characters and one more', `$vault.${'k'.repeat(65)}`],
+  ])('the schema rejects %s', (_n, value) => {
+    expect(loadSiteSpec(withGuest(vline(value))).ok).toBe(false);
+  });
+
+  it('the schema takes a vault field of 1 to 64 characters, and exactly those (property)', () => {
+    const name = fc.stringMatching(/^[A-Za-z0-9_ .$-]{0,70}$/);
+    fc.assert(
+      fc.property(name, (field) => {
+        const expected = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(field);
+        expect(loadSiteSpec(withGuest(vline(`$vault.${field}`))).ok).toBe(expected);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it('a vault field is a review value and nothing else: not an info text, a param, a title param or a term', () => {
+    const v = '$vault.guestName';
+    const bad = [
+      { ...clone(), info: { result: { blocks: [{ text: v }] } } },
+      { ...clone(), info: { result: { blocks: [{ text: 'result.ref', params: { P1: v } }] } } },
+      { ...clone(), titleParams: { choose_room: { N1: v } } },
+      { ...clone(), review: { review: [{ id: 'g', lines: [{ term: v, value: v }] }] } },
+      { ...clone(), review: { review: [{ id: 'g', label: v, lines: [vline(v)] }] } },
+    ];
+    for (const input of bad) expect(loadSiteSpec(input).ok).toBe(false);
+  });
+});

@@ -35,6 +35,8 @@ export type SiteSpecResult =
 
 const err = (detail: string): SsError => ({ code: 'VALIDATION', detail, at: 'flow.site-spec' });
 
+/** `$vault.<field>`: a review line value read from the vault on the device (D-111). */
+const VAULT_ROOT = '$vault.';
 const SCREEN_KINDS: ReadonlySet<string> = new Set(['collect', 'choose', 'review', 'info', 'result']);
 
 /** Rules across files. Messages name places (fields, steps, keys), never text. */
@@ -44,6 +46,7 @@ function lintSiteSpec(spec: SiteSpec, ctx: SiteSpecContext): string[] {
   const formIds = new Set(form.map((s) => s.id));
   const screenIds = new Set(ctx.graph.steps.flatMap((s) => (SCREEN_KINDS.has(s.kind) ? [s.id] : [])));
   const fields = new Set(form.flatMap((s) => (s.kind === 'collect' ? s.fields.map((f) => f.name) : [s.field])));
+  const vaultFields = new Set(ctx.graph.steps.flatMap((s) => (s.kind === 'collect' ? s.fields.flatMap((f) => ('vault' in f ? [f.name] : [])) : [])));
   const chooseFields = new Set(form.flatMap((s) => (s.kind === 'choose' ? [s.field] : [])));
   for (const name of Object.keys(spec.labels ?? {})) if (!fields.has(name)) out.push(`label for ${name}: no such field`);
   for (const name of Object.keys(spec.hints ?? {})) if (!fields.has(name)) out.push(`hint for ${name}: no such field`);
@@ -62,6 +65,15 @@ function lintSiteSpec(spec: SiteSpec, ctx: SiteSpecContext): string[] {
   for (const [id, groups] of Object.entries(spec.review ?? {})) {
     if (kindOf(id) !== 'review') out.push(`review for ${id}: not a review step`);
     for (const g of groups) if (g.step !== undefined && !formIds.has(g.step)) out.push(`review for ${id}: group ${g.id}: step ${g.step} is not a collect or choose step`);
+    // D-111: a personal value is drawn from the vault, so it must be one the flow keeps there, and it is text, never a price.
+    for (const g of groups) {
+      for (const l of g.lines) {
+        if (!l.value.startsWith(VAULT_ROOT)) continue;
+        const field = l.value.slice(VAULT_ROOT.length);
+        if (!vaultFields.has(field)) out.push(`review for ${id}: group ${g.id}: ${l.value} is not a vault field of the flow`);
+        if (l.kind === 'price' || l.kind === 'total') out.push(`review for ${id}: group ${g.id}: ${l.value} is not a price`);
+      }
+    }
   }
   const isAction = (path: string, skip = 0): boolean => ctx.actions.some((a) => a.name === path.split('.')[skip]);
   for (const [id, info] of Object.entries(spec.info ?? {})) {

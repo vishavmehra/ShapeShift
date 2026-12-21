@@ -58,15 +58,60 @@ describe('vault', () => {
     expect(Object.keys(out)).toEqual(['guestName']);
   });
 
+  it('reader() (D-111): shows a stored value as text, nothing else, and reads live', () => {
+    const v = createVault();
+    const reader = v.reader(reveal);
+    expect(reader.reveal('guestName')).toBeUndefined(); // nothing stored yet
+    v.set('guestName', 'Asha Rao');
+    expect(reader.reveal('guestName')).toBe('Asha Rao');
+    expect(reader.reveal('guestEmail')).toBeUndefined(); // a key that was never stored
+    v.set('guestName', 'Asha R');
+    expect(reader.reveal('guestName')).toBe('Asha R'); // the view is live, not a copy
+    v.clear();
+    expect(reader.reveal('guestName')).toBeUndefined(); // "Forget me" empties it too
+    expect(Object.keys(reader)).toEqual(['reveal']); // it can neither store, delete nor list
+  });
+
+  it('reader() opens a box only through the opener it is handed, and only for a key that is stored and not reserved', () => {
+    const v = createVault();
+    v.set('guestName', 'Asha Rao');
+    const open = vi.fn(() => 'shown');
+    const reader = v.reader(open);
+    expect(reader.reveal('guestName')).toBe('shown');
+    expect(open).toHaveBeenCalledTimes(1);
+    for (const key of ['guestEmail', 'toString', ...RESERVED_VAULT_KEYS]) reader.reveal(key);
+    expect(open).toHaveBeenCalledTimes(1); // nothing else was opened
+  });
+
+  it('reader() never reveals a reserved or inherited key, whatever it is asked', () => {
+    const v = createVault();
+    v.set('guestName', 'Asha Rao');
+    for (const key of [...RESERVED_VAULT_KEYS, 'toString', 'hasOwnProperty', 'valueOf', '']) expect(v.reader(reveal).reveal(key), key).toBeUndefined();
+  });
+
+  it('reader() property: it reveals exactly what was set, and the pointer an event carries never holds it', () => {
+    fc.assert(
+      fc.property(fc.stringMatching(/^[A-Za-z_][A-Za-z0-9_]{0,20}$/), fc.string({ minLength: 1, maxLength: 40 }), (key, value) => {
+        fc.pre(!RESERVED_VAULT_KEYS.has(key));
+        const v = createVault();
+        const r = v.set(key, value);
+        expect(r.ok).toBe(true);
+        expect(v.reader(reveal).reveal(key)).toBe(value);
+        if (r.ok && value.length > 3) expect(JSON.stringify(r.ref)).not.toContain(value);
+      }),
+    );
+  });
+
   it('never logs and never touches storage', () => {
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
     const v = createVault();
     v.set('guestName', 'Asha Rao');
     v.forAction(['guestName']);
+    v.reader(reveal).reveal('guestName');
     v.set('http_headers', 'x');
     v.clear();
     for (const s of spies) expect(s).not.toHaveBeenCalled();
-    for (const file of ['vault.ts', 'pii.ts']) {
+    for (const file of ['vault.ts', 'pii.ts', 'reader.ts']) {
       const src = readFileSync(new URL(`../../src/vault/${file}`, import.meta.url), 'utf8');
       expect(src, file).not.toMatch(/console\.|localStorage|sessionStorage|indexedDB|fetch\(|document\./);
     }

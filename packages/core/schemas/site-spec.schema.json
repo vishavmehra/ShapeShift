@@ -161,6 +161,26 @@
       "type": "string",
       "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$"
     },
+    "vaultPath": {
+      "description": "A personal value read from the vault on the device when the review is drawn (D-111, SC 3.3.4). The spec holds the field name only. Allowed as a review line value and nowhere else.",
+      "type": "string",
+      "pattern": "^\\$vault\\.[A-Za-z_][A-Za-z0-9_-]{0,63}$"
+    },
+    "reviewValue": {
+      "description": "What a review line shows: a key for fixed text, a data path, or a vault field.",
+      "type": "string",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/copyKey"
+        },
+        {
+          "$ref": "#/$defs/dataPath"
+        },
+        {
+          "$ref": "#/$defs/vaultPath"
+        }
+      ]
+    },
     "keyOrData": {
       "type": "string",
       "anyOf": [
@@ -204,7 +224,7 @@
       }
     },
     "reviewLine": {
-      "description": "A token-free term key and the value it labels (a data path, or a key for fixed text).",
+      "description": "A token-free term key and the value it labels (a data path, a vault field, or a key for fixed text).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -216,7 +236,7 @@
           "$ref": "#/$defs/copyKey"
         },
         "value": {
-          "$ref": "#/$defs/keyOrData"
+          "$ref": "#/$defs/reviewValue"
         },
         "kind": {
           "enum": [
