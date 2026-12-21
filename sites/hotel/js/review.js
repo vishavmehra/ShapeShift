@@ -4,16 +4,16 @@ import { loadSite } from "./site.js";
 import { $, setList, showErrors } from "./ui.js";
 import { addDays } from "../backend/dates.js";
 import { pageSync } from "./page-sync.js";
+import { reviewState } from "./draft.js";
 
 const site = await loadSite();
 const sync = pageSync(site);
 const draft = site.draft.get();
 
-if (!draft?.holdId || !draft.guestName || !draft.guestEmail) {
-  $("#review-missing").hidden = false;
-} else {
-  render(draft);
-}
+// A hold without the guest's details is not "no room held": the details page is the next step.
+const state = reviewState(draft);
+if (state === "ready") render(draft);
+else $(state === "details" ? "#review-details" : "#review-missing").hidden = false;
 
 function render(held) {
   const { nameOf, termOf, quote } = site.helpers;

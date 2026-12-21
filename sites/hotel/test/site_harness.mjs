@@ -70,6 +70,7 @@ export async function resetTab() {
   sessionStorage.clear();
   clock.now = START;
   gate.askWrite = decline;
+  ledger.clear();
   AssistantMount.defaultReview = decline;
   AssistantMount.site = await loadSite();
   chatInput.focused = false;

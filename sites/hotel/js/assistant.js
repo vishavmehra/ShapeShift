@@ -24,6 +24,7 @@ export class AssistantMount {
         originUrl: siteBase,
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
+      AssistantMount.markChat();
       // mountApp installs a default onActionConfirm, so ours goes in after boot() resolves (seams.txt 3.1).
       // VERIFY IN RUNTIME: engine.onActionConfirm(items) -> Promise<boolean>, and a throw reaches the agent as "Error from tool" (engine.js:136; seams.txt 3.6)
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
@@ -71,15 +72,20 @@ export class AssistantMount {
       const label = (item) => (item.action === "book_room" ? "confirm.yes" : `assistant.dialog.${item.action}.confirm`);
       if (bundled) throw new Error(site.t("assistant.bundle", { P1: site.t(label(bundled)) }));
     }
-    let confirmed;
-    if (items.length === 1 && ours(items[0])) {
-      const content = dialogContent(site, items[0]);
-      // A dialog would offer a button that cannot work. The agent gets the site's reason instead.
-      if (content.refusal) throw new Error(content.refusal);
-      confirmed = await new Promise(openDialog.bind(null, site, content));
-      if (confirmed) ledger.note(items); // so a write that was confirmed here is not asked about again
-    } else {
-      confirmed = await AssistantMount.defaultReview(items);
+    let confirmed = false;
+    try {
+      if (items.length === 1 && ours(items[0])) {
+        const content = dialogContent(site, items[0]);
+        // A dialog would offer a button that cannot work. The agent gets the site's reason instead.
+        if (content.refusal) throw new Error(content.refusal);
+        confirmed = await new Promise(openDialog.bind(null, site, content));
+        if (confirmed) ledger.note(items); // so a write that was confirmed here is not asked about again
+      } else {
+        confirmed = await AssistantMount.defaultReview(items);
+      }
+    } finally {
+      // A No, a refusal or an error leaves no approval behind for the next identical call (S3-7).
+      if (!confirmed) ledger.clear();
     }
     AssistantMount.keepFocusInChat();
     return confirmed;
@@ -94,11 +100,24 @@ export class AssistantMount {
     return confirmed;
   }
 
-  /** Put focus back in the chat input when the dialog left it on the page body. */
+  /**
+   * Put focus back in the chat input when the dialog left it anywhere outside the chat. WebKit does
+   * not focus a clicked button, so focus can land on <main> instead of the body (e2e finding F1).
+   */
   static keepFocusInChat() {
-    if (document.activeElement === document.body || document.activeElement === null) {
-      document.querySelector("#ns-input")?.focus();
-    }
+    if (!document.activeElement?.closest?.("#agent-app")) document.querySelector("#ns-input")?.focus();
+  }
+
+  /**
+   * Patch the runtime's chat from site code (decisions D-74; runtime/ stays untouched): the log announces
+   * new messages politely (WCAG 4.1.3), and the judges' check finds the input and Send by their marks.
+   */
+  static markChat() {
+    const log = document.querySelector("#ns-msgs");
+    log?.setAttribute("role", "log");
+    log?.setAttribute("aria-live", "polite");
+    document.querySelector("#ns-input")?.setAttribute("data-agent-check", "input");
+    document.querySelector("#ns-send")?.setAttribute("data-agent-check", "send");
   }
 }
 

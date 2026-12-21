@@ -4,7 +4,7 @@
 // joined with a comma, so no URL may match two rules that set the same header.
 // What a real deployment does is marked VERIFY IN CLOUDFLARE in _headers; this test cannot prove it.
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -55,6 +55,7 @@ const DISCOVERY = [
   "/agent-manifest.json", "/seabreeze_hotel.network.json", "/links.json", "/agent-mcp.json",
   "/.well-known/nsdeploy.json", "/.well-known/nsdeploy-agent.json",
 ];
+const AUDIT_POLICY = readFileSync(join(siteDir, "../../packages/core/src/audit/dom-sandbox.ts"), "utf8").match(/createPolicy\('([^']+)'/)?.[1];
 const csp = (url) => headersOf(url).get("content-security-policy")?.[0];
 
 test("_headers is within Cloudflare's limits and keeps its VERIFY IN CLOUDFLARE notes", () => {
@@ -88,7 +89,7 @@ test("the page policy fits the runtime and names no other origin", () => {
   // The runtime's own Trusted Types policy name (runtime/trusted-types.js, read only).
   const runtimeName = readText("runtime/trusted-types.js").match(/createPolicy\("([^"]+)"/)?.[1];
   assert.equal(runtimeName, "agentify-website");
-  assert.deepEqual(directives.get("trusted-types"), [runtimeName]);
+  assert.deepEqual(directives.get("trusted-types"), [runtimeName, AUDIT_POLICY]);
   assert.deepEqual(directives.get("require-trusted-types-for"), ["'script'"]);
   assert.deepEqual(directives.get("script-src"), ["'self'"], "no inline or eval script");
   assert.deepEqual(directives.get("worker-src"), ["'self'"], "the sandbox worker starts from this origin");
@@ -99,6 +100,18 @@ test("the page policy fits the runtime and names no other origin", () => {
   assert.deepEqual(directives.get("style-src"), ["'self'", "'unsafe-inline'"]);
   assert.doesNotMatch(policy, /https?:|\*|unsafe-eval/, "a third-party origin, wildcard or eval is allowed");
   assert.deepEqual(directives.get("img-src"), ["'self'", "data:"]);
+});
+
+test("every rule that enforces Trusted Types lists the runtime's policy and the audit sandbox's (D-77)", () => {
+  // SHAPESHIFT's audit sandbox creates its own policy (packages/core/src/audit/dom-sandbox.ts, read only).
+  // A name missing from the list makes createPolicy throw, and the live audit fails.
+  assert.equal(AUDIT_POLICY, "ss-audit-axe");
+  const enforcing = rules.filter((rule) => rule.headers.has("content-security-policy") && /require-trusted-types-for/.test(rule.headers.get("content-security-policy")));
+  assert.ok(enforcing.length >= 8, `only ${enforcing.length} rules enforce Trusted Types`);
+  for (const rule of enforcing) {
+    const names = rule.headers.get("content-security-policy").match(/trusted-types ([^;]+)/)?.[1].trim().split(/\s+/);
+    assert.deepEqual(names, ["agentify-website", AUDIT_POLICY], `${rule.path} lists ${names}`);
+  }
 });
 
 test("the sandbox worker keeps the policy the runtime says it needs", () => {

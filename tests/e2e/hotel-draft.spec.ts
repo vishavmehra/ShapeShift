@@ -7,6 +7,7 @@
  */
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { expectAxeClean } from '../support/a11y';
 import { GUEST, holdGardenRoom, submitDetails, TODAY } from '../support/hotel';
 
 const NO_ROOM_HELD = 'No room is held. Choose a room first.';
@@ -28,17 +29,27 @@ async function expectEmptyDetailsOnNewHold(page: Page): Promise<void> {
   await expect(page.getByRole('textbox', { name: 'Your email' })).toHaveValue('');
 }
 
-test.describe('start again clears the draft', () => {
-  test('with a room still held', async ({ page }) => {
+/**
+ * The review page used to say "No room is held" while a hold was live but the guest had not typed
+ * their details, and offered "Choose a room again" from there. The site now sends that guest to the
+ * details page instead, so no page offers "start again" while a hold is live and unexpired; the start
+ * again tests below cover the two ways the draft is dropped that remain.
+ */
+test.describe('the review page before the details are typed', () => {
+  test('a live hold with no details points to the details page, not to "No room is held"', async ({ page }) => {
     await page.clock.setFixedTime(TODAY);
     await holdGardenRoom(page);
-    // The review page has no guest details yet, so it offers to start again while the hold is live.
     await page.goto('review.html', { waitUntil: 'networkidle' });
-    await page.getByRole('link', { name: 'Choose a room again' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Rooms' })).toBeVisible();
-    await expectNoDraft(page);
+    await expect(page.getByText('We need your name and email before you can check your booking.')).toBeVisible();
+    await expect(page.getByText(NO_ROOM_HELD)).toBeHidden();
+    await expectAxeClean(page, 'review: details needed');
+    await page.getByRole('link', { name: 'Go to your details' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Your details' })).toBeVisible();
+    await expect(page.getByText(/^Held until /)).toBeVisible(); // the hold is still live
   });
+});
 
+test.describe('start again clears the draft', () => {
   test('after the hold ran out, with the guest\'s details already typed', async ({ page }) => {
     await page.clock.install({ time: new Date(TODAY) });
     await holdGardenRoom(page);

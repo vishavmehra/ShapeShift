@@ -7,12 +7,11 @@
 // second copy with its own state.
 import { loadSite } from "./js/site.js";
 import { buildActions } from "./backend/runtime-actions.js";
-import { gate, ledger } from "./js/write-gate.js";
+import { gate, ledger, pageOrigin } from "./js/write-gate.js";
 
 /** The runtime calls this with a registry facade that has register(definition). */
 export async function registerActions(actions) {
   const site = await loadSite();
-  const origin = globalThis.location?.origin ?? new URL(import.meta.url).origin;
   const askWrite = (item) => gate.askWrite(item);
-  for (const definition of buildActions(site, { origin, ledger, askWrite })) actions.register(definition);
+  for (const definition of buildActions(site, { origin: pageOrigin, ledger, askWrite })) actions.register(definition);
 }

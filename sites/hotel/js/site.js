@@ -47,6 +47,9 @@ export async function loadSite() {
   return {
     hotel,
     rooms: rooms.rooms,
+    // The copy table and glossary as files, for SHAPESHIFT, which merges the table with its own.
+    copyFile: copy,
+    glossary,
     ...makeCopy(copy),
     fmt: makeFormat(hotel),
     backend,

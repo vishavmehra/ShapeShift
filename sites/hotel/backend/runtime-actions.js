@@ -48,22 +48,47 @@ const refusable = (schema) => {
 
 const withoutNulls = (value) => JSON.parse(JSON.stringify(value, (_, v) => (v === null ? undefined : v)));
 
-/** Approvals the visitor gave through onActionConfirm (the form-submit path), each good for one call. */
-export function approvalLedger({ ttlMs = 60_000, now = Date.now } = {}) {
+/**
+ * How long an approval waits for its call. A tap or a form runs the action straight after its dialog, so
+ * a few seconds are enough; a longer wait only gives an unrelated identical call a chance to use it (S3-7).
+ */
+export const APPROVAL_TTL_MS = 10_000;
+
+/** JSON with the keys of every object in sorted order, so equal arguments make equal keys. */
+const canon = (value) => JSON.stringify(value, (_, v) =>
+  v && typeof v === "object" && !Array.isArray(v)
+    ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]]))
+    : v);
+
+/**
+ * Approvals the visitor gave in a dialog (the form-submit and review paths), each good for one write or
+ * irreversible call from this page's origin. An approval binds the origin, the action and every argument.
+ * @param origin  this page's origin; an item from any other origin is not noted (decisions D-76)
+ */
+export function approvalLedger({ origin, ttlMs = APPROVAL_TTL_MS, now = Date.now } = {}) {
   let entries = [];
-  const key = (action, args) => `${action} ${JSON.stringify(args)}`;
+  const key = (at, action, args) => `${at} ${action} ${canon(args)}`;
+  const live = (at) => entries.filter((e) => at - e.at < ttlMs);
   return {
     note(items) {
       const at = now();
-      entries = entries.filter((e) => at - e.at < ttlMs);
-      for (const item of items) if (item.effect === "write") entries.push({ key: key(item.action, item.arguments), at });
+      entries = live(at);
+      for (const item of items) {
+        if (item.effect === "read" || (item.effect !== "write" && item.effect !== "irreversible")) continue;
+        if (typeof origin !== "string" || item.origin !== origin) continue;
+        entries.push({ key: key(origin, item.action, item.arguments), at });
+      }
     },
-    take(action, args) {
-      const at = now();
-      const index = entries.findIndex((e) => e.key === key(action, args) && at - e.at < ttlMs);
+    take(action, args, at = origin) {
+      const now_ = now();
+      const index = entries.findIndex((e) => e.key === key(at, action, args) && now_ - e.at < ttlMs);
       if (index < 0) return false;
       entries.splice(index, 1);
       return true;
+    },
+    /** Forget every approval nobody used: after a decline, an error, a cancel, a finished call or a hand-back. */
+    clear() {
+      entries = [];
     },
   };
 }
@@ -123,12 +148,40 @@ export function buildActions(site, { origin, ledger, askWrite }) {
     book_room: sync.afterBook,
   };
 
+  /** The action itself: the backend runs it, and the page follows. */
+  const answer = (name, args, context) => {
+    const out = run(name, args, context?.slyData);
+    if (out.code === undefined) pages[name]?.(args, out); // a refusal carries a code
+    return out;
+  };
+
+  /**
+   * A write or the booking. An approval from a dialog the visitor answered comes first; with none, the
+   * site asks (decisions D-34): a model-tool write is not confirmed by the runtime, and the booking's
+   * own confirmation is skipped when the page is not the top page (runner.js:549-552), so this is the
+   * second safeguard (S3-5).
+   */
+  const ask = async (name, description, effect, args, context) => {
+    // VERIFY IN RUNTIME: execute() gets { requestId, signal, slyData } and the signal aborts a cancelled call (actions.js:175, pinned 59efd72).
+    if (context?.signal?.aborted) return declined(); // the visitor cancelled: no approval counts any more
+    if (!ledger.take(name, args, origin)) {
+      try {
+        preview(name, args); // a refusal the visitor could do nothing about needs no dialog
+      } catch (error) {
+        if (error instanceof HotelError) return refusalFor(site, error, args);
+        throw error;
+      }
+      if (!(await askWrite({ action: name, description, origin, effect, arguments: args }))) return declined();
+    }
+    return answer(name, args, context);
+  };
+
   const define = (name, description, argNames, extra = {}) => {
     const contract = backend.contracts[name];
     const inputSchema = runtimeSchema(contract.inputSchema);
     for (const arg of argNames) inputSchema.properties[arg].description = ARGS[arg];
     if (inputSchema.properties.room) inputSchema.properties.room.enum = rooms.map((r) => r.id);
-    const isWrite = contract.effect === "write";
+    const asksVisitor = contract.effect !== "read"; // writes and the irreversible booking (S3-5)
     return {
       name,
       description,
@@ -137,21 +190,12 @@ export function buildActions(site, { origin, ledger, askWrite }) {
       outputSchema: refusable(contract.outputSchema),
       ...extra,
       async execute(args, context) {
-        // VERIFY IN RUNTIME: a website tool call is confirmed only when the action is irreversible, and execute() gets slyData from plan[0].slyData (runner.js:549-552, pinned 59efd72).
-        // D-34: a write is shown to the visitor first too, so it is asked here.
-        if (isWrite && !ledger.take(name, args)) {
-          try {
-            preview(name, args); // a refusal the visitor could do nothing about needs no dialog
-          } catch (error) {
-            if (error instanceof HotelError) return refusalFor(site, error, args);
-            throw error;
-          }
-          const item = { action: name, description, origin, effect: "write", arguments: args };
-          if (!(await askWrite(item))) return declined();
+        if (!asksVisitor) return answer(name, args, context);
+        try {
+          return await ask(name, description, contract.effect, args, context);
+        } finally {
+          ledger.clear(); // an approval nobody used must not wait for the next identical call (S3-7, D-76)
         }
-        const out = run(name, args, context?.slyData);
-        if (out.code === undefined) pages[name]?.(args, out); // a refusal carries a code
-        return out;
       },
     };
   };

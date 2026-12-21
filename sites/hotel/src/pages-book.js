@@ -49,6 +49,10 @@ export function review(ctx) {
   const links = `<p id="error-links" hidden><a href="find-booking.html">${esc(t("nav.find"))}</a> <a href="rooms.html" data-restart>${esc(t("book.choose.again"))}</a></p>`;
   const main = `<h1>${esc(t("step.review.title"))}</h1>
 ${missing(ctx, "review-missing", "error.hold.missing")}
+<div id="review-details" hidden>
+<p class="notice">${esc(t("error.details.missing"))}</p>
+<p><a class="btn" href="book.html">${esc(t("book.details.go"))}</a></p>
+</div>
 <div id="review-main" hidden>
 <ul class="summary" id="review-list"></ul>
 <p><a href="book.html">${esc(t("review.change"))}</a></p>

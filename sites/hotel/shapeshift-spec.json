@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "labels": {
+    "guestName": "step.name.title",
+    "guestEmail": "step.email.title",
+    "room": "step.room.legend"
+  },
+  "hints": {
+    "checkIn": "step.dates.hint",
+    "guestEmail": "step.email.why"
+  },
+  "submit": {
+    "guests": "action.search.label",
+    "guest_details": "action.review.label"
+  },
+  "titleParams": {
+    "choose_room": { "N1": "$data.search_rooms.count" }
+  },
+  "choices": {
+    "room": {
+      "lines": ["step.room.card.price"],
+      "button": "action.room.choose.label",
+      "more": "step.room.more",
+      "n": 4
+    }
+  }
+}

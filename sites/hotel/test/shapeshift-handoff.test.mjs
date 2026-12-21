@@ -4,11 +4,12 @@
 // not confirm. The real core side is tested in packages/core/test/ports/handoff.test.ts.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { handOffTo } from "../js/write-gate.js";
+// The harness comes first: it sets the page's globals, and write-gate.js reads the page origin when it loads.
 import {
-  AssistantMount, STAY, approve, asTool, call, decline, gate, holdsAndBookings, ledger, load, nextDialog,
+  AssistantMount, BASE, STAY, approve, asTool, call, decline, gate, holdsAndBookings, ledger, load, nextDialog,
   openDialogs, press, registry, resetTab,
 } from "./site_harness.mjs";
+import { handOffTo } from "../js/write-gate.js";
 
 /** What SHAPESHIFT's boot gives the site, with a counter for ITS dialogs. */
 function shapeshift({ answer = true, confirmWrite = true } = {}) {
@@ -71,7 +72,7 @@ test("the approval is single use: the next write is asked about again", async ()
   handOffTo(ss.ports);
   await call(actions, "hold_room", STAY, ss.onActionConfirm);
   assert.equal(ledger.take("hold_room", STAY), false, "the call left its approval behind");
-  gate.approved([{ action: "hold_room", effect: "write", arguments: STAY }]);
+  gate.approved([{ action: "hold_room", origin: BASE, effect: "write", arguments: STAY }]);
   assert.equal(ledger.take("hold_room", STAY), true);
   assert.equal(ledger.take("hold_room", STAY), false);
 });

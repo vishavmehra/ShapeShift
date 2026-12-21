@@ -59,11 +59,26 @@ export function dialogContent(site, item) {
           confirm: t(key("confirm")),
           decline: t(key("decline")),
         };
+  // The lines the visitor sees: the label's copy key and the value the site formatted.
+  const rows = shown.map((name) => [`assistant.label.${name}`, String(values[name])]);
   return {
     ...words,
-    details: shown.map((name) => [t(`assistant.label.${name}`), String(values[name])]),
+    rows,
+    details: rows.map(([labelKey, value]) => [t(labelKey), value]),
     exact: `${item.action} on ${item.origin} (${item.effect})\n${JSON.stringify(item.arguments, null, 2)}`,
   };
+}
+
+/**
+ * What SHAPESHIFT's confirm dialog lists for one item (PortOptions.reviewDetails): label copy key to the
+ * value the site formatted, in the contract's order. Throws the site's own reason when the site would
+ * refuse the call (or has no dialog for it), so the engine shows no dialog and the agent gets the reason.
+ */
+export function reviewDetails(site, item) {
+  if (!hasDialog(item.action)) throw new Error(site.t("reason.DECLINED"));
+  const content = dialogContent(site, item);
+  if (content.refusal) throw new Error(content.refusal);
+  return Object.fromEntries(content.rows);
 }
 
 /** Opens the dialog and resolves true only when the visitor presses the confirm button. */

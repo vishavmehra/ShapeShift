@@ -33,3 +33,12 @@ export function guestDraft(store) {
     },
   };
 }
+
+/**
+ * What the review page can show for a draft: "missing" (no hold), "details" (a hold, but the guest's
+ * name and email are not in it: not typed yet, or dropped when the hold ended) or "ready".
+ */
+export function reviewState(draft) {
+  if (!draft?.holdId) return "missing";
+  return draft.guestName && draft.guestEmail ? "ready" : "details";
+}
