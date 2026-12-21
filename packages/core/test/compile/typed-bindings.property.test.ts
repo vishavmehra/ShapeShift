@@ -29,7 +29,7 @@ const search = contract('search_rooms', 'read', { type: 'object', properties: {}
 });
 const ctx: BindingContext = {
   actions: actionMap(hold, search),
-  intents: new Set(['choose', 'next', 'back']),
+  intents: new Set(['choose', 'next', 'back', 'change']),
   targets: new Map(
     ['room', 'checkIn', 'nights', 'guests', 'size', 'breakfast', 'budget', 'tags', 'extras'].map((f) => [
       f,
@@ -61,7 +61,7 @@ const GOOD: NodeSpec[] = [
   { c: 'ss-choice-list', legend: 'step.size.legend', bind: { field: 'size' }, options: [{ value: 'single', label: 'size.single' }] },
   { c: 'ss-choice-list', legend: 'step.room.legend', bind: { field: 'room' }, items_from: '$data.search_rooms.rooms', item: { value: '$item.id', label: '$item.name' } },
   { c: 'ss-date', label: 'step.dates.label', bind: { field: 'checkIn' }, min: '$data.search_rooms.count' },
-  { c: 'ss-review', text: 'review.title', groups: [{ id: 'stay', lines: [{ term: 'review.count', value: '$data.search_rooms.count' }], change: { label: 'action.back.label', action: '$flow.back' } }] },
+  { c: 'ss-review', text: 'review.title', groups: [{ id: 'stay', lines: [{ term: 'review.count', value: '$data.search_rooms.count' }], change: { label: 'action.change.label', action: '$flow.change' } }] },
   { c: 'ss-heading', level: 1, text: 'step.room.title', params: { N1: '$data.search_rooms.count' } },
 ];
 const BAD: [string, NodeSpec][] = [

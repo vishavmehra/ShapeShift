@@ -2,7 +2,7 @@
 // generated at build time (validators-build.ts), because the CSP has no 'unsafe-eval'
 // (architecture.md §6) and Ajv compiles with `new Function`.
 import type { AuditRecord, CopyTableFile, Glossary, ScreenPlan, SsError } from '../types';
-import { PLAN_MAX_BYTES } from './limits';
+import { PLAN_MAX_BYTES } from '../config/thresholds';
 
 export interface ValidationIssue {
   readonly instancePath: string;

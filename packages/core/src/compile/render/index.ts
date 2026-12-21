@@ -1,0 +1,104 @@
+// compile/render (architecture §8): ScreenPlan + resolved text into catalog elements. The screen
+// shell lives here: exactly one h1, exactly one ss-status region, "Part n of m" from `plan.page`
+// (D-64), and the counted "More details" (I6). It returns a Tree; `mountScreen` makes DOM from it.
+// Any problem fails the whole render (the caller then shows nothing new): a half-drawn screen could
+// hide a fee, and a missing value is better reported than guessed (R6: faults name keys, not values).
+import type { CopyKey, ScreenNode, ScreenPlan, SsError } from '../../types';
+import { buildNode, keyOf } from './nodes';
+import type { BuildCtx, Overflow } from './nodes';
+import { makeTexts } from './texts';
+import type { RenderEnv } from './texts';
+import { el } from './tree';
+import type { Tree } from './tree';
+import { RenderFault, fault, faultError } from './values';
+import { lastSegment } from '../plan-walk';
+
+export type { RenderEnv } from './texts';
+export type { DataSource } from './values';
+export { mount } from './tree';
+export type { Tree } from './tree';
+export { mountScreen } from './mount';
+export type { MountedScreen } from './mount';
+
+export type RenderResult =
+  | { readonly ok: true; readonly value: Tree }
+  | { readonly ok: false; readonly errors: readonly SsError[] };
+
+const isH1 = (n: ScreenNode): boolean => n.c === 'ss-heading' && n.level === 1;
+
+/** The `ss-more-details` node: carries what a limit hid, then the plan's `moreDetails` fields. */
+function moreDetails(node: ScreenNode, plan: ScreenPlan, overflow: Overflow | undefined, claimed: { fields: boolean }, c: BuildCtx): Tree | null {
+  const children: Tree[] = overflow === undefined ? [] : [overflow.tree];
+  let count = overflow?.count ?? 0;
+  if (overflow === undefined && !claimed.fields) {
+    claimed.fields = true;
+    for (const path of plan.moreDetails) {
+      const found = c.env.data.at(path) ?? c.env.data.find(lastSegment(path));
+      if (found === undefined) continue; // nothing to disclose for a value the data does not have
+      children.push(el('ss-text-block', { text: c.texts.bound(`$data.${path}`, {}) }));
+      count += 1;
+    }
+  }
+  if (count === 0) return null; // nothing is hidden, so there is nothing to count
+  return el('ss-more-details', { text: c.texts.key(keyOf(node.text), { params: node.params, scope: { hidden: count } }), count: String(count) }, { children });
+}
+
+function shell(plan: ScreenPlan, env: RenderEnv): Tree {
+  const c: BuildCtx = { env, texts: makeTexts(env) };
+  const statuses = plan.nodes.filter((n) => n.c === 'ss-status').length;
+  if (statuses > 1) fault('a screen has one ss-status region');
+  const hasH1 = plan.nodes.some(isH1);
+  const children: Tree[] = [];
+  let heading = -1;
+  let overflow: Overflow | undefined;
+  const claimed = { fields: false };
+  const unclaimed = (): never => fault('options hidden by a limit have no ss-more-details');
+
+  for (const node of plan.nodes) {
+    if (node.c === 'ss-more-details') {
+      const tree = moreDetails(node, plan, overflow, claimed, c);
+      overflow = undefined;
+      if (tree !== null) children.push(tree);
+      continue;
+    }
+    if (overflow !== undefined) unclaimed();
+    const reviewHeading = node.c === 'ss-review' && node.text !== undefined && !hasH1;
+    if (node.c === 'ss-review' && node.text !== undefined && hasH1) fault('review text and a level-1 heading are both present');
+    const built = buildNode(node, c, reviewHeading);
+    if (isH1(node) || reviewHeading) {
+      if (heading >= 0) fault('a screen has one h1');
+      heading = children.length;
+    }
+    children.push(built.tree);
+    overflow = built.overflow;
+  }
+  if (overflow !== undefined) unclaimed();
+  if (plan.moreDetails.length > 0 && !claimed.fields && plan.moreDetails.some((p) => env.data.at(p) !== undefined)) {
+    fault('plan lists more details but has no ss-more-details');
+  }
+  if (heading < 0) fault('a screen has one h1');
+  if (plan.page !== undefined) {
+    const part = c.texts.key('screen.part' as CopyKey, { extra: { page: plan.page.index + 1, count: plan.page.count } });
+    children.splice(heading + 1, 0, el('ss-text-block', { text: part, 'data-ss-part': true }));
+  }
+  if (statuses === 0) children.push(el('ss-status'));
+  return el(
+    'div',
+    {
+      lang: env.locale,
+      'data-ss-screen': true,
+      'data-ss-step': plan.step,
+      'data-ss-page': plan.page === undefined ? undefined : `${plan.page.index + 1}/${plan.page.count}`,
+    },
+    { children },
+  );
+}
+
+export function renderPlan(plan: ScreenPlan, env: RenderEnv): RenderResult {
+  try {
+    return { ok: true, value: shell(plan, env) };
+  } catch (e) {
+    if (e instanceof RenderFault) return { ok: false, errors: [faultError(e.detail)] };
+    throw e;
+  }
+}

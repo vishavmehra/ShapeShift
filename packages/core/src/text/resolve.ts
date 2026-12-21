@@ -2,7 +2,7 @@
 // SafeText, so the only way text reaches a component (invariant I4, R4). Model text may be
 // offered as a replacement wording for a key; it is used only if it passes the fidelity check,
 // otherwise the original copy is used ("On failure: original text", technical-doc §5.6).
-import type { CopyKey, CopyTable, Glossary, ModelText, SafeText, SsError } from '../types';
+import type { CopyEntry, CopyKey, CopyTable, Glossary, ModelText, SafeText, SsError } from '../types';
 import { checkFidelity } from './fidelity';
 import { formatValue, type ParamValue } from './format';
 import { unwrapModelText } from './model-text';
@@ -37,14 +37,23 @@ const fail = (detail: string): ResolveResult => ({
   error: { code: 'VALIDATION', detail, at: 'text.resolve' },
 });
 
+/** The entry resolveCopy would use: the `.plain` variant when asked for and present, else the key's own. */
+export function entryFor(table: CopyTable, key: CopyKey, plain: boolean): CopyEntry | undefined {
+  return (plain ? table.entries.get(`${key}.plain` as CopyKey) : undefined) ?? table.entries.get(key);
+}
+
 export function resolveCopy(table: CopyTable, key: CopyKey, ctx: ResolveContext): ResolveResult {
-  const entry = (ctx.plain === true ? table.entries.get(`${key}.plain` as CopyKey) : undefined) ?? table.entries.get(key);
+  const entry = entryFor(table, key, ctx.plain === true);
   if (entry === undefined) return fail(`unknown copy key ${key}`);
 
   let template = entry.text;
   let usedModel = false;
   let fellBack = false;
-  if (ctx.model !== undefined) {
+  // noModel (D-78): money and commitment copy never takes model text, on the key or its base key.
+  const noModel = entry.noModel === true || table.entries.get(key)?.noModel === true;
+  if (ctx.model !== undefined && noModel) {
+    fellBack = true;
+  } else if (ctx.model !== undefined) {
     const raw = unwrapModelText(ctx.model);
     if (raw !== undefined && checkFidelity(entry.text, raw, ctx.glossary).ok) {
       template = raw;

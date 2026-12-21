@@ -2,6 +2,7 @@
 // the viewport (same origin, security.md §4 "Sandbox iframe"). axe-core is self-hosted: its
 // script is loaded into the frame on first use, never from a CDN. It must run inside the frame's
 // own realm, because axe rejects a Document from another realm (`instanceof Node` fails).
+import { isAxeScriptUrl } from './axe-url';
 import { AXE_TAGS } from './axe-runner';
 import type { AxeResultsLike } from './axe-runner';
 import { collectFacts } from './collect-facts';
@@ -31,19 +32,20 @@ const FRAME_TITLE = 'ss-audit';
 interface PolicyFactory {
   createPolicy(name: string, rules: { createScriptURL(url: string): string }): { createScriptURL(url: string): unknown };
 }
-const axeUrls = new Set<string>();
 let axePolicy: ReturnType<PolicyFactory['createPolicy']> | undefined;
 
 /** A script URL the page's Trusted Types policy accepts (CSP `require-trusted-types-for 'script'`). */
 function scriptUrl(url: string): string {
-  // VERIFY IN BROWSER: a TrustedScriptURL made in the page realm is accepted by the frame's
-  // script.src sink (Chromium; Firefox and WebKit only enforce Trusted Types in newer versions).
+  // Proven in test/audit/sandbox.pw.ts under the hotel CSP (Trusted Types required): a
+  // TrustedScriptURL made in the page realm is accepted by the frame's script.src sink in
+  // Chromium, Firefox and WebKit, all of which enforce Trusted Types there (Playwright 1.66.1).
   const tt = (globalThis as { trustedTypes?: PolicyFactory }).trustedTypes;
   if (tt === undefined) return url;
-  axeUrls.add(url);
+  // D-77: the policy mints a URL for the self-hosted audit-axe.js on this origin and nothing else,
+  // so a page script that finds the policy by name cannot use it to load other code.
   axePolicy ??= tt.createPolicy('ss-audit-axe', {
     createScriptURL: (u) => {
-      if (!axeUrls.has(u)) throw new Error('script URL not allowed');
+      if (!isAxeScriptUrl(u, location.origin)) throw new Error('script URL not allowed');
       return u;
     },
   });
@@ -71,8 +73,8 @@ function park(iframe: HTMLIFrameElement, spec: FrameSpec): void {
 }
 
 async function setUp(iframe: HTMLIFrameElement, spec: FrameSpec, deps: DomSandboxDeps): Promise<AuditFrame> {
-  // VERIFY IN BROWSER: an about:blank iframe fires `load` once in Chromium, Firefox and WebKit,
-  // and Firefox swaps in a fresh document asynchronously, so setup runs after `load`.
+  // Proven in test/audit/sandbox.pw.ts: an about:blank iframe fires `load` once in Chromium,
+  // Firefox and WebKit; Firefox swaps in a fresh document asynchronously, so setup runs after `load`.
   await loaded(iframe, () => deps.host.body.append(iframe));
   const doc = iframe.contentDocument;
   if (doc === null) throw new Error('sandbox frame has no document');
@@ -94,6 +96,12 @@ async function setUp(iframe: HTMLIFrameElement, spec: FrameSpec, deps: DomSandbo
 }
 
 export function createDomSandboxPort(deps: DomSandboxDeps): SandboxPort {
+  // Fail at construction, not at the first audit: a wrong URL here is a build mistake, and the
+  // caller then has no sandbox, so no screen is shown without a signed record (I5, fail closed).
+  const axeUrl = new URL(deps.axeUrl, deps.host.baseURI).href;
+  if (!isAxeScriptUrl(axeUrl, deps.host.defaultView?.location.origin ?? 'null')) {
+    throw new Error('axeUrl must be the same-origin audit-axe.js');
+  }
   return {
     async open(spec): Promise<AuditFrame> {
       const iframe = deps.host.createElement('iframe');
@@ -113,12 +121,12 @@ export function createDomSandboxPort(deps: DomSandboxDeps): SandboxPort {
       if (win === null) throw new Error('sandbox frame has no window');
       if (win.axe === undefined) {
         const script = frame.document.createElement('script');
-        script.src = scriptUrl(deps.axeUrl); // same origin, so CSP script-src 'self' allows it
+        script.src = scriptUrl(axeUrl); // same origin, so CSP script-src 'self' allows it
         await loaded(script, () => frame.document.head.append(script));
       }
       if (win.axe === undefined) throw new Error('axe did not load');
-      // VERIFY IN BROWSER: axe-core runs against the frame document from inside the frame in
-      // Chromium (test/audit/sandbox.pw.ts), Firefox and WebKit.
+      // Proven in test/audit/sandbox.pw.ts (Chromium, Firefox, WebKit): axe-core runs against the
+      // frame document from inside the frame.
       return win.axe.run(frame.document, { runOnly: { type: 'tag', values: [...AXE_TAGS] } });
     },
 

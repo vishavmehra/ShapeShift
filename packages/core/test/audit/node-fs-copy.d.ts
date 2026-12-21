@@ -5,3 +5,6 @@ declare module 'node:fs' {
   export function mkdirSync(path: string, options: { recursive: boolean }): void;
   export function rmSync(path: string, options: { recursive: boolean; force: boolean }): void;
 }
+
+// Playwright specs and global-setup read SS_AUDIT_* from the environment.
+declare const process: { readonly env: Record<string, string | undefined> };

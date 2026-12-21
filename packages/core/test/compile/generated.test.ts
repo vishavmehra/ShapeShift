@@ -1,0 +1,40 @@
+// The committed generated validators (tools/build-validators.mjs) are what browsers load. They are
+// checked here for behaviour only; that they match the current schemas is `build-validators --check`.
+import { describe, expect, it } from 'vitest';
+import * as generated from '../../src/compile/generated/validators.generated';
+import type { Validators } from '../../src/compile/validate';
+import { validatePlan } from '../../src/compile/validate';
+
+const shipped: Validators = generated;
+const plan = {
+  v: 1, catalog: '0.3.0', step: 'review', class: 'C2',
+  nodes: [{ c: 'ss-heading', level: 1, text: 'review.title' }, { c: 'ss-status' }],
+  moreDetails: [], source: 'cache',
+};
+
+describe('shipped (generated) validators', () => {
+  it('accept a valid plan, a page of a split step, and reject unknown shapes', () => {
+    expect(validatePlan(plan, shipped.plan).ok).toBe(true);
+    expect(validatePlan({ ...plan, page: { index: 1, count: 2 } }, shipped.plan).ok).toBe(true);
+    expect(validatePlan({ ...plan, page: { index: 2, count: 2 } }, shipped.plan).ok).toBe(false);
+    expect(validatePlan({ ...plan, extra: 1 }, shipped.plan).ok).toBe(false);
+    expect(validatePlan({ ...plan, nodes: [{ c: 'ss-marquee' }] }, shipped.plan).ok).toBe(false);
+    expect(validatePlan({ ...plan, nodes: [{ c: 'ss-heading', level: 1, text: 'A literal sentence' }] }, shipped.plan).ok).toBe(false);
+  });
+
+  it('accept and reject the other three contracts', () => {
+    const table = { meta: { locale: 'en-IN', version: 1 }, 'a.b': { text: 'x ⟦N1⟧', params: ['n'] } };
+    const glossary = { names: {}, locked: { 'T.a': { en: 'A', hi: 'B' } } };
+    const record = {
+      planHash: 'c'.repeat(64), catalogHash: 'd'.repeat(64), result: 'pass',
+      checks: { axe: { violations: 0, incomplete: 0, rulesVersion: '4.14.1' }, analytic: 'pass' },
+      ts: '2027-01-04T10:12:00Z', keyId: 'k1', sig: `${'Q'.repeat(86)}==`,
+    };
+    expect(shipped.copyTable(table)).toBe(true);
+    expect(shipped.copyTable({ ...table, 'Bad Key': { text: 'x' } })).toBe(false);
+    expect(shipped.glossary(glossary)).toBe(true);
+    expect(shipped.glossary({ ...glossary, locked: { nope: { en: 'A', hi: 'B' } } })).toBe(false);
+    expect(shipped.auditRecord(record)).toBe(true);
+    expect(shipped.auditRecord({ ...record, sig: 'short' })).toBe(false);
+  });
+});

@@ -27,7 +27,7 @@ const examples = {
       {
         id: 'stay',
         lines: [{ term: k, value: path('$data.q.total'), kind: 'total' }, { term: k, value: key('review.value') }],
-        change: { label: k, action: path('$flow.back') },
+        change: { label: k, action: path('$flow.change') },
       },
     ],
   },

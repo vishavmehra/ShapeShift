@@ -18,7 +18,7 @@ new Function('module', 'exports', cjs)(mod, mod.exports);
 const generated = mod.exports;
 
 const plan = {
-  v: 1, catalog: '1', step: 'review', class: 'C2',
+  v: 1, catalog: '0.3.0', step: 'review', class: 'C2',
   nodes: [{ c: 'ss-heading', level: 1, text: 'review.title' }, { c: 'ss-status' }],
   moreDetails: [], source: 'cache',
 };

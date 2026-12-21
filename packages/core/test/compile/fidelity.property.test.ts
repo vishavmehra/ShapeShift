@@ -80,7 +80,7 @@ describe('I4 text refs: catalog 0.2.0 shapes', () => {
     'review.total': { text: 'Total' },
     'review.total.value': { text: '⟦N1⟧', params: ['total'] },
     'step.dates.label': { text: 'Arrival day' },
-    'action.back.label': { text: 'Change', boundTo: 'back' },
+    'action.change.label': { text: 'Change', boundTo: 'change' },
   });
   const review = (lines: unknown[], over: Record<string, unknown> = {}): NodeSpec => ({
     c: 'ss-review', text: 'review.title', groups: [{ id: 'g', lines }], ...over,
@@ -90,7 +90,7 @@ describe('I4 text refs: catalog 0.2.0 shapes', () => {
     const lines = [{ term: 'review.total', value: '$data.q.total' }, { term: 'review.total', value: 'review.total.value' }];
     const spec = review(lines, { params: { N1: '$data.q.total' } });
     expect(checkTextRefs(planOf([node(spec)]), c2).ok).toBe(true);
-    const withChange = { ...spec, groups: [{ id: 'g', lines, change: { label: 'action.back.label', action: '$flow.back' } }] };
+    const withChange = { ...spec, groups: [{ id: 'g', lines, change: { label: 'action.change.label', action: '$flow.change' } }] };
     expect(checkTextRefs(planOf([node(withChange)]), c2).ok).toBe(true);
   });
 
@@ -103,7 +103,7 @@ describe('I4 text refs: catalog 0.2.0 shapes', () => {
     ['a literal legend', { c: 'ss-choice-list', legend: 'Pick a size', bind: { field: 'size' }, options: [] }],
     ['a literal hint', { c: 'ss-text', label: 'step.dates.label', hint: 'We never share this', bind: { field: 'x' } }],
     ['a fixed option with a literal label', { c: 'ss-choice-list', legend: 'step.dates.label', bind: { field: 'size' }, options: [{ value: 'a', label: 'Single room' }] }],
-    ['a Change button with a literal label', review([{ term: 'review.total', value: '$data.q.total' }], { groups: [{ id: 'g', lines: [{ term: 'review.total', value: '$data.q.total' }], change: { label: 'Change', action: '$flow.back' } }] })],
+    ['a Change button with a literal label', review([{ term: 'review.total', value: '$data.q.total' }], { groups: [{ id: 'g', lines: [{ term: 'review.total', value: '$data.q.total' }], change: { label: 'Change', action: '$flow.change' } }] })],
     ['a list row label that is a sentence', { c: 'ss-choice-list', legend: 'step.dates.label', bind: { field: 'room' }, items_from: '$data.a.b', item: { value: '$item.id', label: 'Best room' } }],
   ];
   it.each(bad)('fails on %s', (_n, spec) => {

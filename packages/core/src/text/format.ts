@@ -2,6 +2,7 @@
 // Intl.NumberFormat, dates and times through Intl.DateTimeFormat for the locale, names and locked
 // terms from the glossary only. A locked term is never taken from data or from a model.
 import type { Glossary, GlossaryLang, PlaceholderKind, TermId } from '../types';
+import { sanitiseName } from './sanitise';
 
 export type ParamValue =
   | number
@@ -50,8 +51,8 @@ export function formatValue(
       return null;
     }
     if (typeof value !== 'string') return null;
-    // Names fall back to the site's own string (a room name from data); locked terms never do.
-    if (kind === 'P') return glossary.names[value]?.[lang] ?? value;
+    // Names fall back to the string given (a room name from data, a peer's name), sanitised; locked terms never do.
+    if (kind === 'P') return glossary.names[value]?.[lang] ?? (sanitiseName(value) || null);
     return glossary.locked[value as TermId]?.[lang] ?? null;
   } catch {
     return null; // Intl throws RangeError on a bad currency code or an invalid date

@@ -1,22 +1,30 @@
 /**
- * Builds the test bundle (sandbox adapter) and copies axe-core from node_modules before the specs run.
- * Equivalent shell command, from the repository root:
+ * Builds the test bundle (sandbox adapter), copies axe-core from node_modules, and serves the
+ * fixture over http with the hotel's real Content-Security-Policy, before the specs run.
+ * Equivalent shell build, from the repository root:
  *   npx esbuild packages/core/test/audit/fixture/entry.ts --bundle --format=iife \
  *     --target=es2022 --outfile=packages/core/test/audit/fixture/dist/audit.js
  * Output goes to fixture/dist/, which .gitignore already excludes (dist/). Every Playwright run
  * deletes and rebuilds it here, so nothing in dist/ is ever built by hand.
+ *
+ * The page must be http(s), not file:, because the sandbox only loads audit-axe.js from the SAME
+ * ORIGIN (D-77), and a file: page has an opaque origin. The server sets the CSP of the hotel pages
+ * (sites/hotel/_headers, the /room* rule): script-src 'self', require-trusted-types-for 'script',
+ * trusted-types agentify-website ss-audit-axe. The origin reaches the specs as SS_AUDIT_ORIGIN.
  */
 import type { FullConfig } from '@playwright/test';
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { build } from 'esbuild';
+import { startServer } from './serve.mjs';
 
-export default async function globalSetup(config: FullConfig): Promise<void> {
+export default async function globalSetup(config: FullConfig): Promise<() => Promise<void>> {
   const dir = config.rootDir.replaceAll('\\', '/');
+  const root = `${dir}/../../../..`;
   // Start clean so a stale bundle (for example one built before a thresholds change) never runs.
   rmSync(`${dir}/fixture/dist`, { recursive: true, force: true });
-  // The self-hosted axe script the frame loads (same file the site ships as audit-axe.js).
+  // The self-hosted axe script the frame loads: the file the site ships as audit-axe.js (D-77).
   mkdirSync(`${dir}/fixture/dist`, { recursive: true });
-  copyFileSync(`${dir}/../../../../node_modules/axe-core/axe.min.js`, `${dir}/fixture/dist/axe.min.js`);
+  copyFileSync(`${root}/node_modules/axe-core/axe.min.js`, `${dir}/fixture/dist/audit-axe.js`);
   await build({
     entryPoints: [`${dir}/fixture/entry.ts`],
     bundle: true,
@@ -25,4 +33,8 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     outfile: `${dir}/fixture/dist/audit.js`,
     logLevel: 'warning',
   });
+  const server = await startServer({ base: `${dir}/fixture`, headersFile: `${root}/sites/hotel/_headers` });
+  process.env['SS_AUDIT_ORIGIN'] = server.origin;
+  process.env['SS_AUDIT_CSP'] = server.csp;
+  return server.close;
 }

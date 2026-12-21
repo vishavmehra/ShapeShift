@@ -28,7 +28,7 @@ export interface Slots {
 }
 
 const some = <T>(xs: readonly (T | undefined)[]): T[] => xs.filter((x): x is T => x !== undefined);
-const isCards = (item: ScreenNode['item']): item is ItemTemplate => item !== undefined && 'lines' in item;
+export const isCards = (item: ScreenNode['item']): item is ItemTemplate => item !== undefined && 'lines' in item;
 
 /** Node-level text. `ss-text-block` text may be a copy key or a data binding (catalog schema). */
 export function nodeSlots(node: ScreenNode): Slots {

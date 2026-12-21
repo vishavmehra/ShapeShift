@@ -43,7 +43,7 @@ export interface RunResult {
 
 declare global {
   interface Window {
-    ssAudit: { run(spec: RunSpec): Promise<RunResult> };
+    ssAudit: { run(spec: RunSpec): Promise<RunResult>; tryPort(axeUrl: string): string };
   }
 }
 
@@ -56,10 +56,19 @@ function build(doc: Document, spec: NodeSpec): HTMLElement {
 }
 
 window.ssAudit = {
+  /** 'ok', or the error message when createDomSandboxPort refuses `axeUrl` (D-77). */
+  tryPort(axeUrl) {
+    try {
+      createDomSandboxPort({ host: document, axeUrl });
+      return 'ok';
+    } catch (e) {
+      return e instanceof Error ? e.message : 'error';
+    }
+  },
   async run(spec) {
     const port = createDomSandboxPort({
       host: document,
-      axeUrl: new URL('./dist/axe.min.js', location.href).href,
+      axeUrl: new URL('./dist/audit-axe.js', location.href).href,
       stylesheets: (spec.stylesheets ?? []).map((h) => new URL(h, location.href).href),
     });
     let during: FrameSnapshot | null = null;

@@ -5,12 +5,12 @@ import {
   validateGlossary,
   validatePlan,
 } from '../../src/compile/validate';
-import { PLAN_MAX_BYTES } from '../../src/compile/limits';
+import { PLAN_MAX_BYTES } from '../../src/config/thresholds';
 import { schemaSet, validators } from './schemas';
 
 const plan = {
   v: 1,
-  catalog: '1',
+  catalog: '0.3.0',
   step: 'choose_room',
   class: 'C3',
   nodes: [
@@ -64,6 +64,13 @@ describe('validatePlan', () => {
     ]) {
       expect(ok(bad), JSON.stringify(bad)).toBe(false);
     }
+  });
+
+  it('pins the plan to a catalog version string like 0.3.0, not a bare major (D-72)', () => {
+    const pin = (catalog: unknown) => validatePlan({ ...plan, catalog }, validators.plan).ok;
+    expect(pin('0.3.0')).toBe(true);
+    expect(pin('12.0.4')).toBe(true);
+    for (const bad of ['1', '0.3', 'v0.3.0', '0.3.0-beta', '', 3]) expect(pin(bad), String(bad)).toBe(false);
   });
 
   it('rejects a plan over the size limit', () => {

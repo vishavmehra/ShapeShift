@@ -34,6 +34,11 @@ export interface CopyEntry {
   readonly boundTo?: ActionName;
   /** Names of the values that fill the tokens, in token order. Length equals token count. */
   readonly params?: readonly string[];
+  /**
+   * Money and commitment copy: `resolveCopy` ignores any model wording for this key (D-78), because
+   * a swap of two same-kind tokens (`⟦N1⟧` and `⟦N2⟧`) passes the token check but changes meaning.
+   */
+  readonly noModel?: boolean;
 }
 
 export interface CopyTableMeta {

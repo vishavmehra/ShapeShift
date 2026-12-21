@@ -1,5 +1,4 @@
 /** Ed25519 verification of AuditRecords with real WebCrypto (Node 20+). */
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { signedBytes, verifyAuditRecord } from '../../src/audit/attest';
 import type { AuditRecord, Base64, CatalogHash, PlanHash } from '../../src/types';
@@ -30,20 +29,28 @@ describe('verifyAuditRecord', () => {
     expect(await verifyAuditRecord(tampered, keys)).toBe('invalid');
   });
 
-  it('rejects a flipped signature byte, wherever it is (property)', async () => {
+  // Every one of the 64 signature bytes, with a low-bit and a high-bit flip: 128 verifications,
+  // enumerated (not sampled) so no position can go unchecked. They run together, so the cost is one
+  // round of WebCrypto work (about 0.1 s here); the 20 s limit is headroom for a loaded CI runner.
+  it('rejects a flipped signature byte at every position', async () => {
     const { keys, sign } = await makeSigner();
     const good = await sign(P, C);
     const raw = Uint8Array.from(atob(good.sig), (c) => c.charCodeAt(0));
-    await fc.assert(
-      fc.asyncProperty(fc.nat(63), fc.integer({ min: 1, max: 255 }), async (i, x) => {
-        const copy = raw.slice();
-        copy[i] = (copy[i] ?? 0) ^ x;
-        const sig = btoa(String.fromCharCode(...copy)) as Base64;
-        return (await verifyAuditRecord({ ...good, sig }, keys)) === 'invalid';
-      }),
-      { numRuns: 100 },
+    expect(raw.length).toBe(64);
+    const verdicts = await Promise.all(
+      Array.from(raw).flatMap((byte, i) =>
+        [0x01, 0x80].map(async (mask) => {
+          const copy = raw.slice();
+          copy[i] = byte ^ mask;
+          const sig = btoa(String.fromCharCode(...copy)) as Base64;
+          return verifyAuditRecord({ ...good, sig }, keys);
+        }),
+      ),
     );
-  });
+    expect(verdicts).toHaveLength(128);
+    expect(verdicts.every((v) => v === 'invalid')).toBe(true);
+    expect(await verifyAuditRecord(good, keys)).toBe('valid');
+  }, 20_000);
 
   it('rejects a signature from another key, an unknown key id, and malformed input', async () => {
     const a = await makeSigner('ss-2026-12');
