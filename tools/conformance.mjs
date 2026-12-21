@@ -6,7 +6,8 @@
 //   2. pinned clone        the clone is exactly the pinned commit, no local changes
 //   3. the pin is real     the JSON lists exactly the files of upstream's runtime folder
 //   4. build_network.mjs --check   each site's network and discovery files are up to date
-//   5. check_partner.mjs   for each partner network a site calls; skipped when it calls none
+//   5. check_partner.mjs   for each partner network a site calls; skipped when it calls none, and while the
+//                          production partners are not deployed (SS_PARTNERS_LIVE=1 turns it on)
 //
 // The clone is read only. Get it with `bash tools/fetch-upstream.sh <dir>` and point
 // AGENTIC_WEB_CLONE at it (default: .cache/agentic-web). Nothing from it is copied into the repo.
@@ -14,6 +15,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { partnerPlan } from './lib/partners.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pin = JSON.parse(readFileSync(join(root, 'tools/runtime-integrity.json'), 'utf8'));
@@ -84,8 +86,9 @@ if (cloneUsable) {
         report('skipped', `check_partner sites/${site}`, 'this network calls no partner site; the script reads a partner\'s published files over the network');
       }
       for (const url of partners) {
-        if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])([:/]|$)/.test(url)) {
-          report('skipped', `check_partner ${url}`, 'a localhost partner is not running here');
+        const plan = partnerPlan(url);
+        if (!plan.run) {
+          report('skipped', `check_partner ${url}`, plan.reason);
           continue;
         }
         const check = node(join(skill, 'scripts/check_partner.mjs'), [url]);

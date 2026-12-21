@@ -1,6 +1,6 @@
 // The two build scripts behind `npm run sites:build`: the core bundle and the site step's gate.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -72,4 +72,31 @@ describe('check-no-eval', () => {
     const r = spawnSync(process.execPath, [join(root, 'tools/check-no-eval.mjs'), join(tmpdir(), 'ss-does-not-exist.js')], { encoding: 'utf8' });
     expect(r.status).toBe(1);
   });
+});
+
+describe('sites-build engine files', () => {
+  const clone = process.env.AGENTIC_WEB_CLONE ?? join(root, '.cache/agentic-web');
+  const cloneThere = existsSync(join(clone, 'skills/agentify-website/scripts/build_network.mjs'));
+  // Needs the pinned clone (CI and a normal checkout have it; `bash tools/fetch-upstream.sh <dir>`).
+  it.skipIf(!cloneThere)(
+    'copies the bundle, the axe file, the catalog schema and the copy table into every site, byte for byte',
+    () => {
+      const sites = mkdtempSync(join(tmpdir(), 'ss-sites-'));
+      scratch.push(sites);
+      for (const name of ['alpha', 'beta']) {
+        mkdirSync(join(sites, name));
+        writeFileSync(join(sites, name, 'agent-manifest.json'), '{}');
+      }
+      const r = run('sites-build.mjs', { SHAPESHIFT_SITES_DIR: sites });
+      expect(r.out).toMatch(/engine\s+sites\/alpha\/shapeshift\/.*catalog\.schema\.json.*en\.json/);
+      expect(r.code).toBe(0);
+      for (const name of ['alpha', 'beta']) {
+        const out = join(sites, name, 'shapeshift');
+        for (const file of ['shapeshift.js', 'shapeshift.css', 'audit-axe.js']) expect(existsSync(join(out, file)), `${name}/${file}`).toBe(true);
+        expect(readFileSync(join(out, 'catalog.schema.json'))).toEqual(readFileSync(join(root, 'packages/core/schemas/catalog.schema.json')));
+        expect(readFileSync(join(out, 'en.json'))).toEqual(readFileSync(join(root, 'packages/core/src/copy/en.json')));
+      }
+    },
+    120_000,
+  );
 });

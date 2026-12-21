@@ -5,7 +5,10 @@
 //   1. rebuild each of its .hocon networks and the discovery files with the pinned upstream build_network.mjs
 //   2. copy the engine into sites/<site>/shapeshift/: shapeshift.js and shapeshift.css (from
 //      tools/build-core.mjs) and audit-axe.js (axe-core, self-hosted: the sandbox audit loads it
-//      by URL, never from a CDN). These three files are generated and gitignored.
+//      by URL, never from a CDN), plus catalog.schema.json and en.json (the catalog schema and the copy
+//      table the engine's startSite loads; it fails closed without them). The first three are
+//      generated and gitignored (D-80). The two JSON files are small, committed and not ignored, so the
+//      CI step "Generated site files are committed" proves they are current.
 // Last, the runtime integrity check proves sites/*/runtime/ is still byte-identical to the pin.
 // Nothing is ever written into runtime/.
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -58,7 +61,10 @@ const engine = [
   [join(dist, 'shapeshift.js'), 'shapeshift.js'],
   [join(dist, 'shapeshift.css'), 'shapeshift.css'],
   [join(root, 'node_modules/axe-core/axe.min.js'), 'audit-axe.js'],
+  [join(root, 'packages/core/schemas/catalog.schema.json'), 'catalog.schema.json'],
+  [join(root, 'packages/core/src/copy/en.json'), 'en.json'],
 ];
+for (const [from] of engine) if (!existsSync(from)) fail(`${from} is missing, so there is nothing to copy into the sites`);
 for (const name of sites) {
   const dir = join(sitesDir, name);
   const hocons = readdirSync(dir).filter((f) => f.endsWith('.hocon'));

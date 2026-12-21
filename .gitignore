@@ -42,6 +42,8 @@ build/
 /sites/*/shapeshift/shapeshift.js
 /sites/*/shapeshift/shapeshift.css
 /sites/*/shapeshift/audit-axe.js
+/sites/*/shapeshift/catalog.schema.json
+/sites/*/shapeshift/en.json
 coverage/
 *.tsbuildinfo
 
