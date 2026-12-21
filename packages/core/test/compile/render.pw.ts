@@ -17,10 +17,11 @@ const copy = {
   'step.room.title': { text: '⟦N1⟧ rooms are free', params: ['count'] },
   'step.room.card.price': { text: '⟦N1⟧ a night', params: ['pricePerNight'] },
   'step.room.more': { text: 'More rooms (⟦N1⟧)', params: ['count'] },
-  'review.title': { text: 'Check your booking' },
-  'review.room': { text: 'Room' },
-  'review.cleaning': { text: 'Cleaning fee' },
-  'review.total': { text: 'Total' },
+  'review.title': { text: 'Check your booking', noModel: true },
+  'review.group.stay': { text: 'Your stay', noModel: true },
+  'review.room': { text: 'Room', noModel: true },
+  'review.cleaning': { text: 'Cleaning fee', noModel: true },
+  'review.total': { text: 'Total', noModel: true },
 };
 const rooms = Array.from({ length: 5 }, (_, i) => ({ id: `r${i + 1}`, name: `Room ${i + 1}`, pricePerNight: 4200 + i }));
 const data = { search_rooms: { count: 5, rooms }, quote: { roomName: 'Garden room', cleaningFee: 600, total: 9000 } };
@@ -38,7 +39,7 @@ const reviewPlan = asPlan({
   ...base, step: 'review',
   nodes: [
     { c: 'ss-heading', level: 1, text: 'review.title' },
-    { c: 'ss-review', groups: [{ id: 'stay', lines: [
+    { c: 'ss-review', groups: [{ id: 'stay', label: 'review.group.stay', lines: [
       { term: 'review.room', value: '$data.quote.roomName' },
       { term: 'review.cleaning', value: '$data.quote.cleaningFee', kind: 'price' },
       { term: 'review.total', value: '$data.quote.total', kind: 'total' },
@@ -130,6 +131,11 @@ test('taps carry the action and field names for the intent layer, and no values'
       }),
   );
   expect(group).toBe('stay');
+});
+
+test('a group name makes its Change button unique: "Change Your stay" (D-84, D-95)', async ({ page }) => {
+  await show(page, reviewPlan, 1);
+  await expect(page.locator('ss-review button', { hasText: 'Change' })).toHaveText('Change Your stay');
 });
 
 test('mount refuses an element the catalog does not define, and a tree without one h1', async ({ page }) => {

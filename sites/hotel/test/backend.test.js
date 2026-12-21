@@ -30,7 +30,7 @@ test("review details per write and irreversible action (api-contracts 10C, I8, D
     "room", "checkIn", "nights", "guests", "roomCost", "cleaningFee", "total", "cancellation",
   ]);
   // Reads are never confirmed, so they have no review details.
-  for (const name of ["search_rooms", "get_room_details", "get_policies", "find_booking"]) {
+  for (const name of ["search_rooms", "get_room_details", "get_policies", "quote_stay", "find_booking"]) {
     assert.equal(details(name), undefined);
   }
   // Every label comes from the copy table.
@@ -53,6 +53,7 @@ test("effect levels are honest (api-contracts 10C)", () => {
     search_rooms: "read",
     get_room_details: "read",
     get_policies: "read",
+    quote_stay: "read",
     hold_room: "write",
     release_hold: "write",
     extend_hold: "write",
@@ -67,6 +68,7 @@ test("price fields carry x-ss-kind price (I8)", () => {
   assert.equal(rooms.pricePerNight["x-ss-kind"], "price");
   assert.equal(contracts.get_room_details.outputSchema.properties.cleaningFee["x-ss-kind"], "price");
   assert.equal(contracts.book_room.outputSchema.properties.total["x-ss-kind"], "price");
+  for (const name of ["roomCost", "cleaningFee", "total"]) assert.equal(contracts.quote_stay.outputSchema.properties[name]["x-ss-kind"], "price", name);
 });
 
 test("search_rooms returns exactly {count, rooms:[{id,name,pricePerNight,maxGuests}]}", () => {
@@ -285,4 +287,29 @@ test("state persists through the store across backend instances", () => {
 test("quote matches the doc's worked total", () => {
   const { helpers } = setup();
   assert.deepEqual(helpers.quote("garden", 2), { roomCost: 8400, cleaningFee: 600, total: 9000 });
+});
+
+test("quote_stay: the doc's worked total, the echoed stay and the currency, and it matches its output contract (D-89)", () => {
+  const { actions } = setup();
+  const out = actions.quote_stay(stay);
+  assert.deepEqual(out, { roomCost: 8400, cleaningFee: 600, total: 9000, currency: "INR", nights: 2, checkIn: "2027-02-10", guests: 2 });
+  assert.deepEqual(check(contracts.quote_stay.outputSchema, out), []);
+  assert.equal(out.roomCost + out.cleaningFee, out.total);
+});
+
+test("quote_stay is a read: it changes nothing and prices a stay without saying it is free", () => {
+  const { actions, store } = setup();
+  assert.equal(store.load(), null);
+  // 2027-03-20 is a full date: hold_room refuses it, the quote is still the price of those nights.
+  assert.equal(actions.quote_stay({ ...stay, checkIn: "2027-03-20" }).total, 9000);
+  assert.equal(store.load(), null);
+});
+
+test("quote_stay refuses what it cannot price: an unknown room, too many guests, bad arguments (names the field, never the value)", () => {
+  const { actions } = setup();
+  throwsCode(() => actions.quote_stay({ ...stay, room: "penthouse" }), "ROOM_UNKNOWN", "room");
+  throwsCode(() => actions.quote_stay({ ...stay, room: "budget", guests: 2 }), "GUESTS_EXCEEDED", "guests");
+  throwsCode(() => actions.quote_stay({ ...stay, nights: 0 }), "VALIDATION", "nights");
+  throwsCode(() => actions.quote_stay({ ...stay, extra: 1 }), "VALIDATION");
+  throwsCode(() => actions.quote_stay({}), "VALIDATION");
 });

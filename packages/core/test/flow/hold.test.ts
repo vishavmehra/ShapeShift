@@ -40,6 +40,8 @@ describe('a hold is released before it is made again (D-91)', () => {
     expect(store.state().receipts['hold_room']).toBeUndefined();
     expect(undoFirst(store.graph, store.state(), 'hold_room')).toBeNull();
     expect(run(store, 'hold_room')).toBe(true);
+    expect(store.state().step).toBe('quote'); // the hold is followed by the quote read (D-89)
+    expect(run(store, 'quote_stay')).toBe(true);
     expect(store.state().step).toBe('guest_details');
     expect(store.state().receipts['hold_room']?.status).toBe('succeeded');
     expect([requested(store, 'hold_room'), requested(store, 'release_hold')]).toEqual([2, 1]);
@@ -57,6 +59,8 @@ describe('a hold is released before it is made again (D-91)', () => {
     expect(request(store, 'hold_room')).toBe(false);
     expect(run(store, 'release_hold')).toBe(true);
     expect(run(store, 'hold_room')).toBe(true);
+    expect(store.state().step).toBe('quote'); // the hold is followed by the quote read (D-89)
+    expect(run(store, 'quote_stay')).toBe(true);
     expect(store.state().step).toBe('guest_details');
   });
 

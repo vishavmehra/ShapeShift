@@ -138,7 +138,7 @@ describe('enqueue', () => {
     await expect(q.enqueue(job({ step: 'a' }))).rejects.toThrow('boom');
     const ok = await q.enqueue(job({ step: 'b', slyData: { guestName: 'x' } }));
     expect(ok.receipt.status).toBe('succeeded');
-    expect(run).toHaveBeenLastCalledWith('book_room', job().args, { guestName: 'x' });
+    expect(run).toHaveBeenLastCalledWith('book_room', job().args, { guestName: 'x' }, undefined);
     // the failed key was released
     expect((await q.enqueue(job({ step: 'a' }))).duplicate).toBe(false);
   });

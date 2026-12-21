@@ -12,15 +12,16 @@ const core = window.ShapeshiftCore;
 core.registerCatalog({ announceMinGapMs: 250 });
 
 // What the dialogs say. Different words from the hotel's own dialog, so a test can tell which one it saw.
+// noModel: the copy table refuses confirm., consent., review. and hold. keys without it (D-92).
 const SITE_COPY = {
-  'confirm.hold_room.heading': { text: 'Hold this room?' },
-  'confirm.hold_room.accept': { text: 'Yes, hold it' },
-  'confirm.hold_room.decline': { text: 'Not now' },
-  'confirm.book_room.heading': { text: 'Book this room?' },
-  'confirm.book_room.accept': { text: 'Yes, book it' },
-  'confirm.book_room.decline': { text: 'No, go back' },
-  'review.room': { text: 'Room' },
-  'review.stay': { text: 'Stay' },
+  'confirm.hold_room.heading': { text: 'Hold this room?', noModel: true },
+  'confirm.hold_room.accept': { text: 'Yes, hold it', noModel: true },
+  'confirm.hold_room.decline': { text: 'Not now', noModel: true },
+  'confirm.book_room.heading': { text: 'Book this room?', noModel: true },
+  'confirm.book_room.accept': { text: 'Yes, book it', noModel: true },
+  'confirm.book_room.decline': { text: 'No, go back', noModel: true },
+  'review.room': { text: 'Room', noModel: true },
+  'review.stay': { text: 'Stay', noModel: true },
 };
 const reviewDetails = (item) => ({
   'review.room': String(item.arguments.room ?? ''),

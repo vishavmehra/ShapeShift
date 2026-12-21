@@ -116,6 +116,89 @@ describe('attachRuntime', () => {
   });
 });
 
+describe('which confirms may ask (D-76, D-79)', () => {
+  const home = { action: 'hold_room', description: 'd', origin: 'https://hotel.test', effect: 'write', arguments: {} } as const;
+  const peer = { ...home, origin: 'https://taxi.test' } as const;
+  const wire = (over: Partial<Parameters<typeof attachRuntime>[1]> = {}) => {
+    const b = booted();
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const ports = attachRuntime(b.handle, { confirmPresenter: presenter, reviewDetails: () => ({}), ...over });
+    const ask = (item: typeof home | typeof peer) => b.engine.askVisitor(() => b.engine.onActionConfirm([item]));
+    return { ...b, ports, presenter, ask };
+  };
+
+  it('the page origin comes from the runtime\'s own top network, so a peer\'s item is declined', async () => {
+    const t = wire({});
+    const turn = t.ports.turn.run('hello');
+    await Promise.resolve();
+    expect(await t.ask(home)).toBe(true);
+    expect(await t.ask(peer)).toBe(false);
+    t.engine.streams[0]?.push({ type: 'turn.completed', result: {} });
+    await turn;
+  });
+
+  it('an allowed peer is asked; an explicit page origin wins over the runtime\'s', async () => {
+    const t = wire({ allowedPeers: ['https://taxi.test'] });
+    const turn = t.ports.turn.run('hello');
+    await Promise.resolve();
+    expect(await t.ask(peer)).toBe(true);
+    expect(t.presenter.mock.calls[0]?.[0][0]).toMatchObject({ foreign: true, site: 'https://taxi.test' });
+    t.engine.streams[0]?.push({ type: 'turn.completed', result: {} });
+    await turn;
+    const other = wire({ pageOrigin: 'https://elsewhere.test' });
+    const t2 = other.ports.turn.run('hello');
+    await Promise.resolve();
+    expect(await other.ask(home)).toBe(false);
+    other.engine.streams[0]?.push({ type: 'turn.completed', result: {} });
+    await t2;
+  });
+
+  it('a confirm with no tap in flight and no current turn is declined, and says so in the trace', async () => {
+    const t = wire();
+    expect(await t.ask(home)).toBe(false);
+    expect(t.presenter).not.toHaveBeenCalled();
+    expect(t.trace.events.at(-1)).toMatchObject({ kind: 'ss.fallback', reason: 'stale_turn' });
+  });
+
+  it('a turn the port abandoned is no longer a reason to ask', async () => {
+    vi.useFakeTimers();
+    try {
+      const t = wire({ dialogHost: () => new FakeHost() });
+      const turn = t.ports.turn.run('slow peer');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(await t.ask(home)).toBe(true);
+      await vi.advanceTimersByTimeAsync(PARTNER_ABANDON_MS);
+      expect(await turn).toEqual({ status: 'abandoned' });
+      expect(await t.ask(home)).toBe(false); // the runtime still runs it; its late confirm is refused
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a tap is never stale, and its in-flight mark ends with it', async () => {
+    const t = wire();
+    t.engine.register({ name: 'hold_room', effect: 'write', execute: () => ({ holdId: 'H-1' }) });
+    expect((await t.ports.runDirect('hold_room', {})).receipt.status).toBe('succeeded');
+    expect(await t.ask(home)).toBe(false);
+  });
+
+  it('confirmWrite, which the site\'s gate calls inside a model turn, follows the same rule', async () => {
+    const t = wire();
+    expect(await t.ports.confirmWrite?.(home)).toBe(false);
+    const turn = t.ports.turn.run('hello');
+    await Promise.resolve();
+    expect(await t.ports.confirmWrite?.(home)).toBe(true);
+    t.engine.streams[0]?.push({ type: 'turn.completed', result: {} });
+    await turn;
+  });
+
+  it('a site whose own chat starts turns the port cannot see opts out, and the rest still applies', async () => {
+    const t = wire({ untrackedTurns: true });
+    expect(await t.ask(home)).toBe(true);
+    expect(await t.ask(peer)).toBe(false);
+  });
+});
+
 describe('the whole path through the ports (fake runtime)', () => {
   function site() {
     const b = booted();

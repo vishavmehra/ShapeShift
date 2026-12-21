@@ -1,0 +1,41 @@
+// The three modes of the gate (lean, large-simple, one-step): mode to preset, preset to Derived,
+// Derived to tokens on the render root (technical-doc §5.1; catalog/tokens.css reads these names).
+// Pure but for the root it is given. Nothing here reads or stores a profile (R6).
+import { derive } from '../derive/derive';
+import { DEFAULT_PRESET_ID } from '../steward/presets';
+import type { Derived, NeedsMap, PresetFamily, PresetId } from '../types';
+import type { RenderRoot } from './surface';
+
+export type Mode = PresetFamily;
+
+/** The preset each mode applies. Lean is the baseline preset (steward/presets.ts). */
+export const MODE_PRESET: Readonly<Record<Mode, PresetId>> = {
+  lean: DEFAULT_PRESET_ID,
+  'large-simple': 'large-simple',
+  'one-step': 'one-step',
+};
+
+/** The simple modes use the plain-language copy variants (`<key>.plain`) where a site wrote them. */
+export const MODE_PLAIN: Readonly<Record<Mode, boolean>> = { lean: false, 'large-simple': true, 'one-step': true };
+
+/** `needs` are measured values (calibration) layered under the preset; none by default. */
+export function deriveFor(mode: Mode, needs: NeedsMap = {}, siteLocale?: string): Derived {
+  // `updated` is not read by derive(); a fixed date keeps the call pure.
+  return derive(
+    { v: 1, preset: MODE_PRESET[mode], needs, updated: '1970-01-01' },
+    siteLocale === undefined ? {} : { siteLocale },
+  );
+}
+
+/** Mode, target size, text scale, contrast, motion, language and direction on the render root. */
+export function applyTokens(root: RenderRoot, mode: Mode, derived: Derived): void {
+  const t = derived.tokens;
+  root.setAttribute('data-ss-mode', mode);
+  root.setAttribute('lang', t.locale);
+  root.setAttribute('dir', t.dir);
+  root.setAttribute('data-ss-motion', t.motion);
+  if (t.contrast === 'high') root.setAttribute('data-ss-theme', 'high-contrast');
+  else root.removeAttribute('data-ss-theme');
+  root.style.setProperty('--ss-target', `${t.targetPx}px`);
+  root.style.setProperty('--ss-text-scale', String(t.textScale));
+}

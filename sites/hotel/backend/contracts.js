@@ -64,6 +64,21 @@ export const contracts = {
       bookableTo: date,
     }),
   },
+  // What a stay costs, computed here and never added up by a page (D-89). The review binds these values.
+  // checkIn and guests are echoed so the review can show the whole stay from one answer (information parity, I6/I8).
+  quote_stay: {
+    effect: "read",
+    inputSchema: strictObject(stayArgs),
+    outputSchema: strictObject({
+      roomCost: price,
+      cleaningFee: price,
+      total: price,
+      currency: { type: "string", minLength: 3, maxLength: 3 }, // ISO 4217, from data/hotel.json
+      nights,
+      checkIn: date,
+      guests,
+    }),
+  },
   hold_room: {
     effect: "write", // reversible through release_hold
     inputSchema: strictObject(stayArgs),

@@ -87,6 +87,8 @@ describe('change on the hotel review', () => {
     expect(run(store, 'book_room')).toBe(true);
     expect(store.state().step).toBe('result');
     expect(store.events().filter((e) => e.type === 'ActionRequested' && e.action === 'hold_room')).toHaveLength(1);
+    // The quote sits before the details step, so changing the details never re-runs it (D-89).
+    expect(store.events().filter((e) => e.type === 'ActionRequested' && e.action === 'quote_stay')).toHaveLength(1);
   });
 
   it('dates, nights, guests and the room feed search and the hold, so they are walked again', () => {

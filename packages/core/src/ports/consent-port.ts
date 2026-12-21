@@ -32,7 +32,7 @@ export interface ConsentPortOptions {
 const DECLINE: RuntimeConsentDecision = 'decline';
 
 // A fact about the pinned runtime's own card, not a tunable (so not in thresholds.ts).
-// VERIFY IN RUNTIME: ui.js:979 cuts requestText at 140 chars on the default consent card.
+// Proven by tests/e2e/seams-consent.spec.ts: ui.js cuts requestText at 140 chars on the default consent card.
 export const RUNTIME_CARD_CHARS = 140;
 
 export function createConsentHandler(o: ConsentPortOptions): RuntimeConsentHandler {

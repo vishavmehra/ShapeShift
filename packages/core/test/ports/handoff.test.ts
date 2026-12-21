@@ -56,6 +56,7 @@ function attached(over: { onConfirmed?: 'gate' | 'throws' | 'none' } = {}) {
   const mode = over.onConfirmed ?? 'gate';
   const ports = attachRuntime({ engine, trace: new FakeTrace() }, {
     copy: testCopy(), dialogHost: () => host, reviewDetails: reviewTable,
+    untrackedTurns: true, // model-tool writes here run outside a tracked turn; turn tracking is in boot.test.ts
     ...(mode === 'gate' ? { onConfirmed: site.gate.approved } : {}),
     ...(mode === 'throws' ? { onConfirmed: () => { throw new Error('ledger down'); } } : {}),
   });

@@ -8,8 +8,9 @@ import { glossary } from './glossary';
 
 const file = {
   meta: { locale: 'en-IN', version: 1 },
-  'review.total': { text: 'Total: ⟦N1⟧', params: ['total'] },
-  'review.cancellation': { text: 'Cancellation: ⟦T1⟧', params: ['term'] },
+  'review.total': { text: 'Total: ⟦N1⟧', params: ['total'], noModel: true },
+  'step.total': { text: 'Total: ⟦N1⟧', params: ['total'] },
+  'review.cancellation': { text: 'Cancellation: ⟦T1⟧', params: ['term'], noModel: true },
   'action.book_room.label': { text: 'Book ⟦P1⟧', boundTo: 'book_room', params: ['roomName'] },
   'error.date.full': { text: 'Full. Nearest dates: ⟦D1⟧ and ⟦D2⟧.', params: ['a', 'b'] },
   'step.dates.title': { text: 'When do you arrive?' },
@@ -77,7 +78,7 @@ describe('model text (R4, I4)', () => {
   const values = { total: { money: 500, currency: 'INR' } };
 
   it('is used when it keeps every token and invents no number or term', () => {
-    const r = resolveCopy(table, key('review.total'), ctx({ values, model: wrapModelText('You pay ⟦N1⟧ in all') }));
+    const r = resolveCopy(table, key('step.total'), ctx({ values, model: wrapModelText('You pay ⟦N1⟧ in all') }));
     expect(r.ok && r.value.text).toBe('You pay ₹500.00 in all');
     expect(r.ok && r.value.usedModel).toBe(true);
   });
@@ -89,7 +90,7 @@ describe('model text (R4, I4)', () => {
     ['a stray bracket', 'You pay ⟦N1⟧⟧'],
     ['an invented fee', 'You pay ⟦N1⟧ plus 50 fee'],
   ])('falls back to the original copy on %s', (_n, bad) => {
-    const r = resolveCopy(table, key('review.total'), ctx({ values, model: wrapModelText(bad) }));
+    const r = resolveCopy(table, key('step.total'), ctx({ values, model: wrapModelText(bad) }));
     expect(r.ok && r.value.text).toBe('Total: ₹500.00');
     expect(r.ok && r.value.fellBack).toBe(true);
   });
@@ -103,7 +104,7 @@ describe('model text (R4, I4)', () => {
 
   it('a forged ModelText (plain string or object) is rejected, original copy used', () => {
     for (const forged of ['Total: 9', { x: 1 }]) {
-      const r = resolveCopy(table, key('review.total'), ctx({ values, model: forged as never }));
+      const r = resolveCopy(table, key('step.total'), ctx({ values, model: forged as never }));
       expect(r.ok && r.value.text).toBe('Total: ₹500.00');
     }
   });

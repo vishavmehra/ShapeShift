@@ -42,6 +42,13 @@ function lookup(copy: CopyText) {
   return { first, need };
 }
 
+/**
+ * Control and format characters (bidi overrides, zero-width joiners, tag characters, bells) are
+ * shown by code, so nothing a peer sends is invisible to the visitor (D-78). Line breaks and tabs stay.
+ */
+export const visible = (text: string): string =>
+  text.replace(/(?![\n\t])[\p{Cc}\p{Cf}]/gu, (c) => `[U+${(c.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}]`);
+
 const cell = (value: JsonPrimitive): string => {
   if (typeof value === 'string' || typeof value === 'number') return String(value);
   throw new Error('review value is not text');
@@ -51,11 +58,23 @@ const cell = (value: JsonPrimitive): string => {
  * Keys tried, most specific first: `confirm.<action>.heading|body|accept|decline`, then
  * `confirm.heading.<effect>`, `confirm.body.<effect>`, `confirm.accept`, `confirm.decline`.
  * Each key of `reviewDetails` is a copy key for the line's label; its value is the display text
- * the site formatted (prices with their currency).
+ * the site formatted (prices with their currency). An item for another origin (an allowed peer,
+ * D-76) gets only the generic words for its effect and a line naming the host: the site's own
+ * wording for `book_room` must not appear on a peer's `book_room`.
  */
 export function createDialogConfirm(host: () => DialogHost | null, copy: CopyText): ConfirmPresenter {
   const { first, need } = lookup(copy);
   const requestFor = (r: ConfirmRequest): DialogRequest => {
+    if (r.foreign === true) {
+      const body = first([`confirm.body.${r.effect}`]);
+      return {
+        heading: need([`confirm.heading.${r.effect}`]),
+        paragraphs: [...(body !== undefined ? [body] : []), need(['confirm.host'], { host: new URL(r.site).host })],
+        lines: [],
+        declineLabel: need(['confirm.decline']),
+        acceptLabel: need(['confirm.accept']),
+      };
+    }
     const body = first([`confirm.${r.action}.body`, `confirm.body.${r.effect}`]);
     return {
       heading: need([`confirm.${r.action}.heading`, `confirm.heading.${r.effect}`]),
@@ -71,7 +90,20 @@ export function createDialogConfirm(host: () => DialogHost | null, copy: CopyTex
   return async (items) => {
     const target = host();
     if (target === null) throw new Error('no dialog host');
-    const requests = items.map(requestFor); // all built before any is shown
+    // An action that runs first is said in the words of the dialog after it, never shown alone
+    // (D-67, D-91). All dialogs are built before any is shown.
+    const requests: DialogRequest[] = [];
+    let said: string[] = [];
+    for (const r of items) {
+      if (r.disclosed === true) {
+        said.push(need([`confirm.${r.action}.disclose`, 'confirm.disclose']));
+        continue;
+      }
+      const request = requestFor(r);
+      requests.push(said.length > 0 ? { ...request, paragraphs: [...(request.paragraphs ?? []), ...said] } : request);
+      said = [];
+    }
+    if (said.length > 0) throw new Error('an action is disclosed in no dialog');
     for (const request of requests) {
       if ((await target.present(request)) !== 'accept') return false;
     }
@@ -85,12 +117,12 @@ export function createDialogConsent(host: () => DialogHost | null, copy: CopyTex
     const target = host();
     if (target === null) throw new Error('no dialog host');
     const request: DialogRequest = {
-      heading: need(['consent.heading'], { peer: r.peerName }),
+      heading: need(['consent.heading'], { peer: visible(r.peerName) }),
       paragraphs: [
-        need(['consent.body'], { peer: r.peerName }),
-        need(['consent.origin'], { origin: r.peerOrigin }),
+        need(['consent.body'], { peer: visible(r.peerName) }),
+        need(['consent.origin'], { origin: visible(r.peerOrigin) }),
       ],
-      quote: r.requestText, // the full text, never cut
+      quote: visible(r.requestText), // the full text, never cut
       declineLabel: need(['consent.decline']),
       acceptLabel: need(['consent.accept']),
     };

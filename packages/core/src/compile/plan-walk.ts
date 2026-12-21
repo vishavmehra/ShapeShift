@@ -43,7 +43,7 @@ export function lineSlots(node: ScreenNode): Slots {
   const groups = node.groups ?? [];
   return {
     strict: [
-      ...groups.flatMap((g) => [...g.lines.map((l) => l.term), ...some([g.change?.label])]),
+      ...groups.flatMap((g) => [...g.lines.map((l) => l.term), ...some([g.label, g.change?.label])]),
       ...(node.options ?? []).map((o) => o.label),
     ],
     loose: groups.flatMap((g) => g.lines.map((l) => l.value)),

@@ -9,8 +9,8 @@ import { CLASS_IDS } from '../types/derived';
 import { EFFECT_LEVELS } from '../types/effects';
 import { PLAN_SOURCES } from '../types/screen-plan';
 
-// VERIFY IN RUNTIME: TraceBus start(kind, fields) -> id, end(id, fields), note(kind, fields)
-// (trace.js:21-47, unchanged A to H; seams.txt §3.12). start/end/note accept any kind string.
+// Proven by tests/e2e/seams.spec.ts (a): TraceBus start(kind, fields) -> id, end(id, fields),
+// note(kind, fields) (seams.txt §3.12). start/end/note accept any kind string.
 interface RuntimeTrace {
   start(kind: string, fields?: Readonly<Record<string, unknown>>): string;
   end(id: string, fields?: Readonly<Record<string, unknown>>): void;
@@ -47,7 +47,7 @@ export const SPAN_VALUES = {
   // receipt statuses, then the port's receipt codes (ports/direct-action-port.ts), then turn outcomes
   outcome: [
     'succeeded', 'unknown', 'not_started', 'cancelled', 'error',
-    'NOT_READY', 'PREPARE_FAILED', 'CONFIRM_FAILED', 'CONFIRM_BYPASSED', 'EXECUTE_FAILED',
+    'NOT_READY', 'PREPARE_FAILED', 'CONFIRM_FAILED', 'CONFIRM_BYPASSED', 'EXECUTE_FAILED', 'FIRST_FAILED',
     'completed', 'failed', 'abandoned',
   ] as readonly string[],
   alias: ['ss-concierge', 'ss-writer', 'ss-planner'] as readonly string[], // proxy ALIAS_NAMES
@@ -58,7 +58,7 @@ export const SPAN_VALUES = {
   ] as readonly string[],
   reason: [
     'confirm_presenter_error', 'consent_presenter_error', 'request_vetoed', 'request_too_long',
-    'confirm_bypassed',
+    'confirm_bypassed', 'foreign_origin', 'stale_turn',
   ] as readonly string[],
 };
 

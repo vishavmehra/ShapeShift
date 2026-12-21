@@ -36,6 +36,8 @@ export interface TurnPort {
   steer(text: string): boolean;
   /** Increases on each turn start and each abandon. */
   generation(): number;
+  /** True while a turn this port started is running and has not been abandoned (D-79). */
+  isCurrent(): boolean;
 }
 
 export interface TurnPortDeps {
@@ -67,8 +69,8 @@ export function createTurnPort({ engine, gauge, spans = NO_SPANS, onAbandon }: T
     const span = spans.start('ss.turn');
     let stream: RuntimeTurnStream;
     try {
-      // VERIFY IN RUNTIME: streamTurn(text, { slyData, interaction }) returns an AsyncIterable
-      // with steer(); events end with turn.completed or turn.failed (engine.js:560, execution-stream.js).
+      // Proven by tests/e2e/seams.spec.ts (f): streamTurn(text, { slyData, interaction }) returns an AsyncIterable
+      // with steer(). VERIFY IN RUNTIME: turn.failed (the other way a stream ends) is untested.
       stream = engine.streamTurn(text, options);
     } catch {
       release();
@@ -87,10 +89,12 @@ export function createTurnPort({ engine, gauge, spans = NO_SPANS, onAbandon }: T
       abandonTimer = setTimeout(() => {
         if (gauge?.busy()) return arm(); // the visitor is deciding, not the peer stalling
         generation += 1; // from now on this turn is not current
-        try {
-          onAbandon?.();
-        } catch {
-          /* closing a dialog must not stop the abandon */
+        for (const stop of [() => stream.cancel?.(), () => onAbandon?.()]) {
+          try {
+            stop(); // cancel only if this runtime can (the pin cannot); then close the stale dialog
+          } catch {
+            /* neither may stop the abandon */
+          }
         }
         settle({ status: 'abandoned' });
       }, PARTNER_ABANDON_MS);
@@ -129,5 +133,6 @@ export function createTurnPort({ engine, gauge, spans = NO_SPANS, onAbandon }: T
     run,
     steer: (text) => (current && current.gen === generation ? current.stream.steer(text) : false),
     generation: () => generation,
+    isCurrent: () => current !== null && current.gen === generation,
   };
 }

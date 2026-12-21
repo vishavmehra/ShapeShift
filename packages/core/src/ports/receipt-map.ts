@@ -30,6 +30,16 @@ function highlights(output: JsonValue | undefined): Record<string, JsonPrimitive
   return Object.keys(out).length ? out : undefined;
 }
 
+/**
+ * A site refusal: the action ran and said no, as `{ ok: false, code, reason }` (api-contracts §10D).
+ * The runtime still calls it `succeeded`. Returns the machine code, never the reason text.
+ */
+export function refusalCode(output: unknown): string | undefined {
+  if (typeof output !== 'object' || output === null || Array.isArray(output)) return undefined;
+  const o = output as Record<string, unknown>;
+  return o['ok'] === false ? String(o['code'] ?? 'refused') : undefined;
+}
+
 /** A receipt the port makes itself: the call never reached the runtime, or the visitor declined. */
 export function synthesize(
   action: ActionName,

@@ -11,17 +11,66 @@
   },
   "submit": {
     "guests": "action.search.label",
-    "guest_details": "action.review.label"
+    "guest_details": "action.review.label",
+    "review": "action.book_room.commit"
   },
   "titleParams": {
-    "choose_room": { "N1": "$data.search_rooms.count" }
+    "choose_room": { "N1": "$data.search_rooms.count" },
+    "room_details": { "P1": "$data.get_room_details.name" }
   },
   "choices": {
     "room": {
-      "lines": ["step.room.card.price"],
+      "lines": ["step.room.card.price", "room.fact.maxGuests"],
       "button": "action.room.choose.label",
       "more": "step.room.more",
       "n": 4
+    }
+  },
+  "review": {
+    "review": [
+      {
+        "id": "stay", "step": "dates", "label": "review.group.stay", "change": "action.change.label",
+        "lines": [
+          { "term": "assistant.label.room", "value": "$data.get_room_details.name" },
+          { "term": "assistant.label.checkIn", "value": "$data.quote_stay.checkIn" },
+          { "term": "assistant.label.nights", "value": "$data.quote_stay.nights" },
+          { "term": "assistant.label.guests", "value": "$data.quote_stay.guests" }
+        ]
+      },
+      {
+        "id": "price", "step": "choose_room", "label": "review.group.price", "change": "action.change.label",
+        "lines": [
+          { "term": "assistant.label.roomCost", "value": "$data.quote_stay.roomCost", "kind": "price" },
+          { "term": "assistant.label.cleaningFee", "value": "$data.quote_stay.cleaningFee", "kind": "price" },
+          { "term": "assistant.label.total", "value": "$data.quote_stay.total", "kind": "total" }
+        ]
+      },
+      {
+        "id": "policy",
+        "lines": [
+          { "term": "assistant.label.cancellation", "value": "$data.get_room_details.cancellationTerm" }
+        ]
+      }
+    ]
+  },
+  "info": {
+    "room_details": {
+      "blocks": [
+        { "text": "$data.get_room_details.breakfast" },
+        { "text": "step.details.floor", "params": { "N1": "$data.get_room_details.floor" } },
+        { "text": "$data.get_room_details.stepFree" },
+        { "text": "$data.get_room_details.shower" },
+        { "text": "$data.get_room_details.cancellationTerm" },
+        { "text": "room.fact.cleaning", "params": { "N1": "$data.get_room_details.cleaningFee" } }
+      ],
+      "details": { "text": "step.details.moreCount", "fields": ["get_room_details.accessibility"] }
+    },
+    "result": {
+      "blocks": [
+        { "text": "result.ref", "params": { "P1": "$data.book_room.bookingId" } },
+        { "text": "review.total", "params": { "N1": "$data.book_room.total" } },
+        { "text": "result.status", "params": { "P1": "$data.book_room.status" } }
+      ]
     }
   }
 }

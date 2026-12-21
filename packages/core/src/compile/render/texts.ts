@@ -5,8 +5,8 @@ import { resolveCopy, entryFor } from '../../text/resolve';
 import { tokenNames } from '../../text/tables';
 import type { ParamValue } from '../../text/format';
 import { isBindingPath, lastSegment } from '../plan-walk';
-import { displayOf, fault, paramOf, readBinding, walk } from './values';
-import type { CurrencyOf, DataSource, Scope } from './values';
+import { displayOf, fault, linesOf, paramOf, readBinding, walk } from './values';
+import type { CurrencyOf, DataSource, Scope, ValueWord } from './values';
 
 export interface RenderEnv {
   readonly copy: CopyTable;
@@ -33,10 +33,13 @@ export interface Texts {
   ref(ref: TextRef, options?: KeyOptions): string;
   /** A bound data value as text; `price` demands a currency. */
   bound(path: BindingPath, scope: Scope, price?: boolean): string;
+  /** A bound data value as lines: one per item of a list of strings, else one (D-99). */
+  boundLines(path: BindingPath, scope: Scope, price?: boolean): string[];
+  /** A copy key (one line) or a bound data value, as lines. */
+  refLines(ref: TextRef, options?: KeyOptions): string[];
 }
 
 export function makeTexts(env: RenderEnv): Texts {
-  const display = { locale: env.locale, glossary: env.glossary, currencyOf: env.currencyOf };
   const plain = env.plain === true;
 
   const key: Texts['key'] = (k, o = {}) => {
@@ -56,12 +59,19 @@ export function makeTexts(env: RenderEnv): Texts {
     return r.ok ? r.value.text : fault(r.error.detail);
   };
 
+  // D-99: the words for a boolean or a missing value are engine copy, never JavaScript's.
+  const display = { locale: env.locale, glossary: env.glossary, currencyOf: env.currencyOf, word: (k: ValueWord): string => key(k as CopyKey) };
+
   const bound: Texts['bound'] = (path, scope, price = false) =>
     displayOf(readBinding(path, env.data, scope), lastSegment(path), display, price);
+  const boundLines: Texts['boundLines'] = (path, scope, price = false) =>
+    linesOf(readBinding(path, env.data, scope), lastSegment(path), display, price);
 
   return {
     key,
     bound,
+    boundLines,
     ref: (ref, o = {}) => (isBindingPath(ref) ? bound(ref, o.scope ?? {}) : key(ref, o)),
+    refLines: (ref, o = {}) => (isBindingPath(ref) ? boundLines(ref, o.scope ?? {}) : [key(ref, o)]),
   };
 }

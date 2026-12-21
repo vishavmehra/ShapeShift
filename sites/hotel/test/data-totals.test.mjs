@@ -47,6 +47,18 @@ test("the worked example in content 6.3: Garden room, 2 nights = 8400 + 600 = 90
   assert.equal(fmt.money(120000), "₹1,20,000"); // Indian grouping, content rule 14
 });
 
+test("quote_stay equals the oracle for every room and 1 to 14 nights, and its parts add up (D-89)", () => {
+  for (const [id, [price, fee, max]] of Object.entries(ORACLE)) {
+    let running = 0;
+    for (let nights = 1; nights <= 14; nights += 1) {
+      running += price;
+      const out = backend.actions.quote_stay({ room: id, checkIn: "2027-05-10", nights, guests: max });
+      assert.deepEqual([out.roomCost, out.cleaningFee, out.total], [running, fee, running + fee], `${id} ${nights}`);
+      assert.deepEqual([out.currency, out.nights, out.checkIn, out.guests], [site.hotel.currency, nights, "2027-05-10", max]);
+    }
+  }
+});
+
 test("book_room totals equal the quoted totals", () => {
   let n = 0;
   for (const [id, [price, fee, max]] of Object.entries(ORACLE)) {

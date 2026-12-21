@@ -109,7 +109,7 @@ test("source files stay within the size limits (CLAUDE 4.4: 300 soft, 450 hard)"
 
 test("the front agent is told it has no clock and takes dates from get_policies (D-44)", () => {
   const manifest = readJson("agent-manifest.json");
-  assert.equal(manifest.actions.agentTools.length, 8);
+  assert.equal(manifest.actions.agentTools.length, 9);
   assert.ok(manifest.actions.agentTools.includes("get_policies"));
   const network = JSON.stringify(readJson("seabreeze_hotel.network.json"));
   assert.match(network, /You have no clock: take today's date and the bookable dates from website_get_policies/);

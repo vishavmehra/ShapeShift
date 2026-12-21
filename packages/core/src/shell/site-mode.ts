@@ -1,0 +1,205 @@
+// Site mode: one FlowStore, one pipeline per screen, taps back into the store (architecture §8).
+//   state -> step to checked plans (ScreenSource) -> Surface.show (render, audit, commit, focus h1)
+//   tap   -> FlowStore events -> runner -> ports (confirmed once, D-47) -> receipt -> FlowStore
+// No model is called from here (R2). A mode switch applies the preset, derives, sets the tokens on
+// the render root and builds the current step again. If a screen cannot be built the shell stops and
+// calls `onFailOpen`, so the original page stays usable (technical-doc §7.7).
+import { createDataStore, type DataStore } from '../data/store';
+import type { SpecCopy } from '../flow/step-spec';
+import { RECONCILE, indexGraph, type FlowState } from '../flow/state';
+import { createFlowStore, type FlowStore, type FlowStoreDeps } from '../flow/store';
+import type { SpanHandle, Spans } from '../obs/spans';
+import type { ActionQueue } from '../ports/action-queue';
+import type { CopyText } from '../ports/dialog-presenters';
+import type { ActionContract, Derived, FlowGraph, NeedsMap, ScreenPlan, SsError } from '../types';
+import type { Vault } from '../vault/vault';
+import { createRunner } from './actions';
+import { MODE_PLAIN, MODE_PRESET, applyTokens, deriveFor, type Mode } from './modes';
+import type { ScreenIO, ScreenSource, Surface } from './surface';
+import { createTapHandler } from './taps';
+
+export interface SiteModeDeps {
+  readonly graph: FlowGraph;
+  readonly contracts: readonly ActionContract[];
+  readonly queue: ActionQueue;
+  readonly spans: Spans;
+  readonly vault: Vault;
+  readonly surface: Surface;
+  readonly screens: ScreenSource;
+  /** Copy key to SafeText for a locale (`createCopyText` over the loaded table and glossary). */
+  readonly copyFor: (locale: string) => CopyText;
+  readonly mode?: Mode;
+  /** The site spec: it maps a review group to the step that owns it (D-75). */
+  readonly spec?: SpecCopy;
+  /** Fields whose value an action wants as a number. */
+  readonly numeric?: ReadonlySet<string>;
+  /** Measured needs (calibration) layered under the mode's preset. */
+  readonly needs?: NeedsMap;
+  readonly siteLocale?: string;
+  readonly data?: DataStore;
+  readonly storeDeps?: FlowStoreDeps;
+  readonly onFailOpen?: (errors: readonly SsError[]) => void;
+}
+
+export interface SiteMode {
+  readonly store: FlowStore;
+  readonly data: DataStore;
+  mode(): Mode;
+  /** The preset, derive, tokens, then the current step again. Focus lands on its h1. */
+  setMode(mode: Mode): Promise<void>;
+  /** Resolves when no screen is being built and no action is running. */
+  idle(): Promise<void>;
+  stop(): void;
+}
+
+/** Generic status lines (core copy). A site may add `status.reason.<CODE>` keys for its own refusals; its `reason.<CODE>` keys are written for the assistant and are never shown here. */
+const STATUS = {
+  running: 'status.working',
+  reconciling: 'status.checking',
+  still_unknown: 'status.unknown',
+  failed: 'status.failed',
+  declined: 'status.declined',
+  not_found: 'status.not_found',
+} as const;
+
+export function startSiteMode(d: SiteModeDeps): SiteMode {
+  const store = createFlowStore(d.graph, d.storeDeps);
+  const data = d.data ?? createDataStore();
+  const ix = indexGraph(d.graph);
+  const runner = createRunner({ store, contracts: d.contracts, queue: d.queue, data });
+  let mode: Mode = d.mode ?? 'lean';
+  let derived: Derived = deriveFor(mode, d.needs, d.siteLocale);
+  let pages: readonly ScreenPlan[] = [];
+  let page = 0;
+  let shownStep: string | null = null;
+  let generation = 0;
+  let stopped = false;
+  const pending = new Set<Promise<unknown>>();
+
+  const track = (p: Promise<unknown>): void => {
+    pending.add(p);
+    void p.finally(() => pending.delete(p));
+  };
+  const failOpen = (errors: readonly SsError[]): void => {
+    stopped = true;
+    d.surface.status(null);
+    d.surface.showOriginal();
+    d.onFailOpen?.(errors);
+  };
+  const text = (): CopyText => d.copyFor(derived.tokens.locale);
+
+  function statusKey(s: FlowState): string | null {
+    if (s.phase === 'failed') {
+      const code = runner.failure();
+      return code !== undefined && text()(`status.reason.${code}`) !== undefined ? `status.reason.${code}` : STATUS.failed;
+    }
+    if (s.phase === 'running') return STATUS.running;
+    if (s.phase === 'reconciling') return STATUS.reconciling;
+    if (s.phase === 'still_unknown') return STATUS.still_unknown;
+    return s.notice === null ? null : STATUS[s.notice];
+  }
+  function showStatus(s: FlowState): void {
+    const key = statusKey(s);
+    d.surface.status(key === null ? null : (text()(key) ?? null));
+  }
+
+  async function drawPage(state: FlowState, mine: number): Promise<void> {
+    const plan = pages[page];
+    if (plan === undefined) return;
+    const io: ScreenIO = {
+      text: text(),
+      data,
+      derived,
+      plain: MODE_PLAIN[mode],
+      answers: state.answers,
+      isCurrent: () => !stopped && mine === generation,
+      onTap: (tap) => onTap(tap),
+    };
+    const span: SpanHandle<'ss.screen'> = d.spans.start('ss.screen', { step: state.step, class: derived.classId, source: plan.source });
+    try {
+      await d.surface.show(plan, io);
+    } finally {
+      span.end();
+    }
+  }
+
+  /** Build and draw the step's screen, unless a newer request or another step has taken over. */
+  async function present(): Promise<void> {
+    const state = store.state();
+    const step = ix.byId.get(state.step);
+    const mine = ++generation;
+    if (!step || state.step === RECONCILE) return;
+    const built = await d.screens(step, derived, state);
+    if (stopped || mine !== generation) return;
+    if (!built.ok) return failOpen(built.errors);
+    pages = built.pages;
+    page = 0;
+    shownStep = step.id;
+    await drawPage(state, mine);
+  }
+
+  // Steps with no screen of their own (read, write, irreversible) keep the screen before them.
+  const hasScreen = (s: FlowState): boolean => {
+    const kind = ix.byId.get(s.step)?.kind;
+    return kind !== 'read' && kind !== 'write' && kind !== 'irreversible' && s.step !== RECONCILE;
+  };
+
+  function onTap(tap: Parameters<ScreenIO['onTap']>[0]): Promise<boolean> {
+    return taps(tap);
+  }
+  const taps = createTapHandler({
+    store,
+    vault: d.vault,
+    runner,
+    ...(d.spec ? { spec: d.spec } : {}),
+    ...(d.numeric ? { numeric: d.numeric } : {}),
+    nextPage: () => {
+      page = Math.min(page + 1, pages.length - 1);
+      const state = store.state();
+      track(drawPage(state, ++generation).catch((e: unknown) => fail(e)));
+    },
+  });
+
+  function fail(e: unknown): void {
+    failOpen([{ code: 'CONFIG', detail: e instanceof Error ? e.name : 'error', at: 'shell.site-mode' }]);
+  }
+
+  const unsubscribe = store.subscribe((state, event) => {
+    if (stopped) return;
+    showStatus(state);
+    if (event.type === 'StepEntered') track(runner.onEntry().catch(fail));
+    // A step is built again when it is entered, and when the reducer moves the visitor back (a
+    // declined booking returns to the review) without entering it.
+    if (hasScreen(state) && (event.type === 'StepEntered' || state.step !== shownStep)) {
+      track(present().catch(fail));
+    }
+  });
+
+  applyTokens(d.surface.root, mode, derived);
+  track(runner.onEntry().catch(fail)); // the log opens with the first step, before we subscribed
+  track(present().catch(fail));
+
+  const idle = async (): Promise<void> => {
+    while (pending.size > 0) await Promise.allSettled([...pending]);
+  };
+
+  return {
+    store,
+    data,
+    idle,
+    mode: () => mode,
+    async setMode(next) {
+      mode = next;
+      store.dispatch({ type: 'ModeChanged', preset: MODE_PRESET[next] });
+      derived = deriveFor(next, d.needs, d.siteLocale);
+      applyTokens(d.surface.root, next, derived);
+      showStatus(store.state());
+      if (hasScreen(store.state())) track(present().catch(fail));
+      await idle();
+    },
+    stop() {
+      stopped = true;
+      unsubscribe();
+    },
+  };
+}

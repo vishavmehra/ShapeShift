@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAskGauge } from '../../src/ports/ask-guards';
+import { createSpans } from '../../src/obs/spans';
 import { createConfirmHandler } from '../../src/ports/confirm-port';
 import type { ConfirmPresenter, RuntimeConfirmItem } from '../../src/types/presenter';
+import { FakeTrace } from './fake-engine';
 
 const item: RuntimeConfirmItem = {
   action: 'book_room',
@@ -15,7 +17,7 @@ const details = { Room: 'Garden', Total: 240 };
 function make(presenter: ConfirmPresenter, over: Partial<Parameters<typeof createConfirmHandler>[0]> = {}) {
   const fallback = vi.fn(async () => true);
   const reviewDetails = vi.fn(() => details);
-  const handler = createConfirmHandler({ presenter, reviewDetails, fallback, ...over });
+  const handler = createConfirmHandler({ presenter, reviewDetails, fallback, pageOrigin: () => 'https://hotel.test', ...over });
   return { handler, fallback, reviewDetails };
 }
 
@@ -96,5 +98,111 @@ describe('confirm-port', () => {
     answer(false);
     await pending;
     expect(gauge.busy()).toBe(false);
+  });
+});
+
+// D-76: a confirm names the origin it is for. Core, not the site, decides which origins may be asked.
+describe('foreign origins (D-76)', () => {
+  const peer = (over: Partial<RuntimeConfirmItem> = {}): RuntimeConfirmItem => ({ ...item, origin: 'https://taxi.test', ...over });
+
+  it.each([
+    ['irreversible', 'irreversible'],
+    ['write', 'write'],
+  ] as const)('declines a %s item from another origin: nothing is shown, asked or run', async (_l, effect) => {
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const { handler, fallback, reviewDetails } = make(presenter);
+    expect(await handler([peer({ effect })])).toBe(false);
+    expect(presenter).not.toHaveBeenCalled();
+    expect(fallback).not.toHaveBeenCalled(); // the runtime's own dialog does not get a turn either
+    expect(reviewDetails).not.toHaveBeenCalled(); // the site's table is for the site's own actions
+  });
+
+  it('one foreign item declines the whole confirm, even beside a page-origin item', async () => {
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const { handler } = make(presenter);
+    expect(await handler([item, peer()])).toBe(false);
+    expect(presenter).not.toHaveBeenCalled();
+  });
+
+  it('records why, as a name and nothing else', async () => {
+    const trace = new FakeTrace();
+    const { handler } = make(async () => true, { spans: createSpans(trace) });
+    await handler([peer()]);
+    expect(trace.events).toEqual([{ phase: 'note', kind: 'ss.fallback', tier: 'guard', reason: 'foreign_origin' }]);
+  });
+
+  it('an allowed peer is shown, marked foreign, with no review table from the site', async () => {
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const { handler, reviewDetails } = make(presenter, { allowedPeers: ['https://taxi.test'] });
+    expect(await handler([peer()])).toBe(true);
+    expect(reviewDetails).not.toHaveBeenCalled();
+    expect(presenter).toHaveBeenCalledWith([
+      { action: 'book_room', effect: 'irreversible', site: 'https://taxi.test', reviewDetails: {}, foreign: true },
+    ]);
+  });
+
+  it('allowed peers are matched by origin: another port, scheme or look-alike host is not allowed', async () => {
+    const { handler } = make(async () => true, { allowedPeers: ['https://taxi.test/'] });
+    expect(await handler([peer()])).toBe(true); // a trailing slash or path in the list is only an origin
+    for (const origin of ['http://taxi.test', 'https://taxi.test:8443', 'https://taxi.test.evil.test', 'https://xtaxi.test']) {
+      expect(await handler([peer({ origin })]), origin).toBe(false);
+    }
+  });
+
+  it('a page origin of the form the runtime gives (no path) matches; an unknown page origin declines', async () => {
+    const { handler } = make(async () => true, { pageOrigin: () => undefined });
+    expect(await handler([item])).toBe(false);
+  });
+
+  it('a read from another origin is not a commitment: it passes, marked foreign', async () => {
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const { handler } = make(presenter);
+    expect(await handler([peer({ effect: 'read' })])).toBe(true);
+    expect(presenter.mock.calls[0]?.[0][0]).toMatchObject({ foreign: true, reviewDetails: {} });
+  });
+
+  it('a malformed origin is foreign', async () => {
+    const { handler } = make(async () => true);
+    expect(await handler([peer({ origin: 'not a url' })])).toBe(false);
+  });
+});
+
+// D-79: a confirm must come from a tap in flight or from a turn that is still current.
+describe('stale turns (D-79)', () => {
+  const stale = (turnCurrent: boolean, directInFlight = false) => ({ directInFlight: () => directInFlight, turnCurrent: () => turnCurrent });
+
+  it('declines a confirm with no direct call in flight and no current turn, and says why', async () => {
+    const trace = new FakeTrace();
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const { handler, fallback } = make(presenter, { stale: stale(false), spans: createSpans(trace) });
+    expect(await handler([item])).toBe(false);
+    expect(presenter).not.toHaveBeenCalled();
+    expect(fallback).not.toHaveBeenCalled();
+    expect(trace.events).toEqual([{ phase: 'note', kind: 'ss.fallback', tier: 'guard', reason: 'stale_turn' }]);
+  });
+
+  it('asks when a turn is current', async () => {
+    const { handler } = make(async () => true, { stale: stale(true) });
+    expect(await handler([item])).toBe(true);
+  });
+
+  it('asks when a direct call is in flight, even with no turn', async () => {
+    const { handler } = make(async () => true, { stale: stale(false, true) });
+    expect(await handler([item])).toBe(true);
+  });
+
+  it('is asked fresh each time: a turn that ends in between turns the next confirm away', async () => {
+    let current = true;
+    const { handler } = make(async () => true, { stale: { directInFlight: () => false, turnCurrent: () => current } });
+    expect(await handler([item])).toBe(true);
+    current = false;
+    expect(await handler([item])).toBe(false);
+  });
+
+  it('the foreign reason wins when both apply, and is the only one recorded', async () => {
+    const trace = new FakeTrace();
+    const { handler } = make(async () => true, { stale: stale(false), spans: createSpans(trace) });
+    await handler([{ ...item, origin: 'https://taxi.test' }]);
+    expect(trace.events.map((e) => e['reason'])).toEqual(['foreign_origin']);
   });
 });

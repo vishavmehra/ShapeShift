@@ -13,7 +13,7 @@ export interface Controller {
 }
 
 export interface AttachOptions {
-  // VERIFY IN RUNTIME: boot() resolves { engine, trace, actions } (index.js:114-120).
+  // Proven by tests/e2e/seams.spec.ts (a): boot() resolves { engine, trace, actions }.
   readonly engine: unknown;
   readonly trace: unknown;
 }

@@ -7,7 +7,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { checkFidelity } from '../../src/text/fidelity';
 import { formatValue } from '../../src/text/format';
-import { MODEL_TEXT_MAX_CHARS, PEER_NAME_MAX_CHARS } from '../../src/text/limits';
+import { MODEL_TEXT_MAX_CHARS, PEER_NAME_MAX_CHARS } from '../../src/config/thresholds';
 import { wrapModelText } from '../../src/text/model-text';
 import { resolveCopy } from '../../src/text/resolve';
 import { buildCopyTable } from '../../src/text/tables';
@@ -71,8 +71,8 @@ describe('fidelity rejects markup, links, invisible and oversize text', () => {
 describe('noModel keys ignore model text entirely', () => {
   const file = {
     meta: { locale: 'en-IN', version: 1 },
-    'review.line': { text: 'Room ⟦N1⟧, cleaning ⟦N2⟧', params: ['room', 'fee'], noModel: true },
-    'review.line.plain': { text: 'Room ⟦N1⟧ and cleaning ⟦N2⟧', params: ['room', 'fee'] },
+    'fee.line': { text: 'Room ⟦N1⟧, cleaning ⟦N2⟧', params: ['room', 'fee'], noModel: true },
+    'fee.line.plain': { text: 'Room ⟦N1⟧ and cleaning ⟦N2⟧', params: ['room', 'fee'] },
     'step.hello': { text: 'Hello ⟦N1⟧', params: ['n'] },
   } as unknown as CopyTableFile;
   const built = buildCopyTable(file);
@@ -88,14 +88,14 @@ describe('noModel keys ignore model text entirely', () => {
   it('the N1/N2 swap on a price line passes fidelity (same tokens) but cannot reach the screen', () => {
     const swapped = 'Cleaning ⟦N1⟧, room ⟦N2⟧';
     expect(checkFidelity('Room ⟦N1⟧, cleaning ⟦N2⟧', swapped, glossary).ok).toBe(true); // why noModel exists
-    const got = run('review.line', swapped);
+    const got = run('fee.line', swapped);
     expect(got.text).toBe('Room 4,200, cleaning 600');
     expect(got.usedModel).toBe(false);
   });
 
   it('an extra clause and a rewording are ignored too, including through the .plain variant', () => {
-    expect(run('review.line', 'Room ⟦N1⟧, cleaning ⟦N2⟧. Free cancellation always.').text).toBe('Room 4,200, cleaning 600');
-    expect(run('review.line', 'Nicer words ⟦N1⟧ ⟦N2⟧', true).usedModel).toBe(false);
+    expect(run('fee.line', 'Room ⟦N1⟧, cleaning ⟦N2⟧. Free cancellation always.').text).toBe('Room 4,200, cleaning 600');
+    expect(run('fee.line', 'Nicer words ⟦N1⟧ ⟦N2⟧', true).usedModel).toBe(false);
   });
 
   it('a key without the flag still takes a faithful rewording (positive)', () => {

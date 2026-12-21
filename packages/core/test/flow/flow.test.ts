@@ -211,6 +211,8 @@ describe('undo of a hold (S-11, D-34)', () => {
     expect(canRequest(store.graph, store.state(), 'release_hold')).toBe(false); // nothing left to undo
     expect(enter(store, 'hold')).toBe(true); // and the room can be held again
     expect(run(store, 'hold_room')).toBe(true);
+    expect(store.state().step).toBe('quote'); // the hold is followed by the quote read (D-89)
+    expect(run(store, 'quote_stay')).toBe(true);
     expect(store.state().step).toBe('guest_details');
   });
 

@@ -215,6 +215,10 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*$"
         },
+        "label": {
+          "description": "Name of the group (D-95): its change button then reads Change plus this name, so several groups never give several buttons with the same name (D-84).",
+          "$ref": "#/$defs/copyKey"
+        },
         "lines": {
           "type": "array",
           "minItems": 1,

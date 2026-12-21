@@ -1,6 +1,6 @@
 // Demo backend for Seabreeze Hotel: pure functions over the demo data plus an injected store.
 // No runtime imports. site-actions.js (a later phase) wraps these actions for the runtime.
-// Effect levels: read (search_rooms, get_room_details, get_policies, find_booking),
+// Effect levels: read (search_rooms, get_room_details, get_policies, quote_stay, find_booking),
 // write (hold_room, release_hold, extend_hold), irreversible (book_room).
 // PII (guestName, guestEmail) arrives only as the second argument of book_room, is validated,
 // and is dropped. It is never stored, returned or put in an error.
@@ -182,6 +182,13 @@ export function createHotelBackend({ hotel, rooms, glossary, copy, store, clock 
         bookableFrom: from,
         bookableTo: to,
       };
+    },
+
+    /** Prices only: whether the room is free is hold_room's check, so a quote never says "available". */
+    quote_stay(args) {
+      const { room: roomId, checkIn, nights, guests } = parse("quote_stay", args);
+      if (guests > findRoom(roomId).maxGuests) throw new HotelError("GUESTS_EXCEEDED", "guests");
+      return { ...quote(roomId, nights), currency: hotel.currency, nights, checkIn, guests };
     },
 
     hold_room(args) {

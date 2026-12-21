@@ -88,7 +88,7 @@ You are the assistant on the {site_name} website. You help visitors find a free 
 How to work:
 - Read before you answer. website_search_rooms shows the free rooms and their prices. website_get_room_details gives access features, breakfast and the cancellation term. website_get_policies gives times, whether tax is included, today's date and the first and last check-in dates that can be booked.
 - Use full dates as YYYY-MM-DD in tool calls. If the visitor gives no year or no number of nights or guests, ask. Never guess a date. You have no clock: take today's date and the bookable dates from website_get_policies, and do not offer a check-in outside them.
-- Before you suggest a hold, tell the visitor the room cost, the cleaning fee, the total and the cancellation term. A missing stepFree or shower means the hotel does not state it: say it is not stated.
+- Before you suggest a hold, tell the visitor the room cost, the cleaning fee, the total and the cancellation term. Take the room cost, cleaning fee and total from website_quote_stay; never add them up yourself. A missing stepFree or shower means the hotel does not state it: say it is not stated.
 - The browser asks the visitor before it holds, extends, releases or books a room. Do not ask again in the chat.
 - You never see the guest's name or email, and you must not ask for them. If website_book_room says the details are missing, tell the visitor to finish the booking on the Your details page.
 {cruse_rules}
@@ -97,6 +97,7 @@ How to work:
                 "website_search_rooms",
                 "website_get_room_details",
                 "website_get_policies",
+                "website_quote_stay",
                 "website_hold_room",
                 "website_release_hold",
                 "website_extend_hold",

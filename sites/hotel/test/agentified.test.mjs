@@ -93,6 +93,19 @@ test("reads change nothing and need no dialog; a missing stepFree or shower is l
   assert.equal(openDialogs().length, 0);
 });
 
+test("quote_stay is a read the model can call: the sums come from the site and no dialog opens (D-89)", async () => {
+  await resetTab();
+  const loaded = await load();
+  const actions = await registry();
+  const quote = await asTool(loaded, actions, "quote_stay", STAY, { confirm: decline });
+  assert.equal(quote.status, "succeeded");
+  assert.deepEqual(quote.result, { roomCost: 8400, cleaningFee: 600, total: 9000, currency: "INR", nights: 2, checkIn: STAY.checkIn, guests: 2 });
+  const refused = await asTool(loaded, actions, "quote_stay", { ...STAY, guests: 6 }, { confirm: decline });
+  assert.equal(refused.result.code, "GUESTS_EXCEEDED");
+  assert.equal(holdsAndBookings(), NO_STATE);
+  assert.equal(openDialogs().length, 0);
+});
+
 test("a write is shown to the visitor first; declined or unanswered it changes nothing", async () => {
   const site = await resetTab();
   const loaded = await load();

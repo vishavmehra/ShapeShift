@@ -1,5 +1,6 @@
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createActivity } from '../../src/ports/activity';
 import { createDirectActionPort, DIRECT_ERROR_CODES } from '../../src/ports/direct-action-port';
 import type { RuntimeConfirmHandler } from '../../src/types/presenter';
 import { asEngine, FakeEngine, type ExecuteMode, type FakeActionDef } from './fake-engine';
@@ -226,5 +227,31 @@ describe('runDirect: failures before the runtime', () => {
       expect(JSON.stringify(r)).not.toMatch(/secret-echo|no longer/);
     }
     expect(t.execute).not.toHaveBeenCalled();
+  });
+});
+
+describe('runDirect marks itself in flight (D-79)', () => {
+  const build = (execute: () => unknown) => {
+    const engine = new FakeEngine();
+    engine.register({ name: 'act', effect: 'read', execute });
+    const activity = createActivity();
+    const { runDirect } = createDirectActionPort({ engine: asEngine(engine), activity });
+    return { runDirect, activity };
+  };
+
+  it('is in flight while the call runs, and not before or after', async () => {
+    let during = false;
+    const t = build(() => { during = t.activity.active(); return {}; });
+    expect(t.activity.active()).toBe(false);
+    await t.runDirect('act', {});
+    expect(during).toBe(true);
+    expect(t.activity.active()).toBe(false);
+  });
+
+  it('is cleared when the call fails, is refused or never reaches the runtime', async () => {
+    const t = build(() => { throw new Error('boom'); });
+    await t.runDirect('act', {});
+    await t.runDirect('nope', {}); // prepare() refuses an unknown action
+    expect(t.activity.active()).toBe(false);
   });
 });

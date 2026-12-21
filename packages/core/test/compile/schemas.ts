@@ -16,6 +16,8 @@ export const schemaSet: SchemaSet = {
   copyTable: load('copy-table'),
   glossary: load('glossary'),
   auditRecord: load('audit-record'),
+  flowGraph: load('flow-graph'),
+  siteSpec: load('site-spec'),
 };
 
 export const validators = buildValidators(schemaSet);

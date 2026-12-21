@@ -30,12 +30,25 @@ function keysOf(file) {
       ...(choice.button ? [[`choices.${name}.button`, choice.button]] : []),
       ...(choice.more ? [[`choices.${name}.more`, choice.more]] : []),
     ]),
+    ...Object.entries(file.review ?? {}).flatMap(([id, groups]) =>
+      groups.flatMap((g) => [
+        ...(g.label ? [[`review.${id}.${g.id}.label`, g.label]] : []),
+        ...(g.change ? [[`review.${id}.${g.id}.change`, g.change]] : []),
+        ...g.lines.flatMap((line, at) => [
+          [`review.${id}.${g.id}.${at}.term`, line.term],
+          ...(line.value.startsWith("$") ? [] : [[`review.${id}.${g.id}.${at}.value`, line.value]]),
+        ]),
+      ])),
+    ...Object.entries(file.info ?? {}).flatMap(([id, info]) => [
+      ...info.blocks.flatMap((b, at) => (b.text.startsWith("$") ? [] : [[`info.${id}.${at}`, b.text]])),
+      ...(info.details ? [[`info.${id}.details`, info.details.text]] : []),
+    ]),
   ];
 }
 
-test("the file is in the loader's shape: a version and only the five parts", () => {
+test("the file is in the loader's shape: a version and only the parts the loader knows", () => {
   assert.equal(spec.version, 1);
-  const known = new Set(["version", "labels", "hints", "submit", "titleParams", "choices"]);
+  const known = new Set(["version", "labels", "hints", "submit", "titleParams", "choices", "cancel", "review", "info"]);
   assert.deepEqual(Object.keys(spec).filter((key) => !known.has(key)), []);
   for (const [where, key] of keysOf(spec)) assert.match(key, /^[a-z][a-zA-Z0-9_.]+$/, where);
   for (const [id, params] of Object.entries(spec.titleParams ?? {})) {
@@ -66,8 +79,8 @@ test("the hotel adds no key the engine already has (the tables are merged)", () 
 test("labels, hints, submits and choices name steps and fields the flow has", () => {
   for (const name of Object.keys(spec.labels)) assert.ok(fieldNames.has(name), `label for ${name}`);
   for (const name of Object.keys(spec.hints)) assert.ok(fieldNames.has(name), `hint for ${name}`);
-  for (const id of Object.keys(spec.submit)) assert.ok(steps.get(id) && formSteps.includes(steps.get(id)), `submit for ${id}`);
-  for (const id of Object.keys(spec.titleParams)) assert.ok(formSteps.includes(steps.get(id)), `titleParams for ${id}`);
+  for (const id of Object.keys(spec.submit)) assert.ok(formSteps.includes(steps.get(id)) || steps.get(id)?.kind === "review", `submit for ${id}`);
+  for (const id of Object.keys(spec.titleParams)) assert.ok(formSteps.includes(steps.get(id)) || steps.get(id)?.kind === "info", `titleParams for ${id}`);
   for (const name of Object.keys(spec.choices)) assert.ok(chooseFields.has(name), `choices for ${name}`);
 });
 
@@ -77,9 +90,9 @@ test("a step with more than one field has a label for each (the title cannot nam
   }
 });
 
-test("a submit button is honest: its key is bound to the flow's continue, and so is the default's", () => {
+test("a submit button is honest: its key is bound to the flow's continue (the review's, to the booking it commits), and so is the default's", () => {
   for (const [id, key] of Object.entries(spec.submit)) {
-    assert.equal(copy[key].boundTo, "continue", `${id}: ${key}`);
+    assert.equal(copy[key].boundTo, steps.get(id).kind === "review" ? steps.get(id).for : "continue", `${id}: ${key}`);
     assert.ok(key.startsWith("action."), key);
   }
   assert.equal(coreCopy["action.continue.label"].boundTo, "continue");
@@ -129,4 +142,96 @@ test("an optional word has its plain variant with the same binding, so the swap 
     assert.equal(plain.boundTo, copy[key].boundTo, key);
     assert.deepEqual(plain.params ?? [], copy[key].params ?? [], key);
   }
+});
+
+/** The output schema a `$data.<action>.<path>` binding resolves in (invariant I2), or undefined. */
+const outputAt = (path) => {
+  const [, action, ...rest] = path.split(".");
+  return rest.reduce((schema, part) => (schema?.type === "array" ? schema.items : schema)?.properties?.[part], contracts[action]?.outputSchema);
+};
+const leafOf = (path) => path.split(".").at(-1);
+
+test("the quote is a read step after the hold and before the details, so the review has its sums (D-89, D-91)", () => {
+  const ids = flow.steps.map((step) => step.id);
+  assert.deepEqual(ids.slice(ids.indexOf("hold"), ids.indexOf("review") + 1), ["hold", "quote", "guest_details", "review"]);
+  assert.deepEqual(steps.get("quote"), { id: "quote", kind: "read", action: "quote_stay", next: "guest_details" });
+  assert.equal(contracts.quote_stay.effect, "read");
+  assert.equal(steps.get("hold").undo, "release_hold", "a second hold needs the first one released");
+});
+
+test("the room card says who the room sleeps as well as the price (I6)", () => {
+  const output = contracts.search_rooms.outputSchema.properties.rooms.items.properties;
+  const onCard = new Set(spec.choices.room.lines.flatMap((key) => copy[key].params ?? []));
+  for (const leaf of Object.keys(output).filter((name) => name !== "id" && name !== "name")) assert.ok(onCard.has(leaf), `${leaf} is not on the card`);
+});
+
+test("review: every line binds a value an action returns, and the groups show what the booking dialog shows (I2, I8)", () => {
+  const groups = spec.review.review;
+  assert.deepEqual(groups.map((g) => g.id), ["stay", "price", "policy"]);
+  const lines = groups.flatMap((g) => g.lines);
+  for (const line of lines) {
+    assert.ok(outputAt(line.value), `${line.value} is in no action output`);
+    assert.deepEqual(tokens(copy[line.term].text), [], `${line.term}: a term has no placeholder`);
+    assert.equal(copy[line.term].boundTo, undefined, line.term);
+  }
+  const leaves = lines.map((line) => leafOf(line.value));
+  const alias = { room: "name", cancellation: "cancellationTerm" }; // the review's key to the data field it is shown from
+  for (const key of contracts.book_room.reviewDetails) assert.ok(leaves.includes(alias[key] ?? key), `the review leaves out ${key}`);
+  const kinds = Object.fromEntries(lines.filter((line) => line.kind).map((line) => [leafOf(line.value), line.kind]));
+  assert.deepEqual(kinds, { roomCost: "price", cleaningFee: "price", total: "total" });
+  for (const [name, schema] of Object.entries(contracts.quote_stay.outputSchema.properties)) {
+    if (schema["x-ss-kind"] === "price") assert.ok(name in kinds, `${name} is a price the review leaves out`);
+  }
+  for (const line of lines.filter((l) => l.kind)) assert.equal(copy[line.term].noModel, true, `${line.term} names a price`);
+});
+
+test("review: a Change control names the step it goes back to and the group, and the Book button has no placeholder (I4, I7)", () => {
+  for (const g of spec.review.review) {
+    assert.equal(Boolean(g.change), Boolean(g.step), `${g.id}: change and step go together`);
+    if (!g.change) continue;
+    assert.ok(formSteps.includes(steps.get(g.step)), `${g.id} goes back to ${g.step}`);
+    assert.equal(coreCopy[g.change].boundTo, "change");
+    assert.deepEqual(tokens(copy[g.label].text), [], `${g.id}: the group's name`);
+  }
+  const names = spec.review.review.filter((g) => g.label).map((g) => copy[g.label].text);
+  assert.equal(new Set(names).size, names.length, "two Change buttons would be named the same");
+  const book = copy[spec.submit.review];
+  assert.deepEqual(tokens(book.text), [], "a button has no params");
+  assert.equal(book.boundTo, steps.get("review").for);
+  assert.equal(book.noModel, true);
+});
+
+test("info and result: every field of the original is shown or under details (I6), each from the right action", () => {
+  assert.deepEqual(Object.keys(spec.info).sort(), ["result", "room_details"]);
+  for (const [id, params] of Object.entries(spec.titleParams)) {
+    assert.deepEqual(Object.keys(params).sort(), tokens(copy[steps.get(id).title_key].text).sort(), `${id} title`);
+  }
+  for (const [id, action] of [["room_details", "get_room_details"], ["result", "book_room"]]) {
+    const { blocks, details } = spec.info[id];
+    const paths = [
+      ...Object.values(spec.titleParams[id] ?? {}),
+      ...blocks.flatMap((b) => [...Object.values(b.params ?? {}), ...(b.text.startsWith("$") ? [b.text] : [])]),
+      ...(details?.fields ?? []).map((f) => `$data.${f}`),
+    ];
+    for (const path of paths) assert.ok(outputAt(path), `${id}: ${path}`);
+    const shown = new Set(paths.map(leafOf));
+    for (const leaf of Object.keys(contracts[action].outputSchema.properties).filter((name) => name !== "id")) {
+      assert.ok(shown.has(leaf), `${id}: ${leaf} is neither shown nor under details`);
+    }
+    for (const block of blocks.filter((b) => !b.text.startsWith("$"))) {
+      assert.deepEqual(Object.keys(block.params ?? {}).sort(), tokens(copy[block.text].text).sort(), `${id}: ${block.text}`);
+    }
+  }
+});
+
+test("money and commitment copy is flagged noModel (D-92): the policy prefixes, labels of writes, and any key that carries a price", () => {
+  const prefixes = ["confirm.", "consent.", "review.", "hold."]; // NO_MODEL_PREFIXES in packages/core/src/text/tables.ts
+  const prices = new Set(["pricePerNight", "cleaningFee", "roomCost", "total", "perPersonPerDay"]);
+  const effect = (entry) => contracts[entry.boundTo]?.effect;
+  for (const [key, entry] of Object.entries(hotelCopy)) {
+    if (key === "meta") continue;
+    const owed = prefixes.some((p) => key.startsWith(p)) || ["write", "irreversible"].includes(effect(entry)) || (entry.params ?? []).some((p) => prices.has(p));
+    if (owed) assert.equal(entry.noModel, true, `${key} is money or commitment copy`);
+  }
+  for (const key of ["assistant.label.roomCost", "assistant.label.cleaningFee", "assistant.label.total"]) assert.equal(hotelCopy[key].noModel, true, key);
 });

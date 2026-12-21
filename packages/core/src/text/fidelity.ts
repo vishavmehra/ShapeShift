@@ -4,7 +4,7 @@
 // outside a token, and the text is plain words: no markup, link, invisible character or bulk.
 // Any failure means: keep the original copy.
 import type { Glossary } from '../types';
-import { MODEL_TEXT_MAX_CHARS } from './limits';
+import { MODEL_TEXT_MAX_CHARS } from '../config/thresholds';
 import { hasStrayBrackets, sameTokenMultiset, spansOutsideTokens } from './placeholders';
 
 export const FIDELITY_FAULTS = ['empty', 'tokens', 'brackets', 'raw', 'chars', 'length'] as const;

@@ -1,7 +1,7 @@
 // A name that did not come from the site's own glossary (a peer's name, an origin, a room name
 // from data) is shown only after this. PURE. D-78: no control or format characters (they can hide
 // or reorder text), a length cap by code points, and for a URL only its host.
-import { PEER_NAME_MAX_CHARS } from './limits';
+import { PEER_NAME_MAX_CHARS } from '../config/thresholds';
 
 const INVISIBLE = /[\p{Cc}\p{Cf}]/gu;
 const URL_LIKE = /[a-z][a-z0-9+.-]*:\/\/\S*/giu;

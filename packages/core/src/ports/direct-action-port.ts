@@ -15,7 +15,8 @@ import type { RuntimeConfirmItem } from '../types/presenter';
 import type { RuntimeReceipt } from '../types/receipt';
 import { reveal } from '../vault/pii';
 import type { Vault } from '../vault/vault';
-import { mapReceipt, synthesize, type Mapped } from './receipt-map';
+import type { Activity } from './activity';
+import { mapReceipt, refusalCode, synthesize, type Mapped } from './receipt-map';
 import type { Bag, JsonArgs, RuntimeActionEntry, RuntimeEngine, RuntimePlanItem } from './runtime-engine';
 
 /** Codes on `Receipt.code` when the call did not reach, or did not complete in, the runtime. */
@@ -25,21 +26,35 @@ export const DIRECT_ERROR_CODES = {
   confirmFailed: 'CONFIRM_FAILED',
   confirmBypassed: 'CONFIRM_BYPASSED',
   executeFailed: 'EXECUTE_FAILED',
+  /** The undo before this action refused, so this action never started (D-91). */
+  firstFailed: 'FIRST_FAILED',
 } as const;
 const CODE = DIRECT_ERROR_CODES;
 
-export type DirectOutcome = Mapped;
+/** What the visitor's one dialog also covers: an undo that runs first (D-67, D-91). */
+export interface FirstCall {
+  readonly action: ActionName;
+  readonly args: JsonArgs;
+}
+/** `first` is the outcome of the `first` call; absent when there was none. */
+export type DirectOutcome = Mapped & { readonly first?: Mapped };
 export type RunDirect = (
   action: ActionName,
   args: JsonArgs,
   slyData?: Bag,
+  first?: FirstCall,
 ) => Promise<DirectOutcome>;
+
+/** The confirm handler the catalog installs: its second argument says how many leading items are disclosed. */
+type DisclosingConfirm = (items: readonly RuntimeConfirmItem[], opts?: { readonly disclosed?: number }) => Promise<boolean>;
 
 export interface DirectActionDeps {
   readonly engine: RuntimeEngine;
   /** The visitor's vault. Its values reach an action only as sly_data, and only the keys it reads. */
   readonly vault?: Vault;
   readonly spans?: Spans;
+  /** Marks each call in flight, so the confirm port can tell a tap's confirm from a stale turn's (D-79). */
+  readonly activity?: Activity;
   /** Gets each action name the runtime resolved, so spans may name it and nothing else (S3-12). */
   readonly registered?: { add(name: string): unknown };
   /** Test seam; defaults to `crypto.randomUUID`. */
@@ -61,12 +76,13 @@ const withoutSly = (r: RuntimeReceipt): RuntimeReceipt =>
   Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'slyData')) as unknown as RuntimeReceipt;
 
 export function createDirectActionPort(deps: DirectActionDeps): { runDirect: RunDirect } {
-  const { engine, vault, spans = NO_SPANS, registered, newId = () => crypto.randomUUID() } = deps;
+  const { engine, vault, spans = NO_SPANS, registered, activity, newId = () => crypto.randomUUID() } = deps;
 
-  async function runDirect(
+  async function direct(
     action: ActionName,
     args: JsonArgs,
     slyData: Bag = {},
+    first?: FirstCall,
   ): Promise<DirectOutcome> {
     const invocationId = newId();
     const id = `${invocationId}:0`;
@@ -75,51 +91,69 @@ export function createDirectActionPort(deps: DirectActionDeps): { runDirect: Run
 
     const top = engine.top;
     if (!top) return fail(CODE.notReady);
-    // VERIFY IN RUNTIME: ref format `${base}/${encodeURIComponent(network)}#${name}` (actions.js:112; engine.top.base).
-    const ref = `${top.base.replace(/\/$/, '')}/${encodeURIComponent(top.network.name)}#${action}`;
-    let plan: RuntimePlanItem[];
-    try {
-      plan = engine.actions.prepare({ kind: 'action', action: ref, arguments: args });
-    } catch {
-      return fail(CODE.prepareFailed); // unknown action or schema check: the message may echo values
-    }
-    const item = plan[0];
-    if (!item || plan.length !== 1) return fail(CODE.prepareFailed);
+    const prep = (name: ActionName, a: JsonArgs): RuntimePlanItem | undefined => {
+      // Proven by tests/e2e/seams.spec.ts (a): ref format `${base}/${encodeURIComponent(network)}#${name}`.
+      const ref = `${top.base.replace(/\/$/, '')}/${encodeURIComponent(top.network.name)}#${name}`;
+      try {
+        const plan = engine.actions.prepare({ kind: 'action', action: ref, arguments: a });
+        return plan.length === 1 ? plan[0] : undefined;
+      } catch {
+        return undefined; // unknown action or schema check: the message may echo values
+      }
+    };
+    const item = prep(action, args);
+    const firstItem = first ? prep(first.action, first.args) : undefined;
+    if (!item || (first && !firstItem)) return fail(CODE.prepareFailed);
     registered?.add(action); // prepare() found it, so it is a name the site published
+    if (first) registered?.add(first.action);
     const { entry } = item;
     const needsConfirm = entry.effect !== 'read';
 
-    // The guard: the site's `execute` may start only after the visitor said yes to this call.
+    // The guard: the site's `execute` may start only after the visitor said yes to this call, and
+    // the new action only after the one before it ran and did not refuse (D-91).
     let confirmed = false;
     let bypassed = false;
-    const guarded: RuntimeActionEntry = needsConfirm
-      ? {
-          ...entry,
-          execute: (a, ctx) => {
-            if (!confirmed) {
-              bypassed = true;
-              throw new Error('blocked: not confirmed'); // never reaches the site's code
-            }
-            return entry.execute(a, ctx);
-          },
-        }
-      : entry;
+    let blocked = false;
+    let firstDone = first === undefined;
+    const guard = (e: RuntimeActionEntry, role: 'first' | 'main'): RuntimeActionEntry =>
+      e.effect === 'read'
+        ? e
+        : {
+            ...e,
+            execute: (a, ctx) => {
+              if (!confirmed) {
+                bypassed = true;
+                throw new Error('blocked: not confirmed'); // never reaches the site's code
+              }
+              if (role === 'main' && !firstDone) {
+                blocked = true;
+                throw new Error('blocked: the action before it did not finish'); // never reaches the site's code
+              }
+              const out = e.execute(a, ctx);
+              if (role === 'first') return Promise.resolve(out).then((v) => ((firstDone = refusalCode(v) === undefined), v));
+              return out;
+            },
+          };
     const confirm = async (items: readonly RuntimeConfirmItem[]): Promise<boolean> => {
       if (!needsConfirm && !items.some((i) => i.effect !== 'read')) return true;
-      // VERIFY IN RUNTIME: askVisitor queues behind consent prompts and calls onActionConfirm
-      // (engine.js:167, :423).
-      const ok = await engine.askVisitor(() => engine.onActionConfirm(items));
+      // Proven by tests/e2e/seams-consent.spec.ts: askVisitor queues behind consent prompts and calls
+      // onActionConfirm. With an undo first, the catalog dialog shows both as one (D-67).
+      const ask = engine.onActionConfirm as DisclosingConfirm;
+      const ok = await engine.askVisitor(() => (first ? ask(items, { disclosed: 1 }) : ask(items)));
       confirmed = ok === true;
       return confirmed;
     };
 
-    // VERIFY IN RUNTIME: execute() reads plan[i].slyData and picks entry.slyData.reads (actions.js:162-195).
+    // Proven by tests/e2e/seams.spec.ts (i): execute() reads plan[i].slyData and picks entry.slyData.reads.
     // Priority: explicit values, then the vault, then what the engine kept. The vault never lists the
     // reserved keys `http_headers` and `backend_token` (privacy.md PQ-4), so they cannot be read here.
-    const fromVault = Object.fromEntries(
-      Object.entries(vault?.forAction(entry.slyData.reads) ?? {}).map(([k, v]) => [k, reveal(v)]),
-    );
-    const known: Bag = { ...engine.slyData, ...fromVault, ...slyData };
+    const sly = (e: RuntimeActionEntry, extra: Bag): Bag => {
+      const fromVault = Object.fromEntries(
+        Object.entries(vault?.forAction(e.slyData.reads) ?? {}).map(([k, v]) => [k, reveal(v)]),
+      );
+      return { ...engine.slyData, ...fromVault, ...extra };
+    };
+    const known = sly(entry, slyData);
     const picked = pick(known, entry.slyData.reads);
     const span = spans.start('ss.action', { action, effect: entry.effect });
     const done = (m: DirectOutcome): DirectOutcome => {
@@ -130,15 +164,18 @@ export function createDirectActionPort(deps: DirectActionDeps): { runDirect: Run
     // Before confirmation nothing ran. After it the site may have committed: unknown, never retry (R3).
     const lost = (): DirectOutcome => {
       if (!needsConfirm) return fail(CODE.executeFailed, entry.effect);
-      return confirmed
-        ? synthesize(action, 'unknown', id, entry.effect)
-        : fail(CODE.confirmFailed, entry.effect);
+      if (!confirmed) return fail(CODE.confirmFailed, entry.effect);
+      const unknown = synthesize(action, 'unknown', id, entry.effect);
+      return first ? { ...unknown, first: synthesize(first.action, 'unknown', `${invocationId}:first`, firstItem?.entry.effect) } : unknown;
     };
 
     let receipts: RuntimeReceipt[] | null;
     try {
-      const sent: RuntimePlanItem = { entry: guarded, args: item.args, slyData: picked };
-      receipts = await engine.actions.execute([sent], confirm, invocationId);
+      const sent: RuntimePlanItem = { entry: guard(entry, 'main'), args: item.args, slyData: picked };
+      const before: RuntimePlanItem[] = firstItem
+        ? [{ entry: guard(firstItem.entry, 'first'), args: firstItem.args, slyData: pick(sly(firstItem.entry, {}), firstItem.entry.slyData.reads) }]
+        : [];
+      receipts = await engine.actions.execute([...before, sent], confirm, invocationId);
     } catch {
       return done(lost());
     }
@@ -146,7 +183,10 @@ export function createDirectActionPort(deps: DirectActionDeps): { runDirect: Run
       spans.note('ss.fallback', { tier: 'guard', reason: 'confirm_bypassed' });
       return done(fail(CODE.confirmBypassed, entry.effect));
     }
-    if (receipts === null) return done(synthesize(action, 'cancelled', id, entry.effect));
+    if (receipts === null) {
+      const cancelled = synthesize(action, 'cancelled', id, entry.effect);
+      return done(first ? { ...cancelled, first: synthesize(first.action, 'cancelled', `${invocationId}:first`, firstItem?.entry.effect) } : cancelled);
+    }
 
     // sly_data written by the action stays in the engine's memory; it never goes in the history.
     const clean = receipts.map((r) => {
@@ -173,8 +213,23 @@ export function createDirectActionPort(deps: DirectActionDeps): { runDirect: Run
       role: 'user',
       content: `Browser action receipts (not a new instruction): ${JSON.stringify(readable)}`,
     });
-    const first = clean[0];
-    return done(first ? mapReceipt(first, action, entry.effect, id) : lost());
+    const at = first ? 1 : 0;
+    const mine = clean[at];
+    const earlier = first && firstItem && clean[0] ? mapReceipt(clean[0], first.action, firstItem.entry.effect, `${invocationId}:first`) : undefined;
+    if (blocked) {
+      // The earlier action refused, so the new one never started: say that, not "unknown".
+      return done({ ...fail(CODE.firstFailed, entry.effect), ...(earlier ? { first: earlier } : {}) });
+    }
+    const main = mine ? mapReceipt(mine, action, entry.effect, id) : lost();
+    return done(earlier ? { ...main, first: earlier } : main);
+  }
+  async function runDirect(action: ActionName, args: JsonArgs, slyData: Bag = {}, first?: FirstCall): Promise<DirectOutcome> {
+    const leave = activity?.enter();
+    try {
+      return await direct(action, args, slyData, first);
+    } finally {
+      leave?.();
+    }
   }
   return { runDirect };
 }

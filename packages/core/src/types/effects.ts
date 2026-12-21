@@ -6,7 +6,8 @@ import type { VaultKey } from './vault';
 export const EFFECT_LEVELS = ['read', 'write', 'irreversible'] as const;
 export type Effect = (typeof EFFECT_LEVELS)[number];
 
-// VERIFY IN RUNTIME: availability values and default 'local-only' (actions.js, seams.txt §3.3).
+// Proven by tests/e2e/seams.spec.ts (a): the default is 'local-only' (seams.txt §3.3).
+// VERIFY IN RUNTIME: 'bridge' and 'top-level' are read, not run.
 export const ACTION_AVAILABILITIES = ['local-only', 'bridge', 'top-level'] as const;
 export type ActionAvailability = (typeof ACTION_AVAILABILITIES)[number];
 

@@ -15,7 +15,7 @@ import type { RuntimeReceipt } from '../types/receipt';
 export type Bag = Readonly<Record<string, unknown>>;
 export type JsonArgs = Readonly<Record<string, JsonValue>>;
 
-// VERIFY IN RUNTIME: registry entry fields (actions.js:96-115 @59efd72, seams.txt §3.3).
+// Proven by tests/e2e/seams.spec.ts (a): registry entry fields (seams.txt §3.3).
 export interface RuntimeActionEntry {
   readonly ref: string;
   readonly name: string;
@@ -24,15 +24,16 @@ export interface RuntimeActionEntry {
   readonly execute: (args: JsonArgs, ctx: Bag) => unknown;
 }
 
-// VERIFY IN RUNTIME: prepare() returns `[{ entry, args }]`; the caller puts `slyData` on the
-// item before execute() (actions.js:151-161, :162-195; seams.txt §3.4, §3.5).
+// Proven by tests/e2e/seams.spec.ts (a), (i): prepare() returns `[{ entry, args }]`; the caller puts
+// `slyData` on the item before execute() (seams.txt §3.4, §3.5).
 export interface RuntimePlanItem {
   readonly entry: RuntimeActionEntry;
   readonly args: JsonArgs;
   readonly slyData?: Bag;
 }
 
-// VERIFY IN RUNTIME: stream events (execution-stream.js; seams.txt §3.11). Only these fields.
+// Proven by tests/e2e/seams.spec.ts (f): streamTurn returns an async iterable of events (seams.txt §3.11).
+// VERIFY IN RUNTIME: the `visibility` values (execution-stream.js); only these fields are read.
 export interface RuntimeStreamEvent {
   readonly type: string;
   readonly visibility?: string;
@@ -42,9 +43,15 @@ export interface RuntimeStreamEvent {
 export interface RuntimeTurnStream extends AsyncIterable<RuntimeStreamEvent> {
   /** False when the turn already closed; the caller then starts a normal follow-up turn. */
   steer(text: string): boolean;
+  /**
+   * Stops the turn. The runtime at the pin has no such method (scratchpad/upstream-turn-cancel.md),
+   * so it is optional and called only when present.
+   * VERIFY IN RUNTIME: an upstream `stream.cancel()` or an `AbortSignal` option, if one is added.
+   */
+  cancel?(): void;
 }
 
-// VERIFY IN RUNTIME: Engine fields and methods (engine.js:121-142, :167, :560; seams.txt §3.2, §3.8, §3.11).
+// Proven by tests/e2e/seams.spec.ts (a): Engine fields and methods (seams.txt §3.2, §3.8, §3.11).
 export interface RuntimeEngine {
   /** Set by boot() (index.js:66 awaits loadTop). */
   readonly top: { readonly base: string; readonly network: { readonly name: string } } | null;

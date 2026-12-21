@@ -7,7 +7,7 @@ import type { ActionName, JsonPrimitive, JsonValue } from './primitives';
 
 // ---- Confirm ----------------------------------------------------------------------------------
 
-// VERIFY IN RUNTIME: engine.onActionConfirm items shape (engine.js:136, actions.js execute).
+// Proven by tests/e2e/seams-confirm.spec.ts (b): engine.onActionConfirm items shape.
 /** One element passed to `engine.onActionConfirm(items)`. */
 export interface RuntimeConfirmItem {
   /** Bare action name (not the ref). */
@@ -30,14 +30,25 @@ export interface ConfirmRequest {
   readonly reviewDetails: ReviewDetails;
   /** Site name or origin the action belongs to (runtime `origin`). */
   readonly site: string;
+  /**
+   * The action belongs to another origin than the page (an allowed peer, D-76). `reviewDetails` is
+   * empty then: the site's table is for the site's own actions. Show generic words and the host.
+   */
+  readonly foreign?: boolean;
+  /**
+   * This action runs first and is covered by the dialog of the request after it (D-67, D-91): show
+   * it there, as words, and not as a dialog of its own.
+   */
+  readonly disclosed?: boolean;
 }
 /** Resolves `true` only on an explicit Yes. Esc, close and timeout resolve `false` (fail closed). */
 export type ConfirmPresenter = (items: readonly ConfirmRequest[]) => Promise<boolean>;
 
 // ---- Consent ----------------------------------------------------------------------------------
 
-// VERIFY IN RUNTIME: the engine treats only the exact string 'decline' as a refusal; any other
-// value, including undefined, allows the call (runner.js:275, 608, 653; seams.txt §4.2).
+// Proven by tests/e2e/seams-consent.spec.ts: the engine's own consent logic treats only the exact string
+// 'decline' as a refusal. VERIFY IN RUNTIME: the runner half (runner.js:275, 608, 653; seams.txt §4.2) is
+// read, not run.
 export type RuntimeConsentDecision = 'allow' | 'always' | 'decline';
 
 // VERIFY IN RUNTIME: engine.onConsent info shape (engine.js:185, runner.js ~602-662).
@@ -64,9 +75,9 @@ export type ConsentPresenter = (request: ConsentRequest) => Promise<boolean>;
 
 // ---- Partner action window --------------------------------------------------------------------
 
-// VERIFY IN RUNTIME: setActionWindowPrompt exists only at 59efd72 and is exported from
-// runtime/action-transport.js, not index.js (seams.txt §3.10). The prompt resolves with the
-// popup Window (the doc says void), and must call window.open inside the visitor's click.
+// Proven by tests/e2e/seams.spec.ts (e): setActionWindowPrompt is exported from runtime/action-transport.js,
+// not index.js (seams.txt §3.10). VERIFY IN RUNTIME: the popup Window contract: the prompt resolves with
+// the popup Window (the doc says void), and must call window.open inside the visitor's click.
 export interface RuntimeActionWindowRequest {
   readonly url: string;
   readonly origin: string;

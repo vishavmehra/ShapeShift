@@ -68,6 +68,8 @@ export interface ReviewLine {
 
 export interface ReviewGroup {
   readonly id: string;
+  /** Name of the group ("Guest details"); the change button then reads "Change Guest details" (D-84, D-95). */
+  readonly label?: CopyKey;
   readonly lines: readonly ReviewLine[];
   /** Optional change control: label key and the flow action it fires. */
   readonly change?: { readonly label: CopyKey; readonly action: BindingPath };

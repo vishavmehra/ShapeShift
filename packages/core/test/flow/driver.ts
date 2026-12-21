@@ -10,7 +10,7 @@ import { hotelGraph } from './hotel';
 
 export const RECEIPT_STATUSES: readonly ReceiptStatus[] = ['succeeded', 'unknown', 'not_started', 'cancelled', 'error'];
 export const HOTEL_ACTIONS = [
-  'search_rooms', 'get_policies', 'get_room_details', 'hold_room', 'release_hold', 'extend_hold', 'book_room', 'find_booking',
+  'search_rooms', 'get_policies', 'get_room_details', 'hold_room', 'release_hold', 'extend_hold', 'quote_stay', 'book_room', 'find_booking',
 ] as const;
 
 export function newStore(): FlowStore {
@@ -44,7 +44,7 @@ export function receive(store: FlowStore, status: ReceiptStatus): boolean {
 export const run = (store: FlowStore, action: string, status: ReceiptStatus = 'succeeded'): boolean =>
   request(store, action) && receive(store, status);
 
-/** Dates, search, room and hold done. Leaves the store on `guest_details`. */
+/** Dates, search, room, hold and quote done. Leaves the store on `guest_details`. */
 export function toGuestDetails(store: FlowStore): void {
   answer(store, 'checkIn');
   enter(store, 'nights');
@@ -59,6 +59,7 @@ export function toGuestDetails(store: FlowStore): void {
   run(store, 'get_room_details');
   enter(store, 'hold');
   run(store, 'hold_room');
+  run(store, 'quote_stay'); // the quote read follows the hold by itself (D-89)
 }
 
 /** Everything up to the Book tap. Leaves the store on `review`. */

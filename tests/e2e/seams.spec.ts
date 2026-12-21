@@ -18,6 +18,7 @@ const SITE_ACTIONS = {
   search_rooms: 'read',
   get_room_details: 'read',
   get_policies: 'read',
+  quote_stay: 'read',
   hold_room: 'write',
   release_hold: 'write',
   extend_hold: 'write',

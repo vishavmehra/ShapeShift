@@ -4,8 +4,8 @@
 import type { Effect } from './effects';
 import type { ActionName, Brand, JsonPrimitive, JsonValue } from './primitives';
 
-// VERIFY IN RUNTIME: status strings and field names below come from reading actions.js at
-// 59efd72 (execute) and runner.js (cancelled); no test has exercised them yet.
+// Proven by tests/e2e/seams.spec.ts (a) and seams-confirm.spec.ts: succeeded, unknown, not_started, and a
+// null result for a declined confirm. VERIFY IN RUNTIME: the runner's 'cancelled' (runner.js) is read, not run.
 export const RUNTIME_RECEIPT_STATUSES = [
   'succeeded',
   'unknown',

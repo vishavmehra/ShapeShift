@@ -11,7 +11,7 @@ import { RECONCILE_FIRST_MS, RECONCILE_SECOND_MS } from '../config/thresholds';
 import type { ReconcileOutcome } from '../types/flow-event';
 import type { ActionName, JsonValue, StepId } from '../types/primitives';
 import type { Receipt } from '../types/receipt';
-import type { DirectOutcome, RunDirect } from './direct-action-port';
+import type { DirectOutcome, FirstCall, RunDirect } from './direct-action-port';
 import type { Bag, JsonArgs } from './runtime-engine';
 
 export interface ActionJob {
@@ -21,6 +21,8 @@ export interface ActionJob {
   readonly args: JsonArgs;
   /** Personal values for the action. Never part of the key, never stored here. */
   readonly slyData?: Bag;
+  /** An undo that runs first, inside this action's one dialog (D-67, D-91). Not part of the key. */
+  readonly first?: FirstCall;
 }
 
 export interface QueueOutcome extends DirectOutcome {
@@ -75,7 +77,7 @@ export function createActionQueue(deps: { readonly run: RunDirect }): ActionQueu
     const key = await idemKey(job);
     const earlier = keys.get(key);
     if (earlier) return { ...(await earlier), duplicate: true };
-    const p = exclusive(() => run(job.action, job.args, job.slyData)).then(
+    const p = exclusive(() => run(job.action, job.args, job.slyData, job.first)).then(
       (o): QueueOutcome => ({
         ...o,
         idemKey: key,

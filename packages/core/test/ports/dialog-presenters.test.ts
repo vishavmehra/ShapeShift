@@ -95,6 +95,45 @@ describe('confirm dialog request (from resolved copy only)', () => {
   });
 });
 
+describe('a peer\'s item (D-76): generic words and a visible host, never the site\'s own wording', () => {
+  const foreign = (over: Partial<ConfirmRequest> = {}): ConfirmRequest =>
+    confirmReq({ site: 'https://taxi.test', reviewDetails: {}, foreign: true, ...over });
+
+  it('a peer\'s book_room does not borrow the site\'s book_room words', async () => {
+    const { host, getHost, copy } = setup();
+    expect(await createDialogConfirm(getHost, copy)([foreign()])).toBe(true);
+    expect(host.requests).toEqual([
+      {
+        heading: 'Confirm this action?',
+        paragraphs: ['It cannot be undone from here.', 'Site: taxi.test'],
+        lines: [],
+        declineLabel: 'No, go back',
+        acceptLabel: 'Yes, go ahead',
+      },
+    ]);
+    expect(JSON.stringify(host.requests)).not.toMatch(/Book this room|Yes, book it/);
+  });
+
+  it('a write gets the write words, and a port shows in the host line', async () => {
+    const { host, getHost, copy } = setup();
+    await createDialogConfirm(getHost, copy)([foreign({ effect: 'write', site: 'https://taxi.test:8443' })]);
+    expect(host.requests[0]).toMatchObject({ heading: 'Make this change?', paragraphs: ['Site: taxi.test:8443'] });
+  });
+
+  it('the page\'s own item is unchanged by any of this', async () => {
+    const { host, getHost, copy } = setup();
+    await createDialogConfirm(getHost, copy)([confirmReq()]);
+    expect(host.requests[0]?.heading).toBe('Book this room?');
+    expect(JSON.stringify(host.requests[0])).not.toMatch(/Site:/);
+  });
+
+  it('throws, so the runtime\'s own dialog (which names the origin) is used, when the origin is not a URL', async () => {
+    const { host, getHost, copy } = setup();
+    await expect(createDialogConfirm(getHost, copy)([foreign({ site: 'taxi' })])).rejects.toThrow();
+    expect(host.requests).toEqual([]);
+  });
+});
+
 describe('consent dialog request', () => {
   it('shows the FULL request text in the quote, never cut', async () => {
     const { host, getHost, copy } = setup();
@@ -107,6 +146,46 @@ describe('consent dialog request', () => {
       declineLabel: "Don't allow",
       acceptLabel: 'Allow',
     });
+  });
+
+
+  // D-78: what the peer will receive must look like what it is. Invisible characters are shown by code.
+  it('shows control and format characters by code, so none is invisible (bidi override, zero-width)', async () => {
+    const { host, getHost, copy } = setup();
+    const text = 'Show rooms\u202Eevil\u200B\u200D\uFEFF\u0007\u009F\u{E0041} end';
+    await createDialogConsent(getHost, copy)(consentReq(text));
+    const quote = host.requests[0]?.quote ?? '';
+    for (const code of ['U+202E', 'U+200B', 'U+200D', 'U+FEFF', 'U+0007', 'U+009F', 'U+E0041']) expect(quote, code).toContain(code);
+    expect(quote).not.toMatch(/[\u202E\u200B\u200D\uFEFF\u0007\u009F\u{E0041}]/u);
+    expect(quote.startsWith('Show rooms')).toBe(true);
+    expect(quote.endsWith(' end')).toBe(true);
+  });
+
+  it('keeps ordinary line breaks and tabs, and leaves plain text exactly as it was', async () => {
+    const { host, getHost, copy } = setup();
+    const text = 'line one\n\tline two, ₹5,400 – café 日本語 🙂';
+    await createDialogConsent(getHost, copy)(consentReq(text));
+    expect(host.requests[0]?.quote).toBe(text);
+  });
+
+  it('property: no control or format character other than newline and tab survives in the quote', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.string({ unit: 'binary', maxLength: 60 }), async (text) => {
+        const host = new FakeHost();
+        await createDialogConsent(() => host, testCopy())(consentReq(text));
+        expect(host.requests[0]?.quote ?? '').not.toMatch(/(?![\n\t])[\p{Cc}\p{Cf}]/u);
+      }),
+      { numRuns: 60 },
+    );
+  });
+
+  it('shows them in the peer\'s name and host too, which are peer-supplied', async () => {
+    const { host, getHost, copy } = setup();
+    await createDialogConsent(getHost, copy)({ ...consentReq(), peerName: 'Seabreeze\u202E Hotel', peerOrigin: 'sea\u200Bbreeze.test' });
+    const shown = JSON.stringify(host.requests[0]);
+    expect(shown).toContain('U+202E');
+    expect(shown).toContain('U+200B');
+    expect(shown).not.toMatch(/[\u202E\u200B]/);
   });
 
   it('only an accept click allows; every other answer is false', async () => {
@@ -138,6 +217,7 @@ describe('through the ports: a dialog that cannot open gives way to the runtime\
     const fallback = vi.fn(async () => true);
     const handler = createConfirmHandler({
       presenter: createDialogConfirm(getHost, copy), reviewDetails: reviewTable, fallback,
+      pageOrigin: () => 'https://hotel.test',
     });
     expect(await handler([item])).toBe(true);
     expect(fallback).toHaveBeenCalledWith([item]);

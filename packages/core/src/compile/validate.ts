@@ -21,6 +21,8 @@ export interface Validators {
   readonly copyTable: ValidateFn;
   readonly glossary: ValidateFn;
   readonly auditRecord: ValidateFn;
+  readonly flowGraph: ValidateFn;
+  readonly siteSpec: ValidateFn;
 }
 
 export type Checked<T> =

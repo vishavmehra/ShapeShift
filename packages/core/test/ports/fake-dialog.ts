@@ -28,11 +28,11 @@ export class FakeHost implements DialogHost {
 }
 
 const site = {
-  'confirm.book_room.heading': { text: 'Book this room?' },
-  'confirm.book_room.accept': { text: 'Yes, book it' },
-  'confirm.book_room.decline': { text: 'No, go back' },
-  'review.room': { text: 'Room' },
-  'review.total': { text: 'Total' },
+  'confirm.book_room.heading': { text: 'Book this room?', noModel: true },
+  'confirm.book_room.accept': { text: 'Yes, book it', noModel: true },
+  'confirm.book_room.decline': { text: 'No, go back', noModel: true },
+  'review.room': { text: 'Room', noModel: true },
+  'review.total': { text: 'Total', noModel: true },
 };
 
 const glossary: Glossary = { names: {}, locked: {} };

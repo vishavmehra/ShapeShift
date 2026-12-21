@@ -11,6 +11,7 @@ import type { RenderEnv } from './texts';
 import { el } from './tree';
 import type { Tree } from './tree';
 import { RenderFault, fault, faultError } from './values';
+import type { DataSource } from './values';
 import { lastSegment } from '../plan-walk';
 
 export type { RenderEnv } from './texts';
@@ -26,6 +27,17 @@ export type RenderResult =
 
 const isH1 = (n: ScreenNode): boolean => n.c === 'ss-heading' && n.level === 1;
 
+/** What a `plan.moreDetails` path holds: its own value, else the newest field of that name. */
+const detailOf = (path: string, data: DataSource) => {
+  const v = data.at(path);
+  return v === undefined ? data.find(lastSegment(path)) : v;
+};
+/** A value with nothing to disclose (absent, null, an empty list) adds no line and no count (D-99). */
+const hasDetail = (path: string, data: DataSource): boolean => {
+  const v = detailOf(path, data);
+  return v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0);
+};
+
 /** The `ss-more-details` node: carries what a limit hid, then the plan's `moreDetails` fields. */
 function moreDetails(node: ScreenNode, plan: ScreenPlan, overflow: Overflow | undefined, claimed: { fields: boolean }, c: BuildCtx): Tree | null {
   const children: Tree[] = overflow === undefined ? [] : [overflow.tree];
@@ -33,10 +45,12 @@ function moreDetails(node: ScreenNode, plan: ScreenPlan, overflow: Overflow | un
   if (overflow === undefined && !claimed.fields) {
     claimed.fields = true;
     for (const path of plan.moreDetails) {
-      const found = c.env.data.at(path) ?? c.env.data.find(lastSegment(path));
-      if (found === undefined) continue; // nothing to disclose for a value the data does not have
-      children.push(el('ss-text-block', { text: c.texts.bound(`$data.${path}`, {}) }));
-      count += 1;
+      if (!hasDetail(path, c.env.data)) continue; // nothing to disclose for a value the data does not have
+      // A list of strings is one line per item, and each line counts (D-99).
+      for (const text of c.texts.boundLines(`$data.${path}`, {})) {
+        children.push(el('ss-text-block', { text }));
+        count += 1;
+      }
     }
   }
   if (count === 0) return null; // nothing is hidden, so there is nothing to count
@@ -69,11 +83,11 @@ function shell(plan: ScreenPlan, env: RenderEnv): Tree {
       if (heading >= 0) fault('a screen has one h1');
       heading = children.length;
     }
-    children.push(built.tree);
+    children.push(built.tree, ...(built.after ?? []));
     overflow = built.overflow;
   }
   if (overflow !== undefined) unclaimed();
-  if (plan.moreDetails.length > 0 && !claimed.fields && plan.moreDetails.some((p) => env.data.at(p) !== undefined)) {
+  if (plan.moreDetails.length > 0 && !claimed.fields && plan.moreDetails.some((p) => hasDetail(p, env.data))) {
     fault('plan lists more details but has no ss-more-details');
   }
   if (heading < 0) fault('a screen has one h1');

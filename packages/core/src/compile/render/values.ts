@@ -70,19 +70,27 @@ export function paramOf(kind: PlaceholderKind, v: JsonValue | undefined, leaf: s
   return (kind === 'P' || kind === 'T') && typeof v === 'string' ? v : undefined;
 }
 
+/** Engine copy keys for a value that is not text (D-99): never the words true, false or undefined. */
+export type ValueWord = 'value.yes' | 'value.no' | 'value.none';
+
 export interface DisplayEnv {
   readonly locale: string;
   readonly glossary: Glossary;
   readonly currencyOf: CurrencyOf;
+  /** Resolved engine copy for a `ValueWord`. */
+  readonly word: (key: ValueWord) => string;
 }
 
 /**
- * A bound value as text. Strings are shown as written, except a locked-term id (shown from the
- * glossary only, I4) and an ISO date (formatted for the locale). A price needs its currency.
+ * A bound value as one line of text (D-99). Strings are shown as written, except a locked-term id
+ * (shown from the glossary only, I4) and an ISO date (formatted for the locale). A boolean is
+ * Yes or No, an absent or null value is "Not stated", and a price needs a number and its
+ * currency. Any other shape (an object, a list) is a fault that names the field.
  */
 export function displayOf(v: JsonValue | undefined, leaf: string, env: DisplayEnv, price = false): string {
+  if (price && typeof v !== 'number') return fault(`price ${leaf} is not a number`);
   if (typeof v === 'string') {
-    if (env.glossary.locked[v as keyof Glossary['locked']] !== undefined) {
+    if (Object.hasOwn(env.glossary.locked, v)) { // own keys only: a value like "toString" is text, not a term
       return formatValue('T', v, env.locale, env.glossary) ?? fault(`no glossary text for ${leaf}`);
     }
     if (ISO_DATE.test(v)) return formatValue('D', { date: v }, env.locale, env.glossary) ?? fault(`bad date at ${leaf}`);
@@ -93,5 +101,19 @@ export function displayOf(v: JsonValue | undefined, leaf: string, env: DisplayEn
     if (price && currency === undefined) return fault(`price ${leaf} has no currency`);
     return formatValue('N', currency === undefined ? v : { money: v, currency }, env.locale, env.glossary) ?? fault(`bad number at ${leaf}`);
   }
+  if (typeof v === 'boolean') return env.word(v ? 'value.yes' : 'value.no');
+  if (v === undefined || v === null) return env.word('value.none');
   return fault(`nothing to show at ${leaf}`);
+}
+
+/**
+ * A bound value as lines (D-99): a list of strings is one line per item, each through the same
+ * path as a single string; an empty list is "Not stated"; anything else is the one line of
+ * `displayOf`. A list of anything but strings is a fault that names the field.
+ */
+export function linesOf(v: JsonValue | undefined, leaf: string, env: DisplayEnv, price = false): string[] {
+  if (!Array.isArray(v) || price) return [displayOf(v, leaf, env, price)];
+  const items = v as readonly JsonValue[];
+  if (items.length === 0) return [env.word('value.none')];
+  return items.map((item) => (typeof item === 'string' ? displayOf(item, leaf, env) : fault(`nothing to show at ${leaf}`)));
 }

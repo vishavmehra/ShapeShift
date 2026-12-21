@@ -167,6 +167,72 @@ describe('abandoning a silent turn (S-30 peer_hang)', () => {
   });
 });
 
+describe('is there a current turn (D-79)', () => {
+  it('false before any turn, true while one runs, false once it ends (any way)', async () => {
+    const { port, stream } = setup();
+    expect(port.isCurrent()).toBe(false);
+    const p = port.run('hello');
+    await flush();
+    expect(port.isCurrent()).toBe(true);
+    stream(0).push(done());
+    await p;
+    expect(port.isCurrent()).toBe(false);
+    const q = port.run('again');
+    await flush();
+    stream(1).push({ type: 'turn.failed' });
+    await q;
+    expect(port.isCurrent()).toBe(false);
+  });
+
+  it('false once the turn is abandoned, though the runtime keeps running it', async () => {
+    const { port, stream } = setup();
+    const p = port.run('slow peer');
+    await flush();
+    await vi.advanceTimersByTimeAsync(PARTNER_ABANDON_MS);
+    expect(await p).toEqual({ status: 'abandoned' });
+    expect(port.isCurrent()).toBe(false);
+    stream(0).push({ type: 'agent.output.delta' }); // late events do not bring it back
+    await flush();
+    expect(port.isCurrent()).toBe(false);
+  });
+
+  it('a newer turn is current even while an older, abandoned one is still running in the runtime', async () => {
+    const { port } = setup();
+    const p = port.run('slow peer');
+    await flush();
+    await vi.advanceTimersByTimeAsync(PARTNER_ABANDON_MS);
+    await p;
+    const next = port.run('again');
+    await flush();
+    expect(port.isCurrent()).toBe(true);
+    void next;
+  });
+
+  it('asks the runtime to stop an abandoned stream only if its stream can be stopped', async () => {
+    const engine = new FakeEngine();
+    const port = createTurnPort({ engine: asEngine(engine) });
+    const p = port.run('slow peer');
+    await flush();
+    const cancel = vi.fn();
+    (engine.streams[0] as unknown as { cancel: () => void }).cancel = cancel; // a later runtime might add it
+    await vi.advanceTimersByTimeAsync(PARTNER_ABANDON_MS);
+    await p;
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('a stream with no way to stop it is simply left (the runtime at the pin has none), and a cancel that throws changes nothing', async () => {
+    for (const cancel of [undefined, () => { throw new Error('x'); }]) {
+      const engine = new FakeEngine();
+      const port = createTurnPort({ engine: asEngine(engine) });
+      const p = port.run('slow peer');
+      await flush();
+      if (cancel) (engine.streams[0] as unknown as { cancel: () => void }).cancel = cancel;
+      await vi.advanceTimersByTimeAsync(PARTNER_ABANDON_MS);
+      expect(await p).toEqual({ status: 'abandoned' });
+    }
+  });
+});
+
 describe('slow notice and steering', () => {
   it('calls onSlow at TURN_SLOW_MS when nothing has been said yet', async () => {
     const { port, stream } = setup();

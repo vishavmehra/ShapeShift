@@ -26,6 +26,7 @@ const examples = {
     groups: [
       {
         id: 'stay',
+        label: k,
         lines: [{ term: k, value: path('$data.q.total'), kind: 'total' }, { term: k, value: key('review.value') }],
         change: { label: k, action: path('$flow.change') },
       },
@@ -92,6 +93,11 @@ describe('real catalog schema with the plan schema and the ScreenNode type', () 
     expect(accepts({ ...examples['ss-date'], label: 'Arrival' })).toBe(false);
     expect(accepts({ ...examples['ss-choice-list'], legend: 'Pick' })).toBe(false);
     expect(accepts({ ...examples['ss-review'], groups: [{ id: 'g', lines: [{ term: 'Total', value: '$data.q.total' }] }] })).toBe(false);
+    // A group name (D-95) is a copy key too, never a literal or a binding.
+    const group = (label: string) => ({ ...examples['ss-review'], groups: [{ id: 'g', label, lines: [{ term: k, value: '$data.q.total' }] }] });
+    expect(accepts(group(k))).toBe(true);
+    expect(accepts(group('Guest details'))).toBe(false);
+    expect(accepts(group('$data.q.name'))).toBe(false);
   });
 
   it('the plan schema lists exactly the ScreenPlan fields; only the optional ones are not required', () => {

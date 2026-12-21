@@ -5,8 +5,8 @@
 import type { JsonValue } from '../types';
 import type { DataStore } from './store';
 
-// VERIFY IN RUNTIME: `registerActions(actions)` receives `{ register(definition) }` and the definition's
-// `execute(args, ctx)` result is the action output (action-transport.js loadActionModule, actions.js register).
+// Proven by tests/e2e/seams*.spec.ts: `registerActions(actions)` receives `{ register(definition) }` and the
+// definition's `execute(args, ctx)` result is the action output.
 interface ActionDefinition {
   readonly name: string;
   readonly execute: (args: never, ctx: never) => unknown;

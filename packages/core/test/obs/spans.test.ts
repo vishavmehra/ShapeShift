@@ -52,7 +52,7 @@ describe('spans carry names and timings only', () => {
       ['ss.turn', 'outcome', ['completed', 'failed', 'abandoned']],
       ['ss.turn', 'alias', ['ss-concierge']],
       ['ss.fallback', 'tier', ['runtime-default', 'consent', 'guard']],
-      ['ss.fallback', 'reason', ['confirm_presenter_error', 'request_too_long', 'confirm_bypassed']],
+      ['ss.fallback', 'reason', ['confirm_presenter_error', 'request_too_long', 'confirm_bypassed', 'foreign_origin', 'stale_turn']],
       ['ss.audit', 'planHash', ['a'.repeat(64)]],
     ] as const)('%s.%s keeps members of its set', (name, key, members) => {
       for (const m of members) expect(kept(name, key, m)).toBe(true);

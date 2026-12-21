@@ -249,7 +249,7 @@ describe('R3 model check: exhaustive from an unknown outcome', () => {
 describe('the guided walks are not hollow', () => {
   it('reach reconcile, not found, still unknown, decline and the result screen', () => {
     const seen = new Set<string>();
-    for (const picks of fc.sample(fc.array(fc.nat(), { minLength: 150, maxLength: 250 }), { numRuns: 400, seed: 7 })) {
+    for (const picks of fc.sample(fc.array(fc.nat(), { minLength: 200, maxLength: 320 }), { numRuns: 1500, seed: 7 })) {
       const store = newStore();
       store.subscribe((s, e) => {
         if (s.notice) seen.add(`notice:${s.notice}`);

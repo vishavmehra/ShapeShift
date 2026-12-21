@@ -90,6 +90,11 @@ describe('I4 text refs: catalog 0.2.0 shapes', () => {
     const lines = [{ term: 'review.total', value: '$data.q.total' }, { term: 'review.total', value: 'review.total.value' }];
     const spec = review(lines, { params: { N1: '$data.q.total' } });
     expect(checkTextRefs(planOf([node(spec)]), c2).ok).toBe(true);
+    // A group name is a copy key too (D-95): it must exist.
+    const named = { ...spec, groups: [{ id: 'g', label: 'step.dates.label', lines }] };
+    expect(checkTextRefs(planOf([node(named)]), c2).ok).toBe(true);
+    expect(checkTextRefs(planOf([node({ ...named, groups: [{ id: 'g', label: 'step.ghost.label', lines }] })]), c2).ok).toBe(false);
+    expect(checkTextRefs(planOf([node({ ...named, groups: [{ id: 'g', label: 'Guest details', lines }] })]), c2).ok).toBe(false);
     const withChange = { ...spec, groups: [{ id: 'g', lines, change: { label: 'action.change.label', action: '$flow.change' } }] };
     expect(checkTextRefs(planOf([node(withChange)]), c2).ok).toBe(true);
   });

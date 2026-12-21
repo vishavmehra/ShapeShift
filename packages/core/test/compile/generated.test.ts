@@ -22,6 +22,15 @@ describe('shipped (generated) validators', () => {
     expect(validatePlan({ ...plan, nodes: [{ c: 'ss-heading', level: 1, text: 'A literal sentence' }] }, shipped.plan).ok).toBe(false);
   });
 
+  it('accept a review whose group has a name (D-95) and reject a literal name', () => {
+    const review = (label: string) => ({
+      ...plan,
+      nodes: [{ c: 'ss-heading', level: 1, text: 'review.title' }, { c: 'ss-review', groups: [{ id: 'stay', label, lines: [{ term: 'review.room', value: '$data.q.room' }] }] }],
+    });
+    expect(validatePlan(review('review.group.stay'), shipped.plan).ok).toBe(true);
+    expect(validatePlan(review('Guest details'), shipped.plan).ok).toBe(false);
+  });
+
   it('accept and reject the other three contracts', () => {
     const table = { meta: { locale: 'en-IN', version: 1 }, 'a.b': { text: 'x ⟦N1⟧', params: ['n'] } };
     const glossary = { names: {}, locked: { 'T.a': { en: 'A', hi: 'B' } } };

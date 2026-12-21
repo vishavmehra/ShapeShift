@@ -22,6 +22,8 @@ export interface Overflow {
 }
 export interface Built {
   readonly tree: Tree;
+  /** More siblings to draw right after `tree` (a bound list of strings is one block per item, D-99). */
+  readonly after?: readonly Tree[];
   readonly overflow?: Overflow;
 }
 
@@ -91,11 +93,13 @@ function review(node: ScreenNode, heading: boolean, c: BuildCtx): Tree {
     if (g.change !== undefined) changes[g.id] = flowActionName(g.change.action) ?? fault('review change needs a flow action');
     return {
       id: g.id,
-      lines: g.lines.map((l) => ({
-        term: c.texts.key(l.term, opts),
-        value: isBindingPath(l.value) ? c.texts.bound(l.value, {}, l.kind === 'price' || l.kind === 'total') : c.texts.key(l.value, opts),
-        ...(l.kind === undefined ? {} : { kind: l.kind }),
-      })),
+      ...(g.label === undefined ? {} : { label: c.texts.key(g.label, opts) }),
+      // One line per item of a list value, each under the same term (D-99).
+      lines: g.lines.flatMap((l) => {
+        const term = c.texts.key(l.term, opts);
+        const values = isBindingPath(l.value) ? c.texts.boundLines(l.value, {}, l.kind === 'price' || l.kind === 'total') : [c.texts.key(l.value, opts)];
+        return values.map((value) => ({ term, value, ...(l.kind === undefined ? {} : { kind: l.kind }) }));
+      }),
       ...(g.change === undefined ? {} : { changeLabel: c.texts.key(g.change.label, opts) }),
     };
   });
@@ -116,8 +120,10 @@ export function buildNode(node: ScreenNode, c: BuildCtx, reviewHeading: boolean)
   switch (node.c) {
     case 'ss-heading':
       return { tree: el('ss-heading', { level: String(node.level ?? 2), text: t.key(keyOf(node.text), opts) }) };
-    case 'ss-text-block':
-      return { tree: el('ss-text-block', { text: node.text === undefined ? fault('text block without text') : t.ref(node.text, opts) }) };
+    case 'ss-text-block': {
+      const [first, ...rest] = t.refLines(node.text ?? fault('text block without text'), opts).map((text) => el('ss-text-block', { text }));
+      return { tree: first ?? fault('text block without text'), after: rest };
+    }
     case 'ss-button':
       return { tree: el('ss-button', { label, variant: node.variant, 'full-width': node.fullWidth === true, 'data-ss-action': action(node) }) };
     case 'ss-text':
