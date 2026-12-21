@@ -8,7 +8,7 @@ import { toMessagesBody } from '../src/providers/anthropic-request';
 import type { UpstreamReq } from '../src/types';
 
 const tool = (name: string, parameters?: unknown) => ({ type: 'function', function: { name, description: `d-${name}`, ...(parameters ? { parameters } : {}) } });
-const req = (o: Partial<UpstreamReq> = {}): UpstreamReq => ({ model: 'claude-opus-5-5', maxTokens: 600, temperature: 0.3, messages: [{ role: 'user', content: 'hi' }], ...o });
+const req = (o: Partial<UpstreamReq> = {}): UpstreamReq => ({ model: 'claude-sonnet-5-5', maxTokens: 600, temperature: 0.3, messages: [{ role: 'user', content: 'hi' }], ...o });
 const body = (o?: Partial<UpstreamReq>) => toMessagesBody(req(o)) as Record<string, unknown>;
 const msgs = (o?: Partial<UpstreamReq>) => body(o)['messages'] as { role: string; content: Record<string, unknown>[] }[];
 
@@ -16,7 +16,7 @@ describe('request body', () => {
   it('has exactly the fields this API version accepts for chat', () => {
     const b = body();
     expect(b).toEqual({
-      model: 'claude-opus-5-5', max_tokens: 2048, stream: true,
+      model: 'claude-sonnet-5-5', max_tokens: 2048, stream: true,
       messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
       output_config: { effort: 'low' }, fallbacks: 'default',
     });
@@ -50,7 +50,7 @@ describe('tools', () => {
     ]);
   });
 
-  it('tool_choice: auto stays auto, none stays none, required and anything else become auto (forced use is a 400 on opus-5-5)', () => {
+  it('tool_choice: auto stays auto, none stays none, required and anything else become auto (forced use is never sent)', () => {
     const t = [tool('a')];
     expect(body({ tools: t, toolChoice: 'auto' })['tool_choice']).toEqual({ type: 'auto' });
     expect(body({ tools: t, toolChoice: 'none' })['tool_choice']).toEqual({ type: 'none' });

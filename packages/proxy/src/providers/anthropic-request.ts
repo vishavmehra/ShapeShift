@@ -89,7 +89,7 @@ export function toMessagesBody(req: UpstreamReq): Obj {
     ...(system.length > 0 ? { system: system.join('\n\n') } : {}),
     messages: out,
     ...(tools.length > 0 ? { tools, ...(req.toolChoice ? { tool_choice: { type: req.toolChoice === 'none' ? 'none' : 'auto' } } : {}) } : {}),
-    // No temperature or top_p (400 on this API version), no thinking field (always on), no forced tool_choice (400 on opus-5-5).
+    // No temperature, top_p or top_k (Sonnet 5.5 rejects non-default sampling), no thinking field (omitted = adaptive thinking), never a forced tool_choice.
     output_config: { effort: ANTHROPIC.effort },
     fallbacks: 'default',
   };

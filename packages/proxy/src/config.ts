@@ -49,7 +49,7 @@ export const ALIAS_NAMES = ['ss-concierge', 'ss-writer', 'ss-planner'] as const;
 export const REAL_PROVIDERS = ['gemini', 'workers-ai', 'nebius', 'nvidia', 'anthropic'] as const;
 export const MAX_FALLBACKS = 2; // D-101: alias fallback list length
 // D-101: the model an alias entry gets when it names provider anthropic and no model.
-export const ANTHROPIC_DEFAULT_MODEL = 'claude-opus-5-5';
+export const ANTHROPIC_DEFAULT_MODEL = 'claude-sonnet-5-5'; // D-133 (was claude-opus-5-5)
 export const PROVIDER_IDS = [...REAL_PROVIDERS, 'mock'] as const;
 export const MAX_TOKENS_RANGE = [64, 2048] as const; // §10L
 
@@ -59,8 +59,8 @@ export const ANTHROPIC = {
   url: 'https://api.anthropic.com/v1/messages',
   version: '2026-10-21', // anthropic-version header
   beta: 'server-side-fallback-2026-07-01', // needed for fallbacks: "default"
-  effort: 'low', // output_config.effort for chat; thinking itself cannot be turned off on claude-opus-5-5
-  // PROPOSED: always-on thinking spends max_tokens before the answer, so the alias cap (600 for the other providers) is
+  effort: 'low', // output_config.effort for chat; no thinking field is sent (D-133: omitted = adaptive thinking on claude-sonnet-5-5)
+  // PROPOSED: adaptive thinking can spend max_tokens before the answer, so the alias cap (600 for the other providers) is
   // raised to this floor for Claude only. It is a ceiling, not a spend; confirmed or changed by the live run.
   minMaxTokens: 2048,
 } as const;

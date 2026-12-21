@@ -11,7 +11,7 @@ import { KEY, MARKER, chatRequest, okProvider, rig, runtimeRead } from './helper
 const enc = new TextEncoder();
 const ev = (d: Record<string, unknown>) => `event: ${String(d['type'])}\ndata: ${JSON.stringify(d)}\n\n`;
 const start = (input = 10, extra: Record<string, unknown> = {}) =>
-  ev({ type: 'message_start', message: { id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], usage: { input_tokens: input, output_tokens: 1, ...extra } } });
+  ev({ type: 'message_start', message: { id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-sonnet-5-5', content: [], usage: { input_tokens: input, output_tokens: 1, ...extra } } });
 const open = (index: number, block: Record<string, unknown>) => ev({ type: 'content_block_start', index, content_block: block });
 const delta = (index: number, d: Record<string, unknown>) => ev({ type: 'content_block_delta', index, delta: d });
 const close = (index: number) => ev({ type: 'content_block_stop', index });
@@ -21,7 +21,7 @@ const textBlock = (index: number, ...parts: string[]) => open(index, { type: 'te
 const toolBlock = (index: number, id: string, name: string, ...json: string[]) =>
   open(index, { type: 'tool_use', id, name, input: {} }) + json.map((j) => delta(index, { type: 'input_json_delta', partial_json: j })).join('') + close(index);
 
-const REQ: UpstreamReq = { model: 'claude-opus-5-5', maxTokens: 600, temperature: 0.3, messages: [{ role: 'user', content: 'hi' }] };
+const REQ: UpstreamReq = { model: 'claude-sonnet-5-5', maxTokens: 600, temperature: 0.3, messages: [{ role: 'user', content: 'hi' }] };
 const bytes = (chunks: string[]) => new ReadableStream<Uint8Array>({ start(c) { for (const s of chunks) c.enqueue(enc.encode(s)); c.close(); } });
 const upstream = (chunks: string[], status = 200) => () => Promise.resolve(new Response(bytes(chunks), { status }));
 const run = async (chunks: string[]) => {
@@ -216,7 +216,7 @@ describe('failure after output: the stream errors, it is never cut short silentl
 });
 
 describe('through the handler (D-101 failover and breaker rules)', () => {
-  const MAP = JSON.stringify({ 'ss-concierge': { provider: 'anthropic', model: 'claude-opus-5-5', max_tokens: 600, temperature: 0.3, fallback: [{ provider: 'nebius', model: 'n-1' }] } });
+  const MAP = JSON.stringify({ 'ss-concierge': { provider: 'anthropic', model: 'claude-sonnet-5-5', max_tokens: 600, temperature: 0.3, fallback: [{ provider: 'nebius', model: 'n-1' }] } });
   const go = async (r: ReturnType<typeof rig>) => handleChat(await chatRequest(r.clock), r.deps);
   const claude = (chunks: string[], status = 200) => anthropicProvider(KEY, upstream(chunks, status));
 
