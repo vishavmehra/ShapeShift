@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "seabreeze_hotel"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

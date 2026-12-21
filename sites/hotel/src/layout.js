@@ -11,13 +11,14 @@ const NAV = [
   { file: "index.html", key: "nav.home" },
   { file: "rooms.html", key: "nav.rooms" },
   { file: "find-booking.html", key: "nav.find" },
+  { file: "index.html#assistant", key: "nav.assistant" },
 ];
 
 /**
  * @param ctx   the context from context.js
- * @param page  { file, title, page (data-page), script, main (html string) }
+ * @param page  { file, title, page (data-page), script (name or names of js/ modules), styles (extra css/ files), main (html string) }
  */
-export function layout(ctx, { file, title, page, script, main }) {
+export function layout(ctx, { file, title, page, script, styles = [], main }) {
   const hotel = esc(ctx.name("hotel"));
   const nav = NAV.map(
     ({ file: target, key }) =>
@@ -31,7 +32,7 @@ export function layout(ctx, { file, title, page, script, main }) {
 <meta name="color-scheme" content="light dark">
 <title>${esc(ctx.t("title.page", { P1: title, P2: ctx.name("hotel") }))}</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/site.css">
+${["site", ...styles].map((name) => `<link rel="stylesheet" href="css/${name}.css">`).join("\n")}
 </head>
 <body data-page="${page}">
 <a class="skip" href="#main">${esc(ctx.t("a11y.skip"))}</a>
@@ -48,7 +49,7 @@ ${main}
 <footer class="site-footer">
 <div class="wrap"><p>${esc(ctx.t("footer.fiction", { P1: ctx.name("hotel") }))}</p></div>
 </footer>
-${script ? `<script type="module" src="js/${script}.js"></script>\n` : ""}</body>
+${[].concat(script ?? []).map((name) => `<script type="module" src="js/${name}.js"></script>\n`).join("")}</body>
 </html>
 `;
 }

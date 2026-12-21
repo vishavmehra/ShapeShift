@@ -13,7 +13,7 @@
 <header class="site-header">
 <div class="wrap bar">
 <a class="wordmark" href="index.html">Seabreeze Hotel</a>
-<nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="rooms.html">Rooms</a></li><li><a href="find-booking.html">Find a booking</a></li></ul></nav>
+<nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="rooms.html">Rooms</a></li><li><a href="find-booking.html">Find a booking</a></li><li><a href="index.html#assistant">Ask the assistant</a></li></ul></nav>
 </div>
 </header>
 <main id="main" class="wrap" tabindex="-1">
@@ -21,7 +21,7 @@
 <h1>Check everything</h1>
 <div id="review-missing" hidden>
 <p class="notice">No room is held. Choose a room first.</p>
-<p><a class="btn" href="rooms.html">Choose a room again</a></p>
+<p><a class="btn" href="rooms.html" data-restart>Choose a room again</a></p>
 </div>
 <div id="review-main" hidden>
 <ul class="summary" id="review-list"></ul>
@@ -29,7 +29,7 @@
 <section class="error-summary" tabindex="-1" aria-labelledby="error-summary-h" hidden>
 <h2 id="error-summary-h">There is a problem</h2>
 <ul></ul>
-<p id="error-links" hidden><a href="find-booking.html">Find a booking</a> <a href="rooms.html">Choose a room again</a></p>
+<p id="error-links" hidden><a href="find-booking.html">Find a booking</a> <a href="rooms.html" data-restart>Choose a room again</a></p>
 </section>
 <p><button class="btn" id="book-btn" type="button"></button></p>
 </div>

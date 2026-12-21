@@ -2,8 +2,10 @@
 // guest's name and email, then goes to the review page.
 import { loadSite } from "./site.js";
 import { $, showErrors } from "./ui.js";
+import { pageSync } from "./page-sync.js";
 
 const site = await loadSite();
+const sync = pageSync(site);
 const draft = site.draft.get();
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -47,7 +49,7 @@ function start(held) {
 
   $("#release").addEventListener("click", () => {
     site.actions.release_hold({ holdId: held.holdId });
-    site.draft.clear();
+    sync.afterRelease(held.holdId);
     location.assign("rooms.html");
   });
 }
@@ -80,12 +82,13 @@ function watchHold(held) {
   tick();
   more.addEventListener("click", () => {
     try {
-      expiresAt = Date.parse(site.actions.extend_hold({ holdId: held.holdId }).expiresAt);
+      const extended = site.actions.extend_hold({ holdId: held.holdId });
+      sync.afterExtend(held.holdId, extended);
+      expiresAt = Date.parse(extended.expiresAt);
     } catch {
       status.textContent = site.t("hold.ended");
       return;
     }
-    site.draft.set({ ...site.draft.get(), expiresAt: new Date(expiresAt).toISOString() });
     warned = false;
     more.hidden = true;
     showUntil();

@@ -99,6 +99,41 @@ export function createHotelBackend({ hotel, rooms, glossary, copy, store, clock 
   };
   const iso = (ms) => new Date(ms).toISOString();
 
+  /** The checks hold_room makes before it holds anything. Changes nothing. */
+  const checkStay = (args) => {
+    const { room: roomId, checkIn, nights, guests } = parse("hold_room", args);
+    const room = findRoom(roomId);
+    if (guests > room.maxGuests) throw new HotelError("GUESTS_EXCEEDED", "guests");
+    if (!inWindow(checkIn)) throw new HotelError("DATE_RANGE", "checkIn");
+    if (!isFree(checkIn, nights)) throw new HotelError("DATE_FULL", "checkIn");
+    return { roomId, checkIn, nights, guests };
+  };
+  /** The checks book_room makes on a hold and the stay it is meant for. Changes nothing. */
+  const checkBook = (state, args) => {
+    const { holdId, room: roomId, checkIn, nights, guests } = parse("book_room", args);
+    const hold = requireHold(state, holdId);
+    const same = hold.room === roomId && hold.checkIn === checkIn && hold.nights === nights && hold.guests === guests;
+    if (!same) throw new HotelError("HOLD_MISMATCH", "holdId");
+    return { holdId, roomId, checkIn, nights, guests };
+  };
+  /**
+   * What an action would do, for the confirmation dialog: the read-only check of each write and
+   * irreversible action. Throws the same HotelError the action would; changes nothing.
+   */
+  const preview = (action, args) => {
+    const state = store.load() ?? freshState();
+    if (action === "hold_room") return checkStay(args);
+    if (action === "book_room") {
+      const stay = checkBook(state, args);
+      return { ...stay, ...quote(stay.roomId, stay.nights) };
+    }
+    const { holdId } = parse(action, args);
+    const hold = state.holds[holdId];
+    if (action === "release_hold" && (!hold || hold.state === "booked")) throw new HotelError("HOLD_UNKNOWN", "holdId");
+    if (action === "extend_hold") requireHold(state, holdId);
+    return { holdId, roomId: hold.room, checkIn: hold.checkIn, nights: hold.nights, guests: hold.guests };
+  };
+
   const actions = {
     search_rooms(args) {
       const { checkIn, nights, guests } = parse("search_rooms", args);
@@ -125,7 +160,7 @@ export function createHotelBackend({ hotel, rooms, glossary, copy, store, clock 
         name: nameOf(room.id),
         floor: room.floor,
         stepFree: room.stepFree,
-        shower: t(`room.shower.${room.shower}`),
+        shower: room.shower ? t(`room.shower.${room.shower}`) : null, // null = not stated
         breakfast,
         cancellationTerm: termOf(room.cancellation),
         cleaningFee: room.cleaningFee,
@@ -146,11 +181,7 @@ export function createHotelBackend({ hotel, rooms, glossary, copy, store, clock 
     },
 
     hold_room(args) {
-      const { room: roomId, checkIn, nights, guests } = parse("hold_room", args);
-      const room = findRoom(roomId);
-      if (guests > room.maxGuests) throw new HotelError("GUESTS_EXCEEDED", "guests");
-      if (!inWindow(checkIn)) throw new HotelError("DATE_RANGE", "checkIn");
-      if (!isFree(checkIn, nights)) throw new HotelError("DATE_FULL", "checkIn");
+      const { roomId, checkIn, nights, guests } = checkStay(args);
       return withState((state) => {
         const id = nextId(state, "hold", hotel.holdPrefix, hotel.holdSeqStart);
         const expiresAtMs = nowMs() + holdMs;
@@ -179,19 +210,16 @@ export function createHotelBackend({ hotel, rooms, glossary, copy, store, clock 
     },
 
     book_room(args, slyData) {
-      const { holdId, room: roomId, checkIn, nights, guests } = parse("book_room", args);
+      parse("book_room", args);
       const [problem] = check(contracts.book_room.slySchema, slyData ?? {});
       if (problem) {
         throw new HotelError("DETAILS_INVALID", problem.path.replace(/^\$\.?/, ""), problem.rule);
       }
       return withState((state) => {
-        const hold = requireHold(state, holdId);
-        const same =
-          hold.room === roomId && hold.checkIn === checkIn && hold.nights === nights && hold.guests === guests;
-        if (!same) throw new HotelError("HOLD_MISMATCH", "holdId");
+        const { holdId, roomId, checkIn, nights, guests } = checkBook(state, args);
         const { total } = quote(roomId, nights);
         const bookingId = nextId(state, "booking", hotel.bookingPrefix, hotel.bookingSeqStart);
-        hold.state = "booked";
+        state.holds[holdId].state = "booked";
         state.byHold[holdId] = bookingId;
         state.bookings[bookingId] = { holdId, room: roomId, checkIn, nights, guests, total };
         return { bookingId, total, status: "confirmed" };
@@ -208,6 +236,6 @@ export function createHotelBackend({ hotel, rooms, glossary, copy, store, clock 
   return {
     actions,
     contracts,
-    helpers: { quote, nearestFreeDates, bookableWindow, nameOf, termOf, roomList, maxCapacity },
+    helpers: { quote, preview, nearestFreeDates, bookableWindow, nameOf, termOf, roomList, maxCapacity },
   };
 }

@@ -59,8 +59,9 @@ test("every field has a visible label, ids are unique, links and scripts resolve
     }
     for (const [, href] of html.matchAll(/<a [^>]*href="([^"]+)"/g)) {
       if (href.startsWith("#")) assert.ok(ids.includes(href.slice(1)), `${file}: ${href}`);
-      else assert.ok(existsSync(siteDir + href.split("?")[0]), `${file}: link ${href}`);
+      else assert.ok(existsSync(siteDir + href.split(/[?#]/)[0]), `${file}: link ${href}`);
     }
+    for (const [, href] of html.matchAll(/<link [^>]*href="([^"]+)"/g)) assert.ok(existsSync(siteDir + href), `${file}: ${href}`);
     for (const [, src] of html.matchAll(/<script [^>]*src="([^"]+)"/g)) assert.ok(existsSync(siteDir + src), `${file}: ${src}`);
     for (const [, ref] of html.matchAll(/aria-(?:labelledby|describedby)="([^"]+)"/g)) {
       for (const id of ref.split(" ")) assert.ok(ids.includes(id), `${file}: aria reference ${id}`);

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "seabreeze_hotel",
+      "front_man": "seabreeze_assistant",
+      "aliases": [
+        "seabreeze_hotel",
+        "seabreeze_assistant"
+      ],
+      "url": "seabreeze_hotel"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

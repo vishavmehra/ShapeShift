@@ -43,8 +43,8 @@ export const contracts = {
       id: roomId,
       name: { type: "string" },
       floor: { type: "integer", minimum: 0 },
-      stepFree: { type: "boolean" },
-      shower: { type: "string" },
+      stepFree: { type: ["boolean", "null"] }, // null = not stated
+      shower: { type: ["string", "null"] }, // null = not stated
       breakfast: { type: "string" },
       cancellationTerm: { type: "string" },
       cleaningFee: price,
@@ -64,16 +64,20 @@ export const contracts = {
     effect: "write", // reversible through release_hold
     inputSchema: strictObject(stayArgs),
     outputSchema: strictObject({ holdId, expiresAt }),
+    // Fields the runtime confirmation dialog shows, in order (decisions D-42). All labels are copy keys.
+    reviewDetails: ["room", "checkIn", "nights", "guests", "holdMinutes"],
   },
   release_hold: {
     effect: "write",
     inputSchema: strictObject({ holdId }),
     outputSchema: strictObject({ ok: { type: "boolean" } }),
+    reviewDetails: ["room", "holdId"],
   },
   extend_hold: {
     effect: "write",
     inputSchema: strictObject({ holdId }),
     outputSchema: strictObject({ expiresAt }),
+    reviewDetails: ["room", "holdId", "extraMinutes"],
   },
   book_room: {
     effect: "irreversible",
@@ -88,10 +92,8 @@ export const contracts = {
       guestName: { type: "string", minLength: 1, maxLength: 100 },
       guestEmail: { type: "string", maxLength: 254, pattern: "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" },
     }),
-    // OPEN (docs disagree, reported to the orchestrator): the runtime reviewDetails list.
-    // api-contracts §10C lists room, checkIn, nights, guests, roomCost, cleaningFee, total,
-    // cancellation. constraints §18.1 lists room, checkIn, nights, guests, total, cancellation.
-    // Deliberately not set here until the owner decides.
+    // Fields the runtime confirmation dialog shows, in order (api-contracts §10C, D-39; every fee is shown, I8).
+    reviewDetails: ["room", "checkIn", "nights", "guests", "roomCost", "cleaningFee", "total", "cancellation"],
   },
   find_booking: {
     effect: "read", // reconcile target after an unknown book_room outcome

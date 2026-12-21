@@ -22,8 +22,8 @@
       "breakfastPerPersonPerDay": 450,
       "cancellation": "T.freeCancel48",
       "floor": 2,
-      "stepFree": false,
-      "shower": "notStated",
+      "stepFree": null,
+      "shower": null,
       "features": ["lift", "grabBars"]
     },
     {
@@ -34,8 +34,8 @@
       "breakfast": "included",
       "cancellation": "T.freeCancel7d",
       "floor": 3,
-      "stepFree": false,
-      "shower": "notStated",
+      "stepFree": null,
+      "shower": null,
       "features": ["lift", "visualAlarm"]
     },
     {
@@ -46,8 +46,8 @@
       "breakfast": "none",
       "cancellation": "T.nonRefundable",
       "floor": 1,
-      "stepFree": false,
-      "shower": "notStated",
+      "stepFree": null,
+      "shower": null,
       "features": ["stairsOnly"]
     }
   ]

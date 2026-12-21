@@ -1,5 +1,5 @@
 {
-  "meta": { "locale": "en-IN", "version": 1, "reviewedBy": "pending", "reviewedOn": null },
+  "meta": { "locale": "en-IN", "version": 1, "reviewedBy": "pending" },
 
   "step.dates.title": { "text": "When do you arrive?" },
   "step.dates.title.plain": { "text": "Your arrival day" },
@@ -155,7 +155,6 @@
   "room.access.visualAlarm": { "text": "Visual fire alarm" },
   "room.access.stairsOnly": { "text": "Stairs only" },
   "room.shower.rollIn": { "text": "Roll-in shower" },
-  "room.shower.notStated": { "text": "Not stated" },
   "room.breakfast.extra": {
     "text": "Breakfast is extra: ⟦N1⟧ per person per day. It is not in the total.",
     "params": ["perPersonPerDay"]
@@ -181,5 +180,84 @@
   "find.ref.label": { "text": "Hold reference" },
   "find.ref.hint": { "text": "For example, H-1001" },
   "find.submit": { "text": "Find booking" },
-  "find.none": { "text": "We found no booking for ⟦P1⟧.", "params": ["holdId"] }
+  "find.none": { "text": "We found no booking for ⟦P1⟧.", "params": ["holdId"] },
+
+  "nav.assistant": { "text": "Ask the assistant" },
+  "assistant.title": { "text": "Ask the assistant" },
+  "assistant.intro": {
+    "text": "The assistant can look up rooms, fees and times, and hold a room for you. It asks you before it holds, extends, releases or books a room."
+  },
+  "assistant.note": {
+    "text": "Your messages go to an AI service: this site's, or your own if you add a key in the settings below. Your name and email never go to it. You type those on the booking page."
+  },
+  "assistant.status.loading": {
+    "text": "Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly."
+  },
+  "assistant.status.needsKey": { "text": "The assistant needs your AI provider key. Add it in AI model settings below." },
+  "assistant.status.ready": { "text": "The assistant is connected to this page." },
+  "assistant.status.failed": { "text": "The assistant could not load. You can still use the page directly." },
+  "assistant.greeting": {
+    "text": "I can look up rooms, fees and times, and hold a room for you. I ask before I hold or book anything. You enter your name and email on the booking page, not here."
+  },
+  "assistant.bundle": {
+    "text": "Nothing ran. \"⟦P1⟧\" needs its own confirmation, so ask the assistant to do that on its own.",
+    "params": ["button"]
+  },
+  "assistant.technical": { "text": "Technical details" },
+  "assistant.dialog.hold_room.title": { "text": "Hold this room?" },
+  "assistant.dialog.hold_room.sentence": {
+    "text": "We will hold this room for you for ⟦N1⟧ minutes. Nothing is charged.",
+    "params": ["minutes"]
+  },
+  "assistant.dialog.hold_room.confirm": { "text": "Hold the room" },
+  "assistant.dialog.hold_room.decline": { "text": "Don't hold" },
+  "assistant.dialog.release_hold.title": { "text": "Release this room?" },
+  "assistant.dialog.release_hold.sentence": { "text": "The room goes back to the free rooms." },
+  "assistant.dialog.release_hold.confirm": { "text": "Release the room" },
+  "assistant.dialog.release_hold.decline": { "text": "Keep the hold" },
+  "assistant.dialog.extend_hold.title": { "text": "Hold the room for longer?" },
+  "assistant.dialog.extend_hold.sentence": {
+    "text": "We will hold it for ⟦N1⟧ minutes from now.",
+    "params": ["minutes"]
+  },
+  "assistant.dialog.extend_hold.confirm": { "text": "Hold for longer" },
+  "assistant.dialog.extend_hold.decline": { "text": "Don't extend" },
+  "assistant.label.room": { "text": "Room" },
+  "assistant.label.checkIn": { "text": "Check-in" },
+  "assistant.label.nights": { "text": "Nights" },
+  "assistant.label.guests": { "text": "Guests" },
+  "assistant.label.roomCost": { "text": "Room cost" },
+  "assistant.label.cleaningFee": { "text": "Cleaning fee" },
+  "assistant.label.total": { "text": "Total" },
+  "assistant.label.cancellation": { "text": "Cancellation" },
+  "assistant.label.holdId": { "text": "Hold reference" },
+  "assistant.label.holdMinutes": { "text": "Held for" },
+  "assistant.label.extraMinutes": { "text": "Held for, from now" },
+  "count.minutes": { "text": "⟦N1⟧ minutes", "params": ["minutes"] },
+  "count.minutes.one": { "text": "⟦N1⟧ minute", "params": ["minutes"] },
+
+  "reason.VALIDATION": { "text": "The request was refused. Check ⟦P1⟧ and try again.", "params": ["field"] },
+  "reason.DATE_RANGE": {
+    "text": "Check-in must be a day from ⟦D1⟧ (⟦D2⟧) to ⟦D3⟧ (⟦D4⟧), in hotel time. Ask the visitor for another date.",
+    "params": ["fromLong", "fromIso", "toLong", "toIso"]
+  },
+  "reason.DATE_FULL": {
+    "text": "Some of those nights are full. The nearest free check-in dates are ⟦P1⟧.",
+    "params": ["isoDates"]
+  },
+  "reason.DATE_FULL.none": {
+    "text": "Some of those nights are full, and no check-in date near them is free. Ask the visitor to try other dates."
+  },
+  "reason.GUESTS_EXCEEDED": { "text": "This room takes up to ⟦N1⟧ guests.", "params": ["maxGuests"] },
+  "reason.ROOM_UNKNOWN": { "text": "There is no such room. Use a room id from the search results." },
+  "reason.HOLD_UNKNOWN": { "text": "No hold has that reference." },
+  "reason.HOLD_ENDED": {
+    "text": "That hold has ended, so the room is no longer held. Hold it again if the visitor still wants it."
+  },
+  "reason.HOLD_USED": { "text": "That hold has already been used for a booking." },
+  "reason.HOLD_MISMATCH": { "text": "The room, dates or guests do not match the held room. Nothing was booked." },
+  "reason.DETAILS_INVALID": {
+    "text": "The assistant cannot see the guest's name and email, so it cannot book. Tell the visitor to finish the booking on the Your details page. Do not ask for them in the chat."
+  },
+  "reason.DECLINED": { "text": "The visitor chose not to do this. Nothing changed." }
 }

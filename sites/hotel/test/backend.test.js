@@ -20,6 +20,33 @@ const sly = { guestName: "Asha Verma", guestEmail: "asha@example.com" };
 const throwsCode = (fn, code, field) =>
   assert.throws(fn, (e) => e instanceof HotelError && e.code === code && (field === undefined || e.field === field));
 
+test("review details per write and irreversible action (api-contracts 10C, I8, D-39, D-42)", () => {
+  const details = (name) => contracts[name].reviewDetails;
+  assert.deepEqual(details("hold_room"), ["room", "checkIn", "nights", "guests", "holdMinutes"]);
+  assert.deepEqual(details("release_hold"), ["room", "holdId"]);
+  assert.deepEqual(details("extend_hold"), ["room", "holdId", "extraMinutes"]);
+  // book_room shows every fee, so the cleaning fee is never hidden.
+  assert.deepEqual(details("book_room"), [
+    "room", "checkIn", "nights", "guests", "roomCost", "cleaningFee", "total", "cancellation",
+  ]);
+  // Reads are never confirmed, so they have no review details.
+  for (const name of ["search_rooms", "get_room_details", "get_policies", "find_booking"]) {
+    assert.equal(details(name), undefined);
+  }
+  // Every label comes from the copy table.
+  const { copy } = loadSite();
+  for (const name of ["hold_room", "release_hold", "extend_hold", "book_room"]) {
+    for (const field of details(name)) assert.ok(`assistant.label.${field}` in copy, `missing label for ${field}`);
+  }
+});
+
+test("data contracts carry a version and no null date (CLAUDE 4.6)", () => {
+  const { glossary, copy } = loadSite();
+  assert.equal(glossary.version, 1);
+  assert.equal(copy.meta.version, 1);
+  assert.ok(!("reviewedOn" in copy.meta), "reviewedOn is left out until a review date exists");
+});
+
 test("effect levels are honest (api-contracts 10C)", () => {
   const effects = Object.fromEntries(Object.entries(contracts).map(([k, v]) => [k, v.effect]));
   assert.deepEqual(effects, {
@@ -125,6 +152,12 @@ test("get_room_details states the doc facts plainly", () => {
     cleaningFee: 600,
     accessibility: ["Ground floor", "Step-free entrance", "Roll-in shower"],
   });
+  // Not stated means null, never false: the docs state step-free access and a roll-in shower
+  // for the Garden room only.
+  for (const id of ["seaview", "harbour", "budget"]) {
+    assert.equal(d(id).stepFree, null);
+    assert.equal(d(id).shower, null);
+  }
   assert.deepEqual(d("seaview").accessibility, ["2nd floor", "Lift", "Grab bars"]);
   assert.equal(d("seaview").breakfast, "Breakfast is extra: ₹450 per person per day. It is not in the total.");
   assert.equal(d("seaview").cancellationTerm, "Free cancellation until 48 hours before arrival");

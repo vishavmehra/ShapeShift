@@ -5,7 +5,7 @@ import { errorSummary, esc, layout } from "./layout.js";
 
 const missing = (ctx, id, messageKey) => `<div id="${id}" hidden>
 <p class="notice">${esc(ctx.t(messageKey))}</p>
-<p><a class="btn" href="rooms.html">${esc(ctx.t("book.choose.again"))}</a></p>
+<p><a class="btn" href="rooms.html" data-restart>${esc(ctx.t("book.choose.again"))}</a></p>
 </div>`;
 
 export function book(ctx) {
@@ -18,7 +18,7 @@ ${missing(ctx, "book-missing", "error.hold.missing")}
 <p id="hold-ref"></p>
 <div id="hold-status" role="status"></div>
 <p><button class="btn btn-secondary" id="hold-more" type="button" hidden>${esc(t("hold.more"))}</button></p>
-<p id="hold-again" hidden><a class="btn" href="rooms.html">${esc(t("book.choose.again"))}</a></p>
+<p id="hold-again" hidden><a class="btn" href="rooms.html" data-restart>${esc(t("book.choose.again"))}</a></p>
 <div class="panel">
 ${errorSummary(ctx)}
 <form id="details-form" novalidate>
@@ -45,7 +45,7 @@ ${errorSummary(ctx)}
 
 export function review(ctx) {
   const { t } = ctx;
-  const links = `<p id="error-links" hidden><a href="find-booking.html">${esc(t("nav.find"))}</a> <a href="rooms.html">${esc(t("book.choose.again"))}</a></p>`;
+  const links = `<p id="error-links" hidden><a href="find-booking.html">${esc(t("nav.find"))}</a> <a href="rooms.html" data-restart>${esc(t("book.choose.again"))}</a></p>`;
   const main = `<h1>${esc(t("step.review.title"))}</h1>
 ${missing(ctx, "review-missing", "error.hold.missing")}
 <div id="review-main" hidden>

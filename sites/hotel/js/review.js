@@ -3,8 +3,10 @@
 import { loadSite } from "./site.js";
 import { $, setList, showErrors } from "./ui.js";
 import { addDays } from "../backend/dates.js";
+import { pageSync } from "./page-sync.js";
 
 const site = await loadSite();
+const sync = pageSync(site);
 const draft = site.draft.get();
 
 if (!draft?.holdId || !draft.guestName || !draft.guestEmail) {
@@ -54,19 +56,18 @@ function render(held) {
   $("#confirm-no").addEventListener("click", () => dialog.close());
   $("#confirm-yes").addEventListener("click", () => {
     dialog.close();
-    book(held, { total, roomName, cancellation });
+    book(held);
   });
 }
 
-function book(held, shown) {
+function book(held) {
   const stay = { room: held.room, checkIn: held.checkIn, nights: held.nights, guests: held.guests };
   try {
     const out = site.actions.book_room(
       { holdId: held.holdId, ...stay },
       { guestName: held.guestName, guestEmail: held.guestEmail },
     );
-    site.receipt.set({ ...stay, bookingId: out.bookingId, total: out.total, cancellation: shown.cancellation });
-    site.draft.clear();
+    sync.afterBook({ holdId: held.holdId, ...stay }, out);
     location.assign("confirmation.html");
   } catch (error) {
     const ended = error.code === "HOLD_ENDED";

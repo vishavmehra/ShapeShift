@@ -1,0 +1,106 @@
+// Mounts the assistant on the home page (skill templates/site.js, shaped for this site).
+// It boots the reference runtime in #agent-app, shows the visitor a dialog before any hold, release,
+// extension or booking, and leaves the page working when the assistant cannot load.
+// The runtime is imported, never edited. Seams used are marked VERIFY IN RUNTIME with the seam's
+// source in scratchpad/research/seams.txt.
+import { loadSite } from "./site.js";
+import { dialogContent, hasDialog, openDialog } from "./assistant-review.js";
+import { gate, ledger } from "./write-gate.js";
+
+export class AssistantMount {
+  static site = null;
+
+  /** Boot the runtime and report the result in the status line. Returns the engine, or null. */
+  static async start() {
+    const status = document.querySelector("#assistant-status");
+    try {
+      const site = await loadSite();
+      AssistantMount.site = site;
+      const siteBase = new URL("../", import.meta.url).href;
+      // Load the runtime here, so a missing or broken runtime is reported too.
+      const { boot } = await import("../runtime/index.js");
+      // VERIFY IN RUNTIME: boot(rootSelector, {originUrl, sandboxWorkerUrl}) returns {engine} (index.js:22, :114-120; seams.txt 3.1)
+      const booted = await boot("#agent-app", {
+        originUrl: siteBase,
+        sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
+      });
+      // mountApp installs a default onActionConfirm, so ours goes in after boot() resolves (seams.txt 3.1).
+      // VERIFY IN RUNTIME: engine.onActionConfirm(items) -> Promise<boolean>, and a throw reaches the agent as "Error from tool" (engine.js:136; seams.txt 3.6)
+      AssistantMount.defaultReview = booted.engine.onActionConfirm;
+      booted.engine.onActionConfirm = AssistantMount.review;
+      gate.askWrite = AssistantMount.askWrite;
+      const needsKey = AssistantMount.needsKey(booted.engine);
+      status.textContent = site.t(needsKey ? "assistant.status.needsKey" : "assistant.status.ready");
+      if (!needsKey) AssistantMount.greet();
+      return booted.engine;
+    } catch (error) {
+      // The page must keep working without the assistant.
+      status.textContent = AssistantMount.site
+        ? AssistantMount.site.t("assistant.status.failed")
+        : status.textContent;
+      console.error("Assistant startup failed", error);
+      return null;
+    }
+  }
+
+  /** True when the chat needs the visitor's key before it can answer (as the runtime's own badge does, ui.js). */
+  static needsKey(engine) {
+    // VERIFY IN RUNTIME: engine.mockLLM, engine.publisherFundedLLM and engine.byokKey (skill templates/site.js needsKey)
+    return !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
+  }
+
+  /** Replace the runtime's general first chat message with the greeting. */
+  static greet() {
+    // VERIFY IN RUNTIME: the first bot message is #ns-msgs .ns-msg.bot and the chat input is #ns-input (ui.js; seen in a browser at 59efd72)
+    const first = document.querySelector("#ns-msgs .ns-msg.bot");
+    if (first) first.textContent = AssistantMount.site.t("assistant.greeting");
+  }
+
+  /**
+   * Ask the visitor to confirm actions before they run. This site's holds, releases, extensions and
+   * bookings get this site's dialog; anything else gets the runtime's own.
+   * @throws Error with the site's reason when its own check refuses the call, or when a chat form
+   *         bundles one of these actions with others.
+   */
+  static async review(items) {
+    const { site } = AssistantMount;
+    const pageOrigin = new URL(document.URL).origin;
+    const ours = (item) => item.origin === pageOrigin && hasDialog(item.action);
+    if (items.length > 1) {
+      const bundled = items.find(ours);
+      const label = (item) => (item.action === "book_room" ? "confirm.yes" : `assistant.dialog.${item.action}.confirm`);
+      if (bundled) throw new Error(site.t("assistant.bundle", { P1: site.t(label(bundled)) }));
+    }
+    let confirmed;
+    if (items.length === 1 && ours(items[0])) {
+      const content = dialogContent(site, items[0]);
+      // A dialog would offer a button that cannot work. The agent gets the site's reason instead.
+      if (content.refusal) throw new Error(content.refusal);
+      confirmed = await new Promise(openDialog.bind(null, site, content));
+      if (confirmed) ledger.note(items); // so a write that was confirmed here is not asked about again
+    } else {
+      confirmed = await AssistantMount.defaultReview(items);
+    }
+    AssistantMount.keepFocusInChat();
+    return confirmed;
+  }
+
+  /** The dialog for a write called as a model tool, which the runtime does not confirm (runner.js:551-552). */
+  static async askWrite(item) {
+    const content = dialogContent(AssistantMount.site, item);
+    if (content.refusal) return false;
+    const confirmed = await new Promise(openDialog.bind(null, AssistantMount.site, content));
+    AssistantMount.keepFocusInChat();
+    return confirmed;
+  }
+
+  /** Put focus back in the chat input when the dialog left it on the page body. */
+  static keepFocusInChat() {
+    if (document.activeElement === document.body || document.activeElement === null) {
+      document.querySelector("#ns-input")?.focus();
+    }
+  }
+}
+
+// Boot only in a browser. Node tests import this file to check the dialog's words.
+if (typeof window !== "undefined") await AssistantMount.start();

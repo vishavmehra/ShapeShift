@@ -1,0 +1,83 @@
+{
+  "brand": "Seabreeze Hotel Assistant",
+  "networks": [
+    {
+      "name": "seabreeze_hotel",
+      "front_man": "seabreeze_assistant",
+      "hocon": "./seabreeze_hotel.network.json",
+      "description": "Ask about rooms, prices, fees and access features, check which rooms are free, and hold a room for a few minutes.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Which room has step-free access, and what does each room cost per night?",
+        "Is a room free for two guests for two nights from 20 March 2027?",
+        "Hold the Garden room for two guests for two nights from 10 April 2027.",
+        "What time is check-in and check-out, and are taxes included?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "/llm/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://openrouter.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "seabreeze_hotel",
+    "front_man": "seabreeze_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#14566f"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "seabreeze_hotel",
+        "front_man": "seabreeze_assistant",
+        "aliases": [
+          "seabreeze_hotel",
+          "seabreeze_assistant"
+        ],
+        "url": "seabreeze_hotel"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "search_rooms",
+      "get_room_details",
+      "get_policies",
+      "hold_room",
+      "release_hold",
+      "extend_hold",
+      "book_room",
+      "find_booking"
+    ]
+  }
+}

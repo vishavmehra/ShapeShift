@@ -1,5 +1,6 @@
 // Pages that browse the hotel: home, rooms list, one page per room.
 import { arch } from "./art.js";
+import { assistantSection } from "./assistant-section.js";
 import { esc, layout, stayForm } from "./layout.js";
 
 const li = (items) => items.map((text) => `<li>${esc(text)}</li>`).join("");
@@ -56,8 +57,16 @@ ${li([
 ])}
 <li>${esc(t("home.policy.find"))} <a href="find-booking.html">${esc(t("home.policy.find.link"))}</a></li>
 </ul>
-</section>`;
-  return layout(ctx, { file: "index.html", title: t("home.title"), page: "home", script: "search", main });
+</section>
+${assistantSection(ctx)}`;
+  return layout(ctx, {
+    file: "index.html",
+    title: t("home.title"),
+    page: "home",
+    script: ["search", "assistant"],
+    styles: ["assistant"],
+    main,
+  });
 }
 
 export function rooms(ctx) {

@@ -2,8 +2,10 @@
 import { loadSite } from "./site.js";
 import { $, showErrors } from "./ui.js";
 import { setupStayForm, readStay, fullDateMessage } from "./stay-form.js";
+import { pageSync } from "./page-sync.js";
 
 const site = await loadSite();
+const sync = pageSync(site);
 const form = $(".stay-form");
 const roomId = form.dataset.room;
 const limits = setupStayForm(site, form);
@@ -30,15 +32,6 @@ form.addEventListener("submit", (event) => {
     return showErrors(site, [{ field: "checkIn", message: holdFailed(error, values) }]);
   }
   // A hold on another room is released so holds do not pile up; name and email are kept.
-  const previous = site.draft.get();
-  if (previous?.holdId) site.actions.release_hold({ holdId: previous.holdId });
-  site.draft.set({
-    ...values,
-    room: roomId,
-    holdId: hold.holdId,
-    expiresAt: hold.expiresAt,
-    guestName: previous?.guestName,
-    guestEmail: previous?.guestEmail,
-  });
+  sync.afterHold({ room: roomId, ...values }, hold);
   location.assign("book.html");
 });
