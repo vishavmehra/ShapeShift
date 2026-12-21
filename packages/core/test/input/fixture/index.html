@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- Host page for keyboard.pw.ts: a shaped screen as the renderer makes it (data-ss-action and data-ss-field on real catalog elements), plus one plain button outside the adapter for a baseline. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SHAPESHIFT input fixture</title>
+    <link rel="stylesheet" href="./dist/shapeshift.css" />
+  </head>
+  <body>
+    <main id="ss-root">
+      <h1 tabindex="-1">Choose a room</h1>
+      <ss-choice-cards id="rooms" data-ss-field="room" data-ss-action="choose"></ss-choice-cards>
+      <label>Note <input id="note" type="text" /></label>
+      <ss-button label="Back" data-ss-action="back"></ss-button>
+      <ss-button label="Continue" data-ss-action="continue"></ss-button>
+      <ss-choice-list id="immediate" legend="Pick a meal" name="meal" mode="immediate" data-ss-field="meal" data-ss-action="choose"></ss-choice-list>
+      <ss-choice-list id="radios" legend="Pick a floor" name="floor" data-ss-field="floor"></ss-choice-list>
+    </main>
+    <div id="plain"><button id="plain-button" type="button">Plain button</button></div>
+    <script src="./dist/keyboard.js"></script>
+  </body>
+</html>
