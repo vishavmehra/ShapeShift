@@ -1,7 +1,8 @@
 // Copy keys and bindings to text, for the renderer. Every string a component shows leaves here:
 // from `resolveCopy` (the only SafeText producer, I4) or from a bound data value (textContent only).
-import type { BindingPath, CopyKey, CopyTable, Glossary, PlanParams, SafeText, TextRef } from '../../types';
+import type { BindingPath, CopyKey, CopyTable, Glossary, PlanParams, SafeText, TextRef, VaultReader } from '../../types';
 import { resolveCopy, entryFor } from '../../text/resolve';
+import { visible } from '../../text/visible';
 import { tokenNames } from '../../text/tables';
 import type { ParamValue } from '../../text/format';
 import { isBindingPath, lastSegment } from '../plan-walk';
@@ -17,6 +18,8 @@ export interface RenderEnv {
   readonly plain?: boolean;
   readonly data: DataSource;
   readonly currencyOf: CurrencyOf;
+  /** Reads a personal value for a `$vault.<field>` review line (D-111). Absent: such a line fails the render. */
+  readonly vault?: VaultReader;
 }
 
 export interface KeyOptions {
@@ -33,6 +36,8 @@ export interface Texts {
   ref(ref: TextRef, options?: KeyOptions): string;
   /** A bound data value as text; `price` demands a currency. */
   bound(path: BindingPath, scope: Scope, price?: boolean): string;
+  /** A `$vault.<field>` as text, for a review line only (D-111). Faults naming the field, never a value. */
+  vault(path: BindingPath): string;
   /** A bound data value as lines: one per item of a list of strings, else one (D-99). */
   boundLines(path: BindingPath, scope: Scope, price?: boolean): string[];
   /** A copy key (one line) or a bound data value, as lines. */
@@ -67,10 +72,18 @@ export function makeTexts(env: RenderEnv): Texts {
   const boundLines: Texts['boundLines'] = (path, scope, price = false) =>
     linesOf(readBinding(path, env.data, scope), lastSegment(path), display, price);
 
+  const vault: Texts['vault'] = (path) => {
+    const field = lastSegment(path);
+    const value = env.vault?.reveal(field);
+    if (value === undefined || value === '') return fault(`no vault value for ${field}`);
+    return visible(value); // as typed: no glossary or date formatting, no cut; hidden characters shown by code
+  };
+
   return {
     key,
     bound,
     boundLines,
+    vault,
     ref: (ref, o = {}) => (isBindingPath(ref) ? bound(ref, o.scope ?? {}) : key(ref, o)),
     refLines: (ref, o = {}) => (isBindingPath(ref) ? boundLines(ref, o.scope ?? {}) : [key(ref, o)]),
   };

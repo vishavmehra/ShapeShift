@@ -13,7 +13,9 @@ import { distinctTokenIds } from '../text/placeholders';
 
 export type CopyMap = ReadonlyMap<CopyKey, CopyEntry>;
 
-export const isBindingPath = (s: string): s is BindingPath => /^\$(data|flow|item|hidden)\./.test(s);
+export const isBindingPath = (s: string): s is BindingPath => /^\$(data|flow|item|hidden|vault)\./.test(s);
+/** `$vault.<field>` (D-111): a personal value drawn in a review line, read from the vault at render time. */
+export const isVaultPath = (s: string): boolean => s.startsWith('$vault.');
 export const lastSegment = (path: string): string => path.slice(path.lastIndexOf('.') + 1);
 
 /** `$flow.book_room` to `book_room`; anything else to `undefined`. */
@@ -88,7 +90,7 @@ export function controls(node: ScreenNode): Control[] {
   return out;
 }
 
-/** Every binding that reads data (`$data`, `$item`, `$hidden`), for the type check of I2. */
+/** Every binding that reads data (`$data`, `$item`, `$hidden`, `$vault`), for the type check of I2. */
 export function dataPaths(node: ScreenNode): BindingPath[] {
   const item = node.item;
   const raw: (string | undefined)[] = [
@@ -104,7 +106,7 @@ export function dataPaths(node: ScreenNode): BindingPath[] {
   return some(raw).filter((p): p is BindingPath => isBindingPath(p) && !p.startsWith('$flow.'));
 }
 
-const dataLeaf = (p: string): string[] => (p.startsWith('$data.') || p.startsWith('$item.') ? [lastSegment(p)] : []);
+const dataLeaf = (p: string): string[] => (p.startsWith('$data.') || p.startsWith('$item.') || isVaultPath(p) ? [lastSegment(p)] : []);
 
 /**
  * Data fields the plan puts on screen, by leaf name (the convention of I6 and I8). With a copy

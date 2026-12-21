@@ -17,6 +17,11 @@
       "type": "string",
       "pattern": "^\\$(data|flow|item|hidden)(\\.[A-Za-z0-9_]+)+$"
     },
+    "vaultPath": {
+      "description": "A personal value read from the vault on the device at render time (D-111, SC 3.3.4). The plan holds the field name only. Allowed as a review line value and nowhere else; the key has the shape of a vault key.",
+      "type": "string",
+      "pattern": "^\\$vault\\.[A-Za-z_][A-Za-z0-9_-]{0,63}$"
+    },
     "params": {
       "description": "Placeholder token id (N1, D1, P1, T1) to binding path.",
       "type": "object",
@@ -190,11 +195,14 @@
             },
             {
               "$ref": "#/$defs/binding"
+            },
+            {
+              "$ref": "#/$defs/vaultPath"
             }
           ]
         },
         "kind": {
-          "description": "Absent means text.",
+          "description": "Absent means text. A vault value is never a price (I2).",
           "enum": [
             "text",
             "price",

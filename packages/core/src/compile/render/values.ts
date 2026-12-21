@@ -46,6 +46,8 @@ export function readBinding(path: BindingPath, data: DataSource, scope: Scope): 
   if (root === '$data') return data.at(rest.join('.'));
   if (root === '$item') return walk(scope.item, rest);
   if (root === '$hidden') return rest.join('.') === 'count' ? scope.hidden : undefined;
+  // D-111: a personal value is read by `Texts.vault` for a review line, and by nothing else.
+  if (root === '$vault') return fault('a vault value is shown only in a review line');
   return undefined; // $flow paths are actions, not values
 }
 

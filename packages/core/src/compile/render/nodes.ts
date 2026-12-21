@@ -3,7 +3,7 @@
 // (catalog/ss-*.ts headers). Controls carry `data-ss-action` and `data-ss-field` so the intent layer
 // can turn a tap into a FlowStore event; no values, only action and field names.
 import type { BindingPath, CopyKey, ItemTemplate, JsonValue, RowTemplate, ScreenNode, TextRef } from '../../types';
-import { flowActionName, isBindingPath, isCards, lastSegment } from '../plan-walk';
+import { flowActionName, isBindingPath, isCards, isVaultPath, lastSegment } from '../plan-walk';
 import type { RenderEnv, Texts } from './texts';
 import { el } from './tree';
 import type { Tree } from './tree';
@@ -97,6 +97,10 @@ function review(node: ScreenNode, heading: boolean, c: BuildCtx): Tree {
       // One line per item of a list value, each under the same term (D-99).
       lines: g.lines.flatMap((l) => {
         const term = c.texts.key(l.term, opts);
+        if (isVaultPath(l.value)) {
+          if (l.kind === 'price' || l.kind === 'total') fault('a vault value is not a price');
+          return [{ term, value: c.texts.vault(l.value as BindingPath) }];
+        }
         const values = isBindingPath(l.value) ? c.texts.boundLines(l.value, {}, l.kind === 'price' || l.kind === 'total') : [c.texts.key(l.value, opts)];
         return values.map((value) => ({ term, value, ...(l.kind === undefined ? {} : { kind: l.kind }) }));
       }),

@@ -2,7 +2,7 @@
 // intent, a field control drives an action argument its component can fill, and every data
 // binding resolves in an output schema. PURE.
 import type { ActionContract, ActionName, ActionSchema, ScreenNode, ScreenPlan } from '../../types';
-import { actionPaths, dataPaths, flowActionName, lastSegment } from '../plan-walk';
+import { actionPaths, dataPaths, flowActionName, isVaultPath, lastSegment } from '../plan-walk';
 import { propertySchema, resolvePath } from '../schema-path';
 import { resultOf, violation } from '../violation';
 import type { InvariantResult } from '../violation';
@@ -19,6 +19,11 @@ export interface BindingContext {
   readonly intents: ReadonlySet<string>;
   /** `bind.field` to the action argument it fills. */
   readonly targets: ReadonlyMap<string, FieldTarget>;
+  /**
+   * Names of the FlowGraph's vault fields (`vault: true`): what `$vault.<field>` may name (D-111).
+   * Absent means none, so every vault binding fails: the check closes when it is not told.
+   */
+  readonly vaultFields?: ReadonlySet<string>;
 }
 
 const BUTTONS: ReadonlySet<string> = new Set(['ss-button']);
@@ -102,9 +107,27 @@ function dataFaults(node: ScreenNode, at: string, ctx: BindingContext): string[]
     const list = node.items_from.startsWith('$data.') ? outputOf(node.items_from, ctx) : undefined;
     if (list?.['type'] !== 'array') out.push(`${at}: items_from is not a list`);
   }
+  out.push(...vaultFaults(node, paths, at, ctx));
   const usesItem = paths.some((p) => p.startsWith('$item.'));
   if ((usesItem || node.item !== undefined) && node.items_from === undefined) {
     out.push(`${at}: item template or $item binding outside a list`);
+  }
+  return out;
+}
+
+/**
+ * D-111: `$vault.<field>` is a text review value naming a vault field of the flow, and nothing else
+ * (the schema already says so; this holds if a plan got past it). Faults name the field, never a value.
+ */
+function vaultFaults(node: ScreenNode, paths: readonly string[], at: string, ctx: BindingContext): string[] {
+  const lines = node.c === 'ss-review' ? (node.groups ?? []).flatMap((g) => g.lines) : [];
+  const vaultLines = lines.filter((l) => isVaultPath(l.value));
+  const out: string[] = [];
+  if (paths.filter(isVaultPath).length > vaultLines.length) out.push(`${at}: vault binding outside a review value`);
+  if (vaultLines.some((l) => l.kind === 'price' || l.kind === 'total')) out.push(`${at}: a vault value is not a price`);
+  for (const l of vaultLines) {
+    const field = lastSegment(l.value);
+    if (ctx.vaultFields?.has(field) !== true) out.push(`${at}: vault binding ${field} is not a vault field of the flow`);
   }
   return out;
 }

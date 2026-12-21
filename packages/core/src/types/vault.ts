@@ -27,6 +27,15 @@ export interface VaultRef {
   readonly $vault: VaultKey;
 }
 
+/**
+ * What the renderer may ask of the vault (D-111): one personal value as text, to draw it in a review
+ * line (SC 3.3.4). Read-only, called at render time only, and never for a plan, span or log.
+ */
+export interface VaultReader {
+  /** The stored value, or `undefined` when the vault holds none under `key`. */
+  reveal(key: string): string | undefined;
+}
+
 /** sly_data in SHAPESHIFT's hands (before the port unwraps it for the runtime). */
 export type SlyData = Readonly<Record<string, PiiValue>>;
 

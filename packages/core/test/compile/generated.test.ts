@@ -58,4 +58,15 @@ describe('shipped (generated) validators', () => {
     expect(shipped.siteSpec({ ...(spec as object), version: 2 })).toBe(false);
     expect(shipped.siteSpec({ ...(spec as object), extra: 1 })).toBe(false);
   });
+
+  it('accept a vault value in a review line (D-111) and reject it in any other slot', () => {
+    const review = (value: string) => ({
+      ...plan,
+      nodes: [{ c: 'ss-heading', level: 1, text: 'review.title' }, { c: 'ss-review', groups: [{ id: 'guest', lines: [{ term: 'review.name', value }] }] }],
+    });
+    expect(validatePlan(review('$vault.guestName'), shipped.plan).ok).toBe(true);
+    expect(validatePlan(review('$vault.a.b'), shipped.plan).ok).toBe(false);
+    const block = { ...plan, nodes: [{ c: 'ss-heading', level: 1, text: 'review.title' }, { c: 'ss-text-block', text: '$vault.guestName' }] };
+    expect(validatePlan(block, shipped.plan).ok).toBe(false);
+  });
 });

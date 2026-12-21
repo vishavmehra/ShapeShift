@@ -8,8 +8,11 @@ import type { ClassId } from './derived';
 import type { CopyKey, PlaceholderId } from './copy';
 import type { StepId } from './primitives';
 
-/** The only roots a binding may start from. */
-export type BindingRoot = '$data' | '$flow' | '$item' | '$hidden';
+/**
+ * The only roots a binding may start from. `$vault.<field>` names a personal value the renderer
+ * reads on the device at render time (D-111); the schema allows it only as a review line value.
+ */
+export type BindingRoot = '$data' | '$flow' | '$item' | '$hidden' | '$vault';
 /** For example `$data.search_rooms.count`. */
 export type BindingPath = `${BindingRoot}.${string}`;
 
