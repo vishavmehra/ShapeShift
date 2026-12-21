@@ -55,6 +55,8 @@ export function solve(input: SolveInput): SolveResult {
       class: derived.classId,
       nodes,
       moreDetails: [],
+      // Only a split step has pages (D-64); an unsplit step's plan omits the key.
+      ...(sizes.length > 1 ? { page: { index: i, count: sizes.length } } : {}),
       source: input.source ?? 'live',
     });
   });

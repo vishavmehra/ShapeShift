@@ -118,6 +118,18 @@ export interface ScreenNode {
 export const PLAN_SOURCES = ['shipped', 'cache', 'live'] as const;
 export type PlanSource = (typeof PLAN_SOURCES)[number];
 
+/**
+ * Where one screen sits in a step the solver split (D-64). Present only when the step splits;
+ * a plan of an unsplit step omits it. The h1 copy key is the same on every page; the render
+ * shell adds "Part n of m" from a copy key. The flow sequences pages inside a step.
+ */
+export interface PlanPage {
+  /** 0-based. */
+  readonly index: number;
+  /** Number of pages in the step; at least 2. */
+  readonly count: number;
+}
+
 export interface ScreenPlan {
   readonly v: 1;
   /** Catalog major version the plan is pinned to; a mismatch forces a re-solve. */
@@ -127,5 +139,6 @@ export interface ScreenPlan {
   readonly nodes: readonly ScreenNode[];
   /** Data field paths shown under "More details" (invariant I6). */
   readonly moreDetails: readonly string[];
+  readonly page?: PlanPage;
   readonly source: PlanSource;
 }

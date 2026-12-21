@@ -198,6 +198,16 @@ export const leanAbility: Derived['ability'] = { fittsA: 200, fittsB: 150, error
 // @ts-expect-error a chunk limit is a number or null
 export const badAbility: Derived['ability'] = { fittsA: 200, fittsB: 150, errorRate: 0.04, chunkLimit: 'none' };
 
+// --- D-64: a split step's plans carry a page; the key is optional --------------------------------
+export const pagedPlan: ScreenPlan = { ...plan, page: { index: 1, count: 3 } };
+export const unpagedPlan: ScreenPlan = plan; // an unsplit step omits `page`
+// @ts-expect-error a page needs both index and count
+export const pageNoCount: ScreenPlan = { ...plan, page: { index: 0 } };
+// @ts-expect-error index is a number
+export const pageBadIndex: ScreenPlan = { ...plan, page: { index: '0', count: 2 } };
+// @ts-expect-error no other keys on a page
+export const pageExtra: ScreenPlan = { ...plan, page: { index: 0, count: 2, label: 'Part 1' } };
+
 // --- FlowEvent is a discriminated union -------------------------------------------------------
 export function describe(e: FlowEvent): string {
   switch (e.type) {
