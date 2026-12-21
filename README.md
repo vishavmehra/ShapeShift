@@ -4,7 +4,7 @@
 
 SHAPESHIFT personalises agentic websites for the person using them, above an accessible baseline. On the [Open Agentic Web](https://github.com/cognizant-ai-labs/agentic-web), a site publishes what it can *do* — typed actions with schemas and effect levels — separately from how it *looks*. SHAPESHIFT computes a presentation for one person from those declarations, proves every screen before showing it, and leaves the site's own actions, validation and confirmation untouched.
 
-> Status: in active development for the Open Agentic Web Challenge (submission deadline 2027-01-11). Features marked P1 are planned, not yet built.
+> Status: in active development for the Open Agentic Web Challenge (submission deadline 2027-01-11). Items marked "planned" are not built yet.
 
 ---
 
@@ -50,9 +50,9 @@ SHAPESHIFT does not make a site "compliant". We publish measured results: automa
 packages/core     SHAPESHIFT engine (browser, ES modules)
 packages/cli      shapeshift infer | lint | build | audit
 packages/proxy    same-origin model proxy (Cloudflare Pages Functions + Durable Object)
-sites/steward     the visitor's Steward (an agentic site)
+sites/steward     the visitor's Steward (an agentic site); planned, not built yet
 sites/hotel       demo hotel (Site mode)
-sites/taxi        demo taxi partner (peer)
+sites/taxi        demo taxi partner (peer); planned, not built yet
 tests/            end-to-end, screen-reader, regression and fault-injection suites
 tools/            runtime integrity, model lock, hooks
 ```
@@ -62,11 +62,12 @@ tools/            runtime integrity, model lock, hooks
 ```bash
 npm ci
 npm run check        # types, lint, unit and property tests
-npm run sites:build  # build agent networks with the spec's agentify-website skill
-npm run dev          # local sites with the model proxy in mock mode
+bash tools/fetch-upstream.sh .cache/agentic-web   # the pinned reference-runtime clone that sites:build needs
+npm run sites:build  # build the engine bundle and the sites' agent networks with the spec's agentify-website skill
+npm run dev:mock -w @shapeshift/proxy   # the hotel on http://localhost:8881, model proxy in mock mode
 ```
 
-Optional: bring your own model key through the runtime's AI model settings panel.
+In progress, not available yet: bring your own model key.
 
 ## Acknowledgements
 
