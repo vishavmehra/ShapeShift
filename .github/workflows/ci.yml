@@ -1,0 +1,45 @@
+# CI skeleton (docs/architecture.md §23 stages 1-3). Later stages (component tests, e2e, fault
+# injection, build + sign, nightly VoiceOver and perf) are added by their owners.
+# Actions are pinned by full commit SHA (docs/dependencies.md §7, §12D). The tag is in the comment.
+# size-limit is not wired yet: it needs a plugin package (@size-limit/file) that has no row in
+# docs/dependencies.md.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check (Node 20)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+          cache: npm
+
+      # `npm ci`, never `npm install`: exact versions from package-lock.json (dependencies.md §12D).
+      - run: npm ci
+
+      # Typecheck, lint (including the import-boundary rules) and unit/property tests.
+      - run: npm run check
+
+      # Proves the pre-commit hook in throwaway repos.
+      - run: npm run test:hooks
+
+      # Runtime bytes match tools/runtime-integrity.json (passes while nothing is vendored yet).
+      - run: npm run integrity

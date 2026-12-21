@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# SHAPESHIFT pre-commit hook
+# Enforces CLAUDE.md §5.7: only README.md may be committed among Markdown files,
+# nothing under scratchpad/ may be committed, and runtime/ must stay byte-identical to the pin
+# recorded in tools/runtime-integrity.json (a staged runtime file is allowed only if the
+# integrity check passes, so the first vendoring commit works).
+# Install: git config core.hooksPath tools/hooks
+set -euo pipefail
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+fail=0
+runtime_staged=0
+
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  case "$f" in
+    README.md) ;;                                   # the one allowed Markdown file
+    *.md|*.MD|*.markdown)
+      echo "BLOCKED: Markdown file staged: $f (only README.md may be published)"; fail=1 ;;
+  esac
+  case "$f" in
+    scratchpad/*|*/scratchpad/*)
+      echo "BLOCKED: scratchpad file staged: $f"; fail=1 ;;
+    sites/*/runtime/*)
+      runtime_staged=1 ;;                           # judged by the integrity check below
+  esac
+done <<< "$staged"
+
+if [ "$fail" -ne 0 ]; then
+  echo "Commit refused. See CLAUDE.md §5.7 and docs/constraints.md §1."
+  exit 1
+fi
+
+# Runtime integrity (fast local check; CI runs the full one).
+# Staged runtime files need both the checker and the pin file; without them nothing can vouch for them.
+if [ "$runtime_staged" -eq 1 ] && { [ ! -f tools/check-runtime-integrity.mjs ] || [ ! -f tools/runtime-integrity.json ]; }; then
+  echo "BLOCKED: sites/*/runtime/ file staged but tools/check-runtime-integrity.mjs or tools/runtime-integrity.json is missing"
+  echo "Commit refused. See docs/git-recovery.md §4."
+  exit 1
+fi
+if [ -f tools/check-runtime-integrity.mjs ]; then
+  node tools/check-runtime-integrity.mjs --quiet || { echo "Runtime integrity check failed (docs/git-recovery.md §4)."; exit 1; }
+fi
+exit 0

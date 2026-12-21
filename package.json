@@ -1,0 +1,33 @@
+{
+  "name": "shapeshift",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SHAPESHIFT monorepo root. Workspaces hold the engine, CLI and model proxy.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "packages/core",
+    "packages/cli",
+    "packages/proxy"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "test": "npm run test --workspaces --if-present && vitest run --passWithNoTests tools/test",
+    "build": "npm run build --workspaces --if-present",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "test:hooks": "bash tools/hooks/test-pre-commit.sh",
+    "integrity": "node tools/check-runtime-integrity.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "fast-check": "4.11.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "4.1.12"
+  }
+}

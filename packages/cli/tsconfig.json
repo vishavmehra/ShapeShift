@@ -1,0 +1,6 @@
+{
+  // ponytail: no @types/node yet (not in docs/dependencies.md for this stub). Add it, with a
+  // dependencies.md row, when the first src file imports node:*.
+  "extends": "../../tsconfig.base.json",
+  "include": ["src", "test"]
+}

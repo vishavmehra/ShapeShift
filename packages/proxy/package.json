@@ -1,0 +1,12 @@
+{
+  "name": "@shapeshift/proxy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SHAPESHIFT model proxy (Cloudflare Pages Functions). Zero npm dependencies (R8).",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  }
+}

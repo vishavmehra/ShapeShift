@@ -1,0 +1,24 @@
+# Line endings (docs/git-recovery.md §14): LF in the repository and in the working tree.
+* text=auto eol=lf
+*.sh text eol=lf
+tools/hooks/* text eol=lf
+*.ps1 text eol=crlf
+
+# The reference runtime must stay byte-identical (CLAUDE.md §10). tools/runtime-integrity.json
+# holds SHA-256 hashes of the raw bytes, so git must never convert line endings or expand keywords
+# in these files, whatever core.autocrlf says on the machine that checks them out.
+sites/*/runtime/** -text -eol -ident
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff2 binary
+*.pdf binary
+*.onnx binary
+*.bin binary
+*.task binary
+*.wasm binary

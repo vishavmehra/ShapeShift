@@ -1,0 +1,66 @@
+# ------------------------------------------------------------
+# SHAPESHIFT .gitignore
+# Hard rule (CLAUDE.md §5.7): no scratchpad and no Markdown file
+# is published to GitHub except README.md and LICENSE.
+# Do not remove or weaken the rules in this first block.
+# ------------------------------------------------------------
+
+# All Markdown is internal by default...
+*.md
+**/*.md
+# ...except the public README at the repository root.
+!/README.md
+
+# Internal documentation and AI instructions (also covered by *.md)
+/docs/
+/CLAUDE.md
+
+# Agent scratch space: drafts, experiments, notes
+/scratchpad/
+scratchpad/
+
+# ------------------------------------------------------------
+# Secrets and local environment
+# ------------------------------------------------------------
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.key
+signing/*.key
+
+# ------------------------------------------------------------
+# Dependencies and builds
+# ------------------------------------------------------------
+node_modules/
+dist/
+build/
+.wrangler/
+.cache/
+coverage/
+*.tsbuildinfo
+
+# Model weights are hosted on R2, never committed
+/models/*.onnx
+/models/*.bin
+/models/*.task
+/models/*.wasm
+
+# ------------------------------------------------------------
+# Test artefacts
+# ------------------------------------------------------------
+playwright-report/
+test-results/
+tests/sr/__recordings__/
+*.ssreplay
+
+# ------------------------------------------------------------
+# OS and editor
+# ------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp

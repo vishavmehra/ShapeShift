@@ -1,0 +1,6 @@
+{
+  // VERIFY IN CLOUDFLARE: add "types": ["@cloudflare/workers-types"] (approved dev dep,
+  // docs/dependencies.md §5) when the first Pages Function is written.
+  "extends": "../../tsconfig.base.json",
+  "include": ["src", "test", "functions"]
+}
