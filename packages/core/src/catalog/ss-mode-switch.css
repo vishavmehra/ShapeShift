@@ -1,0 +1,118 @@
+/*
+ * ss-mode-switch: a fieldset of three rows, one native radio each. Tokens only (tokens.css).
+ * Source key as in tokens.css: CT = config-and-thresholds.md, AS = assets.md, A11Y =
+ * accessibility.md. The row is the whole target: at least --ss-target high, --ss-gap apart.
+ *
+ * The chosen row is never told apart by colour alone: the native radio dot (a shape, also in
+ * forced colours) plus a frame three times as thick as the others. Border and padding trade
+ * places so the row does not change size. Nothing here animates.
+ */
+ss-mode-switch {
+  display: block;
+  box-sizing: border-box;
+  max-inline-size: var(--ss-max-line); /* CT 5 max-line */
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+  color: var(--ss-fg);
+}
+
+ss-mode-switch fieldset {
+  min-inline-size: 0; /* a fieldset otherwise refuses to shrink below its content */
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+ss-mode-switch legend {
+  display: block;
+  margin: 0 0 calc(var(--ss-gap) / 2);
+  padding: 0;
+  font-weight: bold;
+  overflow-wrap: anywhere; /* 320 px reflow (SC 1.4.10) */
+}
+
+ss-mode-switch .ss-mode-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap); /* CT 5 gap */
+}
+
+ss-mode-switch .ss-mode-option {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--ss-gap);
+  min-block-size: var(--ss-target); /* A11Y 5.3: row height >= --ss-target */
+  padding: calc(var(--ss-gap) / 2) var(--ss-gap);
+  border: var(--ss-border-width) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+  cursor: pointer;
+}
+
+ss-mode-switch .ss-mode-option > input {
+  font: inherit; /* a form control ignores the page font size, and 1.5em must follow the mode */
+  box-sizing: border-box;
+  grid-row: 1 / span 2;
+  inline-size: 1.5em;
+  block-size: 1.5em;
+  margin: 0;
+  accent-color: var(--ss-accent);
+}
+
+ss-mode-switch .ss-mode-option > label {
+  grid-column: 2;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+ss-mode-switch .ss-mode-hint {
+  grid-column: 2;
+  margin: 0;
+  color: var(--ss-muted);
+  overflow-wrap: anywhere;
+}
+
+/* SC 1.4.11: the browser's own unchecked radio is a 1 px mid-grey ring that misses 3:1 in the
+   light themes, so the ring is drawn from the tokens at twice the normal border (as in
+   ss-choice-list). The element is still the native radio. In forced colours the browser's radio
+   is used again: it follows the system colours.
+   VERIFY IN BROWSER: Firefox and Safari draw the custom radio. */
+@media (forced-colors: none) {
+  ss-mode-switch .ss-mode-option > input {
+    appearance: none;
+    border: calc(var(--ss-border-width) * 2) solid var(--ss-border);
+    border-radius: 50%;
+    background: var(--ss-bg);
+  }
+
+  ss-mode-switch .ss-mode-option > input:checked {
+    border-color: var(--ss-accent);
+    background: var(--ss-accent);
+    box-shadow: inset 0 0 0 0.2em var(--ss-bg); /* a gap between the ring and the dot */
+  }
+}
+
+/* Chosen: frame 3 x the border width. Border is a real border (forced colours keep it, a
+   box-shadow would not); padding gives back what the border takes, so nothing moves. */
+@supports selector(:has(*)) {
+  ss-mode-switch .ss-mode-option:has(input:checked) {
+    border-color: var(--ss-accent);
+    border-width: calc(var(--ss-border-width) * 3);
+    padding: calc(var(--ss-gap) / 2 - var(--ss-border-width) * 2) calc(var(--ss-gap) - var(--ss-border-width) * 2);
+  }
+
+  /* The ring goes on the whole row, the real target. Without :has() the radio keeps its own
+     native focus ring, so there is never a state with no ring. */
+  ss-mode-switch .ss-mode-option:has(input:focus-visible) {
+    outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+    outline-offset: var(--ss-focus-ring);
+  }
+
+  ss-mode-switch .ss-mode-option > input:focus-visible {
+    outline: none;
+  }
+}

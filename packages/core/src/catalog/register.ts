@@ -10,6 +10,7 @@ import { defineSsDate } from './ss-date';
 import { defineSsDialogPresenter } from './ss-dialog-presenter';
 import { defineSsErrorSummary } from './ss-error-summary';
 import { defineSsHeading } from './ss-heading';
+import { defineSsModeSwitch } from './ss-mode-switch';
 import { defineSsMoreDetails } from './ss-more-details';
 import { defineSsReview } from './ss-review';
 import { defineSsStatus } from './ss-status';
@@ -36,4 +37,5 @@ export function registerCatalog(options: CatalogOptions): void {
   defineSsChoiceList();
   defineSsChoiceCards();
   defineSsErrorSummary();
+  defineSsModeSwitch();
 }
