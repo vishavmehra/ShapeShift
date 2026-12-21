@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "flow": "book_room",
+  "title_key": "flow.book.title",
+  "steps": [
+    { "id": "dates", "kind": "collect", "title_key": "step.dates.title",
+      "fields": [ { "name": "checkIn", "action": "search_rooms", "arg": "checkIn" } ], "next": "nights" },
+    { "id": "nights", "kind": "collect", "title_key": "step.nights.title",
+      "fields": [ { "name": "nights", "action": "search_rooms", "arg": "nights" } ], "next": "guests" },
+    { "id": "guests", "kind": "collect", "title_key": "step.guests.title",
+      "fields": [ { "name": "guests", "action": "search_rooms", "arg": "guests" } ], "next": "search" },
+    { "id": "search", "kind": "read", "action": "search_rooms", "next": "policies" },
+    { "id": "policies", "kind": "read", "action": "get_policies", "next": "choose_room" },
+    { "id": "choose_room", "kind": "choose", "title_key": "step.room.title",
+      "options_from": "search_rooms.rooms", "field": "room", "next": "room_details" },
+    { "id": "room_details", "kind": "info", "title_key": "step.details.title",
+      "data_from": "get_room_details", "next": "hold" },
+    { "id": "hold", "kind": "write", "action": "hold_room", "undo": "release_hold", "next": "guest_details" },
+    { "id": "guest_details", "kind": "collect",
+      "fields": [
+        { "name": "guestName", "vault": true, "autocomplete": "name" },
+        { "name": "guestEmail", "vault": true, "autocomplete": "email" }
+      ], "next": "review" },
+    { "id": "review", "kind": "review", "title_key": "step.review.title", "for": "book_room", "next": "commit" },
+    { "id": "commit", "kind": "irreversible", "action": "book_room", "reconcile_with": "find_booking", "next": "result" },
+    { "id": "result", "kind": "result", "title_key": "result.title" }
+  ],
+  "suggestable": ["review", "choose_room"]
+}

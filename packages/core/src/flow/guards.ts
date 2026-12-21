@@ -1,0 +1,96 @@
+// Guards: what the visitor may do now. They are dry runs of the reducer, so a guard and the rule
+// that finally accepts or drops the event can never disagree. Pure, no model (R2).
+import type { ActionName, FlowEvent, FlowGraph, JsonValue, StepId, Uuid } from '../types';
+import { isVaultRef } from './event-shape';
+import { apply } from './reducer';
+import type { Rejection } from './reducer';
+import { RECONCILE, indexGraph } from './state';
+import type { FlowState } from './state';
+
+/** An event before the store stamps `id` and `t` (and `at`, for StepEntered). */
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+export type FlowEventInput = DistributiveOmit<FlowEvent, 'id' | 't' | 'at'>;
+
+/** What the environment knows that a replayed log cannot: is the personal value still in the vault? */
+export interface GuardContext {
+  readonly hasVault?: (key: string) => boolean;
+}
+
+const PROBE = { id: 'probe' as Uuid, t: 0 };
+
+/** Why the reducer would drop this event now, or null if it would accept it. */
+export function why(graph: FlowGraph, state: FlowState, input: FlowEventInput): Rejection | null {
+  const event = { ...PROBE, ...(input.type === 'StepEntered' ? { at: 0 } : {}), ...input };
+  return apply(graph, state, event).rejected ?? null;
+}
+
+/** The next step if the visitor may move forward now (fields answered, vault values present). */
+export function canAdvance(graph: FlowGraph, state: FlowState, ctx: GuardContext = {}): StepId | null {
+  const ix = indexGraph(graph);
+  const step = ix.byId.get(state.step);
+  if (!step || !('next' in step)) return null;
+  if (step.kind === 'collect' && ctx.hasVault && step.fields.some((f) => 'vault' in f && !ctx.hasVault?.(f.name))) return null;
+  return why(graph, state, { type: 'StepEntered', stepId: step.next }) === null ? step.next : null;
+}
+
+/** The interactive step "back" returns to, or null. */
+export function previousStep(graph: FlowGraph, state: FlowState): StepId | null {
+  const ix = indexGraph(graph);
+  for (let i = state.trail.length - 1; i >= 0; i--) {
+    const id = state.trail[i] ?? '';
+    const kind = ix.byId.get(id)?.kind;
+    const interactive = kind === 'collect' || kind === 'choose' || kind === 'info' || kind === 'review';
+    if (interactive && why(graph, state, { type: 'StepEntered', stepId: id }) === null) return id;
+  }
+  return null;
+}
+
+/** May `action` be requested now? Never true for an action whose outcome is unknown (R3). */
+export const canRequest = (graph: FlowGraph, state: FlowState, action: ActionName): boolean =>
+  why(graph, state, { type: 'ActionRequested', action, idemKey: 'probe' }) === null;
+
+/** A read step runs by itself on entry: the action the runner should request, or null. */
+export function autoRun(graph: FlowGraph, state: FlowState): ActionName | null {
+  const step = indexGraph(graph).byId.get(state.step);
+  return step?.kind === 'read' && state.phase === 'collecting' && canRequest(graph, state, step.action) ? step.action : null;
+}
+
+/** The read action to run while reconciling, or null. */
+export function reconcileAction(graph: FlowGraph, state: FlowState): ActionName | null {
+  if (state.step !== RECONCILE || state.phase !== 'reconciling' || state.inflight) return null;
+  const step = indexGraph(graph).byId.get(state.resume ?? '');
+  return step?.kind === 'irreversible' ? step.reconcile_with : null;
+}
+
+export type ArgsResult =
+  | { readonly ok: true; readonly args: Readonly<Record<string, JsonValue>> }
+  | { readonly ok: false; readonly missing: readonly string[] };
+
+/**
+ * Fill an action's input args. For each input property: a collected field mapped to this action
+ * and arg, else an answer with the same name, else `lookup(name)` (the DataStore: for example the
+ * `holdId` that `hold_room` returned). Personal values are never args: vault pointers are skipped
+ * (they reach actions only as sly_data, R6). `inputs` come from the action contract.
+ */
+export function buildArgs(
+  graph: FlowGraph,
+  state: FlowState,
+  action: ActionName,
+  inputs: readonly string[],
+  lookup: (name: string) => JsonValue | undefined,
+): ArgsResult {
+  const mapped = new Map<string, string>();
+  for (const s of graph.steps) {
+    if (s.kind !== 'collect') continue;
+    for (const f of s.fields) if (!('vault' in f) && f.action === action) mapped.set(f.arg, f.name);
+  }
+  const args: Record<string, JsonValue> = {};
+  const missing: string[] = [];
+  for (const p of inputs) {
+    const a = state.answers[mapped.get(p) ?? p];
+    const v = a !== undefined && !isVaultRef(a) ? (a as JsonValue) : lookup(p);
+    if (v === undefined) missing.push(p);
+    else args[p] = v;
+  }
+  return missing.length > 0 ? { ok: false, missing } : { ok: true, args };
+}

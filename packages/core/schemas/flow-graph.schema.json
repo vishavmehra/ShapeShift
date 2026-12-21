@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:shapeshift:schema:flow-graph:1",
+  "title": "SHAPESHIFT FlowGraph v1",
+  "description": "api-contracts.md section 3. Strict (additionalProperties false everywhere), no $data and no custom keywords, so the validator can be precompiled. Cross-step rules (reachability, review before irreversible, action effects) live in flow/lint.ts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "flow", "title_key", "steps"],
+  "properties": {
+    "version": { "const": 1 },
+    "flow": { "$ref": "#/$defs/ident" },
+    "title_key": { "$ref": "#/$defs/copyKey" },
+    "steps": { "type": "array", "minItems": 1, "maxItems": 64, "items": { "$ref": "#/$defs/step" } },
+    "suggestable": { "type": "array", "maxItems": 64, "uniqueItems": true, "items": { "$ref": "#/$defs/stepId" } }
+  },
+  "$defs": {
+    "ident": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9_]{0,63}$" },
+    "stepId": {
+      "description": "`reconcile` is the synthetic step the engine enters after an unknown outcome (flow-event.ts).",
+      "allOf": [{ "$ref": "#/$defs/ident" }, { "not": { "const": "reconcile" } }]
+    },
+    "fieldName": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+      "not": { "enum": ["__proto__", "prototype", "constructor"] }
+    },
+    "vaultName": {
+      "description": "Vault key. http_headers and backend_token are forwarded to other origins by the pinned runtime (privacy.md PQ-4), so they can never be a vault key.",
+      "allOf": [
+        { "$ref": "#/$defs/fieldName" },
+        { "not": { "enum": ["http_headers", "backend_token"] } }
+      ]
+    },
+    "copyKey": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9_.]+$" },
+    "dataPath": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9_]*(\\.[A-Za-z0-9_]+)+$" },
+    "actionArgField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "action", "arg"],
+      "properties": {
+        "name": { "$ref": "#/$defs/fieldName" },
+        "action": { "$ref": "#/$defs/ident" },
+        "arg": { "$ref": "#/$defs/fieldName" }
+      }
+    },
+    "vaultField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "vault"],
+      "properties": {
+        "name": { "$ref": "#/$defs/vaultName" },
+        "vault": { "const": true },
+        "autocomplete": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" }
+      }
+    },
+    "step": {
+      "type": "object",
+      "discriminator": { "propertyName": "kind" },
+      "oneOf": [
+        { "$ref": "#/$defs/collect" },
+        { "$ref": "#/$defs/read" },
+        { "$ref": "#/$defs/choose" },
+        { "$ref": "#/$defs/info" },
+        { "$ref": "#/$defs/write" },
+        { "$ref": "#/$defs/review" },
+        { "$ref": "#/$defs/irreversible" },
+        { "$ref": "#/$defs/result" }
+      ]
+    },
+    "collect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "fields", "next"],
+      "properties": {
+        "id": { "$ref": "#/$defs/stepId" },
+        "kind": { "const": "collect" },
+        "title_key": { "$ref": "#/$defs/copyKey" },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": { "oneOf": [{ "$ref": "#/$defs/actionArgField" }, { "$ref": "#/$defs/vaultField" }] }
+        },
+        "next": { "$ref": "#/$defs/stepId" }
+      }
+    },
+    "read": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "action", "next"],
+      "properties": {
+        "id": { "$ref": "#/$defs/stepId" },
+        "kind": { "const": "read" },
+        "title_key": { "$ref": "#/$defs/copyKey" },
+        "action": { "$ref": "#/$defs/ident" },
+        "next": { "$ref": "#/$defs/stepId" }
+      }
+    },
+    "choose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "options_from", "field", "next"],
+      "properties": {
+        "id": { "$ref": "#/$defs/stepId" },
+        "kind": { "const": "choose" },
+        "title_key": { "$ref": "#/$defs/copyKey" },
+        "options_from": { "$ref": "#/$defs/dataPath" },
+        "field": { "$ref": "#/$defs/fieldName" },
+        "next": { "$ref": "#/$defs/stepId" }
+      }
+    },
+    "info": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "data_from", "next"],
+      "properties": {
+        "id": { "$ref": "#/$defs/stepId" },
+        "kind": { "const": "info" },
+        "title_key": { "$ref": "#/$defs/copyKey" },
+        "data_from": { "$ref": "#/$defs/ident" },
+        "next": { "$ref": "#/$defs/stepId" }
+      }
+    },
+    "write": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "action", "next"],
+      "properties": {
+        "id": { "$ref": "#/$defs/stepId" },
+        "kind": { "const": "write" },
+        "title_key": { "$ref": "#/$defs/copyKey" },
+        "action": { "$ref": "#/$defs/ident" },
+        "undo": { "$ref": "#/$defs/ident" },
+        "next": { "$ref": "#/$defs/stepId" }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "for", "next"],
+      "properties": {
+        "id": { "$ref": "#/$defs/stepId" },
+        "kind": { "const": "review" },
+        "title_key": { "$ref": "#/$defs/copyKey" },
+        "for": { "$ref": "#/$defs/ident" },
+        "next": { "$ref": "#/$defs/stepId" }
+      }
+    },
+    "irreversible": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "action", "reconcile_with", "next"],
+      "properties": {
+        "id": { "$ref": "#/$defs/stepId" },
+        "kind": { "const": "irreversible" },
+        "title_key": { "$ref": "#/$defs/copyKey" },
+        "action": { "$ref": "#/$defs/ident" },
+        "reconcile_with": { "$ref": "#/$defs/ident" },
+        "next": { "$ref": "#/$defs/stepId" }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/stepId" },
+        "kind": { "const": "result" },
+        "title_key": { "$ref": "#/$defs/copyKey" }
+      }
+    }
+  }
+}

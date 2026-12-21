@@ -44,6 +44,8 @@ export const SCREEN_COST_MS = 1_200; // §4 per-screen orientation overhead
 export const OVERFLOW_LAMBDA = 10_000; // §4 effectively a hard constraint
 export const FITTS_A_DEFAULT_MS = 200; // §4 preset default intercept
 export const FITTS_B_DEFAULT_MS = 150; // §4 preset default slope
+export const TEXT_SCALE_MIN = 1; // api-contracts §10A presentation.text_scale minimum (D-49); never below 1
+export const TEXT_SCALE_MAX = 4; // api-contracts §10A presentation.text_scale maximum (D-49)
 
 // ---- §6 Performance budgets ----------------------------------------------------------------
 export const FIRST_SCREEN_BUDGET_MS = 400; // §6 p95
@@ -55,8 +57,7 @@ export const CORE_GZIP_KB = 120; // §6 core bundle size
 export const LONG_TASK_MAX_MS = 200; // §6 input responsiveness
 
 // ---- §8 Steward and privacy ----------------------------------------------------------------
-export const PRESET_PREFIX_MAX_CHARS = 40; // §8 always visible inside the consent card
-export const CONSENT_VISIBLE_CHARS = 140; // §8 VERIFY IN RUNTIME: card shows first 140 chars
+export const PRESET_PREFIX_MAX_CHARS = 40; // §8 the preset tag stays short; consent shows the full request text (D-49)
 export const PLAN_CACHE_DAYS = 7; // §8 local plans refresh weekly
 export const ANALYTICS_K_MIN = 20; // §8 (P1) k-anonymity for owner analytics
 
@@ -86,9 +87,10 @@ export const T = {
   TARGET_ERROR_RATE, CALIBRATION_TARGETS, CALIBRATION_MIN_R2, TARGET_SIZES_PX, MIN_TARGET_PX,
   LARGE_MODE_MIN_TARGET_PX, CHUNK_LIMIT_ONE, CHUNK_LIMIT_FEW, CHUNK_LIMIT_ALL, CARDS_MAX,
   HICK_K_MS, SCREEN_COST_MS, OVERFLOW_LAMBDA, FITTS_A_DEFAULT_MS, FITTS_B_DEFAULT_MS,
+  TEXT_SCALE_MIN, TEXT_SCALE_MAX,
   FIRST_SCREEN_BUDGET_MS, SHIPPED_CHANGE_BUDGET_MS, LIVE_LAYOUT_BUDGET_MS, AUDIT_BUDGET_MS,
   SPOKEN_FIRST_SENTENCE_MS, CORE_GZIP_KB, LONG_TASK_MAX_MS,
-  PRESET_PREFIX_MAX_CHARS, CONSENT_VISIBLE_CHARS, PLAN_CACHE_DAYS, ANALYTICS_K_MIN,
+  PRESET_PREFIX_MAX_CHARS, PLAN_CACHE_DAYS, ANALYTICS_K_MIN,
   ANNOUNCE_MIN_GAP_MS, MAX_LIVE_REGIONS_PER_SCREEN,
   PEER_TABLE_MAX_ROWS_FEW, PEER_TABLE_MAX_ROWS_ALL, PEER_CHOICE_CARDS_MAX, PEER_TEXT_MAX_CHARS,
   PROFILE_MAX_BYTES, PLAN_CACHE_MAX_ENTRIES, FLOW_EVENTS_MAX, VAULT_MAX_FIELDS,
@@ -119,11 +121,13 @@ const RANGES: Readonly<Record<string, readonly [number, number]>> = {
   CHUNK_LIMIT_ONE: [1, 1], CHUNK_LIMIT_FEW: [2, 4], CHUNK_LIMIT_ALL: [INF, INF],
   CARDS_MAX: [2, 4], HICK_K_MS: [100, 250], SCREEN_COST_MS: [600, 2_000],
   OVERFLOW_LAMBDA: POS, FITTS_A_DEFAULT_MS: POS, FITTS_B_DEFAULT_MS: POS,
+  // Fixed: the NeedsProfile schema hard-codes 1 and 4, so moving either one desyncs the contract.
+  TEXT_SCALE_MIN: [1, 1], TEXT_SCALE_MAX: [4, 4],
   FIRST_SCREEN_BUDGET_MS: [300, 600], SHIPPED_CHANGE_BUDGET_MS: [50, 150],
   LIVE_LAYOUT_BUDGET_MS: [4_000, 8_000], AUDIT_BUDGET_MS: [Number.MIN_VALUE, 250],
   SPOKEN_FIRST_SENTENCE_MS: [3_000, 6_000], CORE_GZIP_KB: [100, 140],
   LONG_TASK_MAX_MS: [Number.MIN_VALUE, 200],
-  PRESET_PREFIX_MAX_CHARS: POS, CONSENT_VISIBLE_CHARS: POS,
+  PRESET_PREFIX_MAX_CHARS: POS,
   PLAN_CACHE_DAYS: [1, 30], // no doc range: sanity bound
   ANALYTICS_K_MIN: [20, INF], // P1 floor from the doc value
   ANNOUNCE_MIN_GAP_MS: [100, 1_000], // no doc range: sanity bound
@@ -155,7 +159,6 @@ export function validateThresholds(values: ThresholdValues = T): readonly string
   lt('HOLD_WARNING_MS', 'HOLD_DURATION_MS', 3);
   lt('RECONCILE_FIRST_MS', 'RECONCILE_SECOND_MS');
   lt('SLOW_NOTICE_MS', 'STILL_WORKING_MS');
-  lt('PRESET_PREFIX_MAX_CHARS', 'CONSENT_VISIBLE_CHARS');
   lt('MIN_TARGET_PX', 'LARGE_MODE_MIN_TARGET_PX');
   lt('CHUNK_LIMIT_ONE', 'CHUNK_LIMIT_FEW');
   return bad;

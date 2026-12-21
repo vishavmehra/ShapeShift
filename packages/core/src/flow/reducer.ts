@@ -1,0 +1,210 @@
+// The FlowStore reducer (technical-doc §4.2). PURE, deterministic and total: no clock, no random,
+// no I/O, and it never throws. An event it cannot accept comes back with a `rejected` reason and the
+// SAME state object, so the store simply does not log it. Because rejected events are never logged,
+// replay(log) always reproduces the live state (PR-02). No model is involved anywhere (R2).
+import type { ActionName, FlowEvent, FlowGraph, ReceiptSummary, StepId } from '../types';
+import { isVaultRef, piiLike, wellFormed } from './event-shape';
+import { RECONCILE, indexGraph, initialState, nextOf } from './state';
+import type { FlowState, GraphIndex, Notice } from './state';
+
+export type Rejection =
+  | 'malformed' // not a well-formed event
+  | 'busy' // an action is in flight or reconcile is running
+  | 'duplicate' // same action, same idempotency key, already in flight or already committed
+  | 'stale' // answers an older request or turn generation
+  | 'unknown_step'
+  | 'unknown_field'
+  | 'unknown_action'
+  | 'not_allowed' // legal event, wrong moment (guards)
+  | 'unresolved' // outcome unknown: never request this action again (R3)
+  | 'vault_required' // personal field without a vault pointer
+  | 'pii_like' // an email or phone number in a plain event value
+  | 'cap'; // store only: FLOW_EVENTS_MAX reached
+
+export interface Applied {
+  readonly state: FlowState;
+  readonly rejected?: Rejection;
+}
+
+type Patch = Partial<FlowState>;
+type Outcome = Patch | Rejection;
+type Handler<E extends FlowEvent> = (ix: GraphIndex, s: FlowState, e: E) => Outcome;
+
+const INTERACTIVE = new Set(['collect', 'choose', 'info', 'review']);
+const AUTO_ADVANCE = new Set(['read', 'write', 'irreversible']);
+
+/** Step the engine moves to after `s` finishes: next of the current step, or of the reconciled one. */
+const successor = (ix: GraphIndex, s: FlowState): StepId | null =>
+  nextOf(ix.byId.get(s.step === RECONCILE ? (s.resume ?? '') : s.step));
+
+const answered = (ix: GraphIndex, s: FlowState): boolean => {
+  const step = ix.byId.get(s.step);
+  const names = step?.kind === 'collect' ? step.fields.map((f) => f.name) : step?.kind === 'choose' ? [step.field] : [];
+  return names.every((n) => s.answers[n] !== undefined);
+};
+
+/** Is a forward move from the current step (not through a finished action) allowed? */
+function forwardOk(ix: GraphIndex, s: FlowState): boolean {
+  const kind = ix.byId.get(s.step)?.kind;
+  if (kind === 'collect' || kind === 'choose') return answered(ix, s);
+  return kind === 'info' || kind === 'review';
+}
+
+/** Step back to the review step for `action`, with the trail cut to before it. */
+function toReview(ix: GraphIndex, s: FlowState, action: string, notice: Notice): Outcome {
+  const review = ix.reviewFor.get(action);
+  if (review === undefined) return 'not_allowed';
+  const at = s.trail.lastIndexOf(review);
+  return { step: review, phase: 'collecting', goto: null, notice, resume: null, trail: at < 0 ? s.trail : s.trail.slice(0, at) };
+}
+
+/** After an undo succeeds: back to the last screen before the write, which no longer stands. */
+function unwind(ix: GraphIndex, s: FlowState, write: StepId, writeAction: ActionName, undo: ReceiptSummary): Patch {
+  let i = s.trail.lastIndexOf(write) - 1;
+  while (i >= 0 && !INTERACTIVE.has(ix.byId.get(s.trail[i] ?? '')?.kind ?? '')) i--;
+  const receipts: Record<ActionName, ReceiptSummary> = { ...s.receipts, [undo.action]: undo };
+  delete receipts[writeAction];
+  return { inflight: null, receipts, step: i >= 0 ? (s.trail[i] ?? ix.first) : ix.first, trail: s.trail.slice(0, Math.max(i, 0)), phase: 'collecting', notice: null };
+}
+
+const stepEntered: Handler<Extract<FlowEvent, { type: 'StepEntered' }>> = (ix, s, e) => {
+  const to = e.stepId;
+  if (s.inflight) return 'busy';
+  if (to === RECONCILE) {
+    if (s.phase !== 'unknown' || s.goto !== RECONCILE) return 'not_allowed';
+    return { step: RECONCILE, phase: 'reconciling', goto: null, resume: s.step, trail: [...s.trail, s.step], notice: null };
+  }
+  if (!ix.byId.has(to)) return 'unknown_step';
+  const fresh = { phase: 'collecting', goto: null, notice: null, proposed: null } as const;
+  if (s.applied === 0 && to === s.step) return { ...fresh }; // the log opens with the first step
+  if (s.phase === 'unknown' || s.phase === 'reconciling') return 'not_allowed';
+  const cur = ix.byId.get(s.step);
+  if (cur?.kind === 'result') return 'not_allowed'; // booked: no way back into the flow
+  const push = s.step === RECONCILE ? s.trail : [...s.trail, s.step];
+  if (s.phase === 'done') return s.goto === to ? { ...fresh, step: to, trail: push } : 'not_allowed';
+  if (s.phase === 'collecting' && to === successor(ix, s) && s.step !== RECONCILE && forwardOk(ix, s)) return { ...fresh, step: to, trail: push };
+  const at = s.trail.lastIndexOf(to);
+  const target = ix.byId.get(to);
+  if (at >= 0 && target && INTERACTIVE.has(target.kind)) return { ...fresh, step: to, trail: s.trail.slice(0, at) };
+  return 'not_allowed';
+};
+
+const fieldAnswered: Handler<Extract<FlowEvent, { type: 'FieldAnswered' }>> = (ix, s, e) => {
+  const f = ix.fields.get(e.field);
+  if (!f) return 'unknown_field';
+  if (f.step !== s.step || s.inflight || (s.phase !== 'collecting' && s.phase !== 'failed')) return 'not_allowed';
+  if (f.vault) {
+    // Personal values live in the vault only; the event may carry just the pointer (R6).
+    if (!isVaultRef(e.value) || e.value.$vault !== e.field) return 'vault_required';
+  } else if (isVaultRef(e.value)) {
+    return 'vault_required';
+  } else if (piiLike(e.value)) {
+    return 'pii_like';
+  }
+  return { answers: { ...s.answers, [e.field]: e.value }, phase: 'collecting', notice: null };
+};
+
+const actionRequested: Handler<Extract<FlowEvent, { type: 'ActionRequested' }>> = (ix, s, e) => {
+  if (s.inflight) return e.idemKey === s.inflight.idemKey && e.action === s.inflight.action ? 'duplicate' : 'busy';
+  if (!ix.actions.has(e.action)) return 'unknown_action';
+  if (e.action === s.unresolved) return 'unresolved';
+  const inflight = { eventId: e.id, action: e.action, idemKey: e.idemKey, step: s.step };
+  if (s.phase === 'reconciling') {
+    const irreversible = ix.byId.get(s.resume ?? '');
+    return irreversible?.kind === 'irreversible' && irreversible.reconcile_with === e.action ? { inflight } : 'not_allowed';
+  }
+  const step = ix.byId.get(s.step);
+  if (s.phase !== 'collecting' && s.phase !== 'failed') return 'not_allowed';
+  const reverses = ix.byId.get(ix.undoFor.get(e.action) ?? '');
+  if (reverses?.kind === 'write') {
+    // Undo (S-11): from any later screen, while the write stands and the booking has not started.
+    const ok = s.unresolved === null && s.receipts[reverses.action]?.status === 'succeeded' && s.trail.includes(reverses.id) && step?.kind !== 'result' && step?.kind !== 'irreversible';
+    return ok ? { inflight, phase: 'running', notice: null } : 'not_allowed';
+  }
+  if (step?.kind === 'info') return step.data_from === e.action ? { inflight, phase: 'running', notice: null } : 'not_allowed';
+  if (step?.kind !== 'read' && step?.kind !== 'write' && step?.kind !== 'irreversible') return 'not_allowed';
+  if (step.action !== e.action) return 'not_allowed';
+  // R3: while any outcome is unknown, nothing that changes the world runs (so it can never be overwritten).
+  if (step.kind !== 'read' && s.unresolved !== null) return 'unresolved';
+  if (step.kind === 'irreversible') {
+    // I3, S-12: an irreversible action needs its review behind us, and never runs twice.
+    const review = ix.reviewFor.get(e.action);
+    if (review === undefined || !s.trail.includes(review)) return 'not_allowed';
+    if (s.receipts[e.action]?.status === 'succeeded') return 'duplicate';
+  }
+  return { inflight, phase: 'running', notice: null };
+};
+
+const receiptReceived: Handler<Extract<FlowEvent, { type: 'ReceiptReceived' }>> = (ix, s, e) => {
+  const inf = s.inflight;
+  if (!inf || inf.eventId !== e.flowEventId) return 'stale';
+  const mine = e.receipts.find((r) => r.action === inf.action);
+  if (!mine) return 'stale';
+  if (piiLike(mine.summary)) return 'pii_like';
+  const base: Patch = { inflight: null, receipts: { ...s.receipts, [inf.action]: mine } };
+  if (s.phase === 'reconciling') return base; // the port reads the result and sends ReconcileResult
+  const undone = ix.byId.get(ix.undoFor.get(inf.action) ?? '');
+  // An undo is a write whatever screen it was pressed on.
+  const kind = undone ? 'write' : ix.byId.get(inf.step)?.kind;
+  switch (mine.status) {
+    case 'succeeded':
+      if (undone?.kind === 'write') return unwind(ix, s, undone.id, undone.action, mine);
+      return AUTO_ADVANCE.has(kind ?? '') ? { ...base, phase: 'done', goto: successor(ix, s) } : { ...base, phase: 'collecting' };
+    case 'unknown':
+      // R3: never retry. An irreversible action reconciles; a write cannot, so it stops with help.
+      if (kind === 'irreversible') return { ...base, phase: 'unknown', goto: RECONCILE, unresolved: inf.action };
+      if (kind === 'write') return { ...base, phase: 'still_unknown', unresolved: inf.action };
+      return { ...base, phase: 'failed' };
+    case 'cancelled': {
+      if (kind !== 'irreversible') return { ...base, phase: 'collecting', notice: 'declined' };
+      const back = toReview(ix, s, inf.action, 'declined');
+      return typeof back === 'string' ? back : { ...base, ...back };
+    }
+    default:
+      return { ...base, phase: 'failed' };
+  }
+};
+
+const reconcileResult: Handler<Extract<FlowEvent, { type: 'ReconcileResult' }>> = (ix, s, e) => {
+  if (s.phase !== 'reconciling' || s.inflight || e.action !== s.unresolved) return 'not_allowed';
+  if (e.outcome === 'unknown') return { phase: 'still_unknown' };
+  if (e.outcome === 'not_found') {
+    const back = toReview(ix, s, e.action, 'not_found');
+    return typeof back === 'string' ? back : { ...back, unresolved: null };
+  }
+  const was = s.receipts[e.action];
+  return {
+    phase: 'done',
+    goto: successor(ix, s),
+    unresolved: null,
+    receipts: was ? { ...s.receipts, [e.action]: { ...was, status: 'succeeded' } } : s.receipts,
+  };
+};
+
+const HANDLERS: { [T in FlowEvent['type']]: Handler<Extract<FlowEvent, { type: T }>> } = {
+  StepEntered: stepEntered,
+  FieldAnswered: fieldAnswered,
+  ActionRequested: actionRequested,
+  ReceiptReceived: receiptReceived,
+  ReconcileResult: reconcileResult,
+  ConciergeProposed: (ix, s, e) =>
+    e.gen !== s.gen ? 'stale' : ix.suggestable.has(e.stepId) ? { proposed: e.stepId } : 'unknown_step',
+  TurnAbandoned: (_ix, s, e) => (e.gen === s.gen ? { gen: s.gen + 1, proposed: null } : 'stale'),
+  ModeChanged: (_ix, _s, e) => ({ preset: e.preset }),
+};
+
+/** Apply one event. Total: any input yields a state, and an unusable event yields `rejected`. */
+export function apply(graph: FlowGraph, state: FlowState, event: unknown): Applied {
+  if (!wellFormed(event)) return { state, rejected: 'malformed' };
+  const handler = HANDLERS[event.type] as Handler<FlowEvent>;
+  const out = handler(indexGraph(graph), state, event);
+  if (typeof out === 'string') return { state, rejected: out };
+  return { state: { ...state, ...out, applied: state.applied + 1 } };
+}
+
+export const reduce = (graph: FlowGraph, state: FlowState, event: unknown): FlowState => apply(graph, state, event).state;
+
+/** Rebuild the state from a log (tab restore, flow.md F-08). Rejected events are skipped. */
+export function replay(graph: FlowGraph, events: readonly unknown[]): FlowState {
+  return events.reduce<FlowState>((s, e) => reduce(graph, s, e), initialState(graph));
+}

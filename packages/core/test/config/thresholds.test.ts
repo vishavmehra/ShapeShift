@@ -28,9 +28,18 @@ describe('thresholds (config-and-thresholds.md)', () => {
     ['VOICE_ACCEPT', 0.5], ['VOICE_ACCEPT', 0.9], ['MIN_TARGET_PX', 24], ['MIN_TARGET_PX', 43],
     ['HOLD_WARNING_MS', 19_000], ['PARTNER_ABANDON_MS', 41_000], ['RECONCILE_SECOND_MS', 31_000],
     ['AUDIT_BUDGET_MS', 251], ['CHUNK_LIMIT_ONE', 2], ['MAX_LIVE_REGIONS_PER_SCREEN', 3],
-    ['CARDS_MAX', Number.NaN],
+    ['CARDS_MAX', Number.NaN], ['TEXT_SCALE_MIN', 0.5], ['TEXT_SCALE_MIN', 1.5], ['TEXT_SCALE_MAX', 3], ['TEXT_SCALE_MAX', 5],
   ] as const)('rejects %s = %s', (k, v) => {
     expect(validateThresholds({ ...T, [k]: v })).toContain(`${k} out of range`);
+  });
+
+  it('text scale bounds are 1 and 4 (api-contracts §10A), and the consent length limit is gone (D-49)', () => {
+    expect([T.TEXT_SCALE_MIN, T.TEXT_SCALE_MAX]).toEqual([1, 4]);
+    expect(ns.TEXT_SCALE_MIN).toBe(1);
+    expect(ns.TEXT_SCALE_MAX).toBe(4);
+    expect('CONSENT_VISIBLE_CHARS' in T).toBe(false);
+    expect('CONSENT_VISIBLE_CHARS' in ns).toBe(false);
+    expect(validateThresholds({ ...T, TEXT_SCALE_MAX: 1 })).toContain('TEXT_SCALE_MAX out of range');
   });
 
   it('rejects broken interactions and unsorted target sizes', () => {
