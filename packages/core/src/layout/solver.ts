@@ -4,6 +4,7 @@
 // no seed is needed; the build-time search (MAP-Elites, later, in the CLI) adds seeded variants.
 // Output uses only components the given catalog lists (I1) and shows every field (I6).
 import type { ScreenNode, ScreenPlan } from '../types';
+import { binAbility } from './ability-bins';
 import { chooseChunks, type ChunkParams } from './chunk';
 import { COMPONENT, buttonNode, headingNode, planField, type FieldPlan } from './nodes';
 import type { SolveInput, SolveResult } from './spec';
@@ -27,10 +28,12 @@ export function solve(input: SolveInput): SolveResult {
   }
 
   const { ability, tokens } = derived;
-  const targetPx = chooseTargetPx(ability.fittsB, tokens.targetPx, tokens.spacing, viewportHeightPx);
+  // The solver sees ability only as bins (ability-bins.ts), so the plan cache key can too.
+  const { a, b } = binAbility(ability);
+  const targetPx = chooseTargetPx(b, tokens.targetPx, tokens.spacing, viewportHeightPx);
   const params: ChunkParams = {
-    a: ability.fittsA,
-    b: ability.fittsB,
+    a,
+    b,
     widthPx: targetPx,
     gapPx: tokens.spacing,
     viewportPx: viewportHeightPx,

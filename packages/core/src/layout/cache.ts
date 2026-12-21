@@ -4,23 +4,32 @@
 // solver reads, so equal inputs share an entry and any difference (including the catalog major)
 // forces a re-solve.
 //
-// R6 WARNING: the key embeds the Fitts values from `derived.ability`. It is safe in memory; do not
-// write it to storage as is (hash it, or bin the ability first). Raised in the solver-layout report.
+// R6 (security review S3-13): the key is safe by construction. It holds only what the solver reads,
+// and the Fitts values only as bin numbers (ability-bins.ts), never as measured values; the other
+// profile-derived tokens (locale, contrast, motion, text scale) and errorRate are not in it at all.
+// Binning, not a hash: WebCrypto digest is async, and a hash of a small-range value can be
+// guessed back, while a bin cannot be narrowed below its range. Still memory-only (D-50).
 import canonicalize from 'canonicalize';
 import { PLAN_CACHE_DAYS, PLAN_CACHE_MAX_ENTRIES } from '../config/thresholds';
 import type { ScreenPlan } from '../types';
+import { binAbility } from './ability-bins';
 import type { SolveInput, Solved } from './spec';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Canonical JSON of the solver input minus `source` (where a plan came from never changes it). */
+/** Canonical JSON of every solver input, minus `source` (where a plan came from never changes it). */
 export function planKey(input: SolveInput): string {
   const { step, derived, catalog, viewportHeightPx } = input;
+  const { aBin, bBin } = binAbility(derived.ability);
   const key = {
     step,
     class: derived.classId,
-    tokens: derived.tokens,
-    ability: derived.ability, // chunkLimit is null (no limit) for lean, which is JSON
+    structural: derived.structural,
+    targetPx: derived.tokens.targetPx,
+    spacing: derived.tokens.spacing,
+    chunkLimit: derived.ability.chunkLimit, // null (no limit) for lean, which is JSON
+    aBin,
+    bBin,
     catalog: { major: catalog.major, components: [...catalog.components].sort() },
     viewportHeightPx,
   };

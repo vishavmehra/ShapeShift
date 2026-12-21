@@ -41,7 +41,8 @@ describe('planKey', () => {
     expect(planKey({ ...a, source: 'shipped' })).toBe(planKey(a));
     const other = [
       { ...a, viewportHeightPx: 801 },
-      { ...a, derived: derivedFor('large-simple', 241) },
+      { ...a, derived: derivedFor('large-simple', 900) }, // another b bin
+      { ...a, derived: derivedFor('large-simple', 240, 0.04, 700) }, // another a bin
       { ...a, derived: derivedFor('one-step', 240) },
       { ...a, catalog: { ...a.catalog, major: '1' } },
       { ...a, catalog: catalogOf('ss-heading', 'ss-button', 'ss-text') },
@@ -53,6 +54,54 @@ describe('planKey', () => {
   it('keys lean (no chunk limit, null) without throwing', () => {
     const lean = { ...base(), derived: derivedFor('keyboard-fast', 100) };
     expect(planKey(lean)).toContain('"chunkLimit":null');
+  });
+
+  it('holds no raw ability value: only bin numbers (R6, S3-13)', () => {
+    const rawDigits = (x: number): string => String(x);
+    fc.assert(
+      fc.property(
+        fc.double({ min: 1, max: 2000, noNaN: true }),
+        fc.double({ min: 1, max: 2000, noNaN: true }),
+        fc.double({ min: 0.001, max: 0.999, noNaN: true }),
+        (b, a, e) => {
+          const key = planKey({ ...base(), derived: derivedFor('large-simple', b, e, a) });
+          for (const raw of [a, b, e]) {
+            // Only values with 4+ characters can be told apart from a bin number by their text.
+            if (rawDigits(raw).length >= 4) expect(key).not.toContain(rawDigits(raw));
+          }
+          expect(key).not.toContain('fitts');
+          expect(key).not.toContain('errorRate');
+          expect(key).toMatch(/"aBin":\d+/);
+          expect(key).toMatch(/"bBin":\d+/);
+        },
+      ),
+      { numRuns: 500 },
+    );
+  });
+
+  it('holds no other profile-derived token (locale, contrast, motion, text scale)', () => {
+    const key = planKey({ ...base(), derived: derivedFor('large-simple-hi', 240) });
+    for (const word of ['locale', 'hi-IN', 'contrast', 'motion', 'textScale', 'dir']) expect(key).not.toContain(word);
+  });
+
+  it('abilities in one bin share a key and a plan; abilities in different bins do not', () => {
+    const a = { ...base(), derived: derivedFor('large-simple', 600) };
+    const sameBin = { ...base(), derived: derivedFor('large-simple', 640) };
+    const otherBin = { ...base(), derived: derivedFor('large-simple', 900) };
+    expect(planKey(sameBin)).toBe(planKey(a));
+    expect(solved(sameBin)).toEqual(solved(a));
+    expect(planKey(otherBin)).not.toBe(planKey(a));
+  });
+
+  it('a cache hit is exactly what solve returns for any ability that maps to the key', () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0, max: 2000, noNaN: true }), fc.double({ min: 0, max: 2000, noNaN: true }), (b1, b2) => {
+        const x = { ...base(), derived: derivedFor('large-simple', b1) };
+        const y = { ...base(), derived: derivedFor('large-simple', b2) };
+        if (planKey(x) === planKey(y)) expect(solved(y)).toEqual(solved(x));
+      }),
+      { numRuns: 500 },
+    );
   });
 
   it('never throws for any pointer ability', () => {
