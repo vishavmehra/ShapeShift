@@ -20,7 +20,7 @@ SHAPESHIFT takes a different route: **the original page stays accessible and one
 
 | Mode | Who installs it | What it does |
 | --- | --- | --- |
-| **Steward mode** | The visitor | The visitor's own agent (itself an agentic site) calls a listed agentic site as a peer, after a consent card, and renders that site's answers in the visitor's chosen form. The site installs nothing and learns only a preset such as `large-simple`. |
+| **Steward mode** | The visitor | The visitor's own agent (itself an agentic site) calls a listed agentic site as a peer, after a consent card, and renders that site's answers in the visitor's chosen form. The site installs nothing. It gets at most a preset label such as `large-simple` (nothing if sharing is off), plus what any website already sees: your IP address, your browser and the page you came from. |
 | **Site mode** | The site owner | One script and a flow file. Visitors get direct actions with no model in the loop, adapted confirmations and per-screen audit evidence. |
 
 ## How it works
@@ -28,14 +28,15 @@ SHAPESHIFT takes a different route: **the original page stays accessible and one
 - **Deterministic core, agents at the edges.** A flow graph inferred from the site's action schemas runs every tap with zero model calls. Agents handle only open-ended language: free speech, questions and cross-site calls.
 - **Ability-based layout.** A solver in the SUPPLE tradition computes screens from a person's measured pointing ability (Fitts' and Hick–Hyman laws).
 - **Searched and signed layouts.** Layouts for known steps are found at build time with MAP-Elites (a quality-diversity evolutionary search), audited, and shipped with Ed25519-signed audit records.
-- **Correct by construction.** Models never write markup, never see prices, dates, names or personal data, and never decide an irreversible action. Eight compiler invariants are enforced in code and property-tested, including information parity ("simpler, never less") and honest labels.
+- **Correct by construction.** Models never write markup, never see your name or other personal details, and never decide or perform a booking or any other change. Eight compiler invariants are enforced in code and property-tested, including information parity ("simpler, never less") and honest labels.
 - **Verified.** Unseen screens are audited in a sandbox before display; real screen readers run in CI.
 - **The runtime stays untouched.** SHAPESHIFT uses only public seams of the reference runtime; CI proves the runtime files are byte-identical to upstream.
 
 ## Privacy
 
 - The needs profile stays on the device. It is never sent to a model, a site or our servers.
-- Sites and models see at most a preset ID, sent visibly and only after consent.
+- Sites and models get at most a preset label such as `large-simple` (nothing if sharing is off), sent visibly and only after consent. Sites also see what any website already sees: your IP address, your browser and the page you came from. They never get the needs profile or ability values.
+- Name and email are never put in a prompt; they go only to the site you book with, as in any booking. A question you type is sent to an AI service to answer it; we do not keep it, and the service's own data terms apply.
 - Voice and camera processing run on the device and only when the person turns them on.
 - SHAPESHIFT never detects or fingerprints assistive technology.
 
