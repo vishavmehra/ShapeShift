@@ -44,7 +44,7 @@ describe('POST /llm/v1/chat/completions (Pages Function)', () => {
     expect((await onRequestOptions(ctx(req, MOCK_ENV))).status).toBe(204);
   });
 
-  it('bad config is a generic 503; variable NAMES appear only outside production, never values', async () => {
+  it('D-126: bad config is a generic 503; variable NAMES appear only in local, never values', async () => {
     const broken: Env = { ...MOCK_ENV, SS_SID_SECRET: 'tooshort-secret-VALUE' };
     const dev = await onRequestPost(ctx(await post(MOCK_ENV), broken));
     expect(dev.status).toBe(503);
@@ -52,17 +52,21 @@ describe('POST /llm/v1/chat/completions (Pages Function)', () => {
     expect(devText).toContain('SS_SID_SECRET');
     expect(devText).not.toContain('tooshort-secret-VALUE');
 
-    const prod = await onRequestPost(ctx(await post(MOCK_ENV), { ...broken, SS_ENV: 'production' }));
-    expect(await prod.text()).toBe(COPY.unavailable);
+    // A preview URL is as public as production: no variable names there either.
+    for (const SS_ENV of ['preview', 'production']) {
+      const res = await onRequestPost(ctx(await post(MOCK_ENV), { ...broken, SS_ENV }));
+      expect(res.status, SS_ENV).toBe(503);
+      expect(await res.text(), SS_ENV).toBe(COPY.unavailable);
+    }
     const unknownEnv = await onRequestPost(ctx(await post(MOCK_ENV), { ...broken, SS_ENV: 'wat' }));
     expect(await unknownEnv.text()).toBe(COPY.unavailable);
   });
 
-  it('outside local, a missing Durable Object binding is a config failure, not a silent in-memory limiter', async () => {
+  it('outside local, a missing Durable Object binding is a config failure, not a silent in-memory limiter, and says nothing about why', async () => {
     const env = envWithout({ SS_ENV: 'preview', SS_SID_SECRET: SECRET }, 'SS_MOCK_PROVIDER'); // real keys, no LIMITER binding
     const res = await onRequestPost(ctx(await post(env), env));
     expect(res.status).toBe(503);
-    expect(await res.text()).toContain('LIMITER');
+    expect(await res.text()).toBe(COPY.unavailable); // D-126: not even the word LIMITER
   });
 
   it('mock mode is refused outside local', async () => {
@@ -72,6 +76,13 @@ describe('POST /llm/v1/chat/completions (Pages Function)', () => {
 });
 
 describe('GET /llm/health (Pages Function)', () => {
+  it('D-126: broken config in preview or production is the plain 503, in local it names the variables', async () => {
+    const broken: Env = { ...MOCK_ENV, SS_SID_SECRET: 'tooshort-secret-VALUE' };
+    const get = (SS_ENV: string) => onRequestGet(ctx(new Request('https://site.test/llm/health'), { ...broken, SS_ENV }));
+    expect(await (await get('local')).text()).toContain('SS_SID_SECRET');
+    for (const env of ['preview', 'production']) expect(await (await get(env)).text(), env).toBe(COPY.unavailable);
+  });
+
   it('answers from env alone', async () => {
     const res = await onRequestGet(ctx(new Request('https://site.test/llm/health'), MOCK_ENV));
     expect(res.status).toBe(200);

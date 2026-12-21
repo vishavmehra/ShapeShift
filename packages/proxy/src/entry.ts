@@ -25,18 +25,18 @@ function build(env: Env, waitUntil?: (p: Promise<unknown>) => void): Built {
   const log = makeLog();
   const failed = (names: string[], detail: boolean): Built => {
     log({ event: 'config', ts: Date.now(), status: 503, latencyMs: 0 });
-    // Variable NAMES in the body only outside production (env.template.md §10A); never values.
+    // D-126: variable NAMES in the body only in local; a preview URL is as public as production. Never values.
     return { ok: false, res: plain(503, detail && names.length ? COPY.configPrefix + names.join(', ') : COPY.unavailable) };
   };
   const parsed = parseConfig(env);
-  if (!parsed.ok) return failed(parsed.missing, parsed.env !== null && parsed.env !== 'production');
+  if (!parsed.ok) return failed(parsed.missing, parsed.env === 'local');
   const { cfg } = parsed;
   const limiter = env.LIMITER
     ? doLimiter(env.LIMITER, cfg.limits)
     : cfg.env === 'local'
       ? memoryLimiter((localCore ??= new LimiterCore(realClock)), cfg.limits)
       : null;
-  if (!limiter) return failed(['LIMITER'], cfg.env !== 'production');
+  if (!limiter) return failed(['LIMITER'], cfg.env === 'local');
   const deps: Deps = { cfg, limiter, providers: buildProviders(cfg), log, now: () => Date.now() };
   if (waitUntil) deps.waitUntil = waitUntil;
   return { ok: true, deps };

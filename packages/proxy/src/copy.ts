@@ -9,5 +9,5 @@ export const COPY = {
   origin: 'Questions are not available from this page.',
   tooLarge: 'That question is too long.',
   streamError: 'The answer was cut short. Please ask again.',
-  configPrefix: 'Proxy configuration needs attention: ', // non-production only, followed by variable NAMES
+  configPrefix: 'Proxy configuration needs attention: ', // local only (D-126), followed by variable NAMES
 } as const;

@@ -2,7 +2,9 @@
 // failures before the first byte become a status the handler can fail over on, failures after it error the stream.
 import { describe, expect, it } from 'vitest';
 import { handleChat } from '../src/handler';
+import { PROPOSED } from '../src/config';
 import { anthropicProvider } from '../src/providers/anthropic';
+import { SseJson } from '../src/providers/anthropic-stream';
 import type { UpstreamReq } from '../src/types';
 import { KEY, MARKER, chatRequest, okProvider, rig, runtimeRead } from './helpers';
 
@@ -142,6 +144,45 @@ describe('failure before any output: a status the handler can act on', () => {
   });
 });
 
+describe('resource bounds: no unbounded line, no upstream left running', () => {
+  it('a data line that never ends is refused once it passes the line cap (the provider cannot make us buffer without bound)', async () => {
+    const endless = 'data: ' + 'x'.repeat(PROPOSED.tapLineMax + 100); // no newline
+    expect(() => new SseJson().push(enc.encode(endless))).toThrow();
+    await expect(anthropicProvider('k', upstream([endless]))(REQ, new AbortController().signal)).rejects.toThrow(); // counted as a fault
+  });
+
+  it('a line just under the cap is fine', () => {
+    expect(new SseJson().push(enc.encode('data: ' + '{"type":"ping"}'.padEnd(PROPOSED.tapLineMax - 50) + '\n'))).toHaveLength(1);
+  });
+
+  it('when the caller stops reading (client left), the upstream stream is cancelled', async () => {
+    let cancelled = false;
+    const open = new ReadableStream<Uint8Array>({
+      start(c) { c.enqueue(enc.encode(start() + textBlock(0, 'Half'))); }, // never closes: the provider is still talking
+      cancel() { cancelled = true; },
+    });
+    const res = await anthropicProvider('k', () => Promise.resolve(new Response(open, { status: 200 })))(REQ, new AbortController().signal);
+    const reader = res.body!.getReader();
+    await reader.read();
+    expect(cancelled).toBe(false);
+    await reader.cancel();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(cancelled).toBe(true);
+  });
+
+  it('a pre-output failure also cancels the upstream', async () => {
+    let cancelled = false;
+    const refusal = new ReadableStream<Uint8Array>({
+      start(c) { c.enqueue(enc.encode(start() + finish('refusal'))); }, // stays open after the refusal
+      cancel() { cancelled = true; },
+    });
+    const res = await anthropicProvider('k', () => Promise.resolve(new Response(refusal, { status: 200 })))(REQ, new AbortController().signal);
+    expect(res.status).toBe(422);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(cancelled).toBe(true);
+  });
+});
+
 describe('failure after output: the stream errors, it is never cut short silently', () => {
   const partial = start() + textBlock(0, 'Half an ans');
   const drain = async (chunks: string[]) => {
@@ -197,15 +238,27 @@ describe('through the handler (D-101 failover and breaker rules)', () => {
     expect((await r.deps.limiter.health()).breaker['anthropic'] ?? 'closed').toBe('closed');
   });
 
-  it('401 and 403 feed the breaker; 429 and 529 fail over to the next entry', async () => {
-    const next = okProvider('from nebius');
-    for (const [s, opens] of [[401, true], [403, true], [429, false], [529, false]] as const) {
-      const r = rig({ anthropic: claude([], s), nebius: next.call }, { SS_ALIAS_MAP: MAP });
-      for (let i = 0; i < 3; i++) expect(await (await go(r)).text()).toContain('from nebius');
-      // 429 and 529 are provider faults too in this proxy (any non-request-shaped failure), so the breaker view is the same;
-      // what the coordinator asks for is that they fail over, which the loop above proves.
-      expect(['closed', 'open', 'half-open']).toContain((await r.deps.limiter.health()).breaker['anthropic'] ?? 'closed');
-      if (opens) expect((await r.deps.limiter.health()).breaker['anthropic']).toBe('open');
+  // 401/403/429/529 are provider faults like any non-request-shaped status: each fails over AND feeds the breaker.
+  // Only 400 and 422 (shaped by the request, or a refusal) fail over without counting.
+  it('401, 403, 429 and 529 (HTTP status or in-stream error event) fail over and open the breaker after SS_BREAKER_FAILS', async () => {
+    const errEvent = (type: string) => [ev({ type: 'error', error: { type, message: MARKER } })];
+    const cases: [string, string[], number][] = [
+      ['http 401', [], 401], ['http 403', [], 403], ['http 429', [], 429], ['http 529', [], 529],
+      ['event overloaded', errEvent('overloaded_error'), 200], ['event rate_limit', errEvent('rate_limit_error'), 200],
+    ];
+    for (const [name, chunks, status] of cases) {
+      const next = okProvider('from nebius');
+      const r = rig({ anthropic: claude(chunks, status), nebius: next.call }, { SS_ALIAS_MAP: MAP });
+      for (let i = 0; i < r.deps.cfg.limits.breakerFails; i++) expect(await (await go(r)).text(), name).toContain('from nebius');
+      expect((await r.deps.limiter.health()).breaker['anthropic'], name).toBe('open');
+    }
+  });
+
+  it('400 and 422 style failures (invalid request event, refusal) fail over but never open the breaker', async () => {
+    for (const chunks of [[ev({ type: 'error', error: { type: 'invalid_request_error', message: 'x' } })], [start(), finish('refusal')]]) {
+      const r = rig({ anthropic: claude(chunks), nebius: okProvider('from nebius').call }, { SS_ALIAS_MAP: MAP });
+      for (let i = 0; i < r.deps.cfg.limits.breakerFails + 1; i++) expect(await (await go(r)).text()).toContain('from nebius');
+      expect((await r.deps.limiter.health()).breaker['anthropic'] ?? 'closed').toBe('closed');
     }
   });
 
