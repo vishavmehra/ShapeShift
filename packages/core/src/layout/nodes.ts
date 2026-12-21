@@ -1,0 +1,126 @@
+// Component choice per field and ScreenPlan node construction. Pure. Every string in a node is a
+// copy key or binding path taken from the StepSpec (I4); component names are identifiers and are
+// used only if the loaded catalog lists them (I1). Node shapes follow catalog.schema.json
+// (0.2.0), which names the label `label` (inputs, button) or `legend` (list), not `text`.
+import { CARDS_MAX } from '../config/thresholds';
+import type { ComponentName, StructClass } from '../types';
+import type { FieldMetric } from './chunk';
+import type { ButtonSpec, CatalogView, FieldKind, FieldSpec, SolveError, StepSpec } from './spec';
+
+/** A node as the catalog schema defines it. The shared `ScreenNode` type lags the schema (no
+ * `label`, `legend`, `hint`, `mode`, `bind` without `action`), so nodes are built as plain
+ * records and the solver casts once at the ScreenPlan boundary (see solver.ts). */
+export type SchemaNode = Readonly<Record<string, unknown>> & { readonly c: ComponentName };
+
+// VERIFY IN CATALOG: a component is used only if the loaded CatalogView lists it, so a catalog
+// without ss-choice-cards, ss-choice-list or ss-more-details degrades (list, no hiding) or errors.
+export const COMPONENT = {
+  heading: 'ss-heading',
+  button: 'ss-button',
+  more: 'ss-more-details',
+  cards: 'ss-choice-cards',
+  list: 'ss-choice-list',
+} as const;
+
+/** Component for each non-choice kind (accessibility.md §5: native controls only). */
+const INPUT_COMPONENT: Readonly<Record<Exclude<FieldKind, 'choice'>, ComponentName>> = {
+  text: 'ss-text',
+  number: 'ss-stepper',
+  date: 'ss-date',
+};
+
+/** A field with its component decided. */
+export interface FieldPlan {
+  readonly node: SchemaNode;
+  /** Present when the cards hide options: the "more" control that follows the node. */
+  readonly more?: SchemaNode;
+  readonly metric: FieldMetric;
+}
+
+export type FieldChoice =
+  | { readonly ok: true; readonly plan: FieldPlan }
+  | { readonly ok: false; readonly reason: SolveError; readonly detail: string };
+
+const fail = (reason: SolveError, detail: string): FieldChoice => ({ ok: false, reason, detail });
+
+/** A node with the undefined properties removed (the schema forbids extra and null keys). */
+function node(c: ComponentName, props: Record<string, unknown>): SchemaNode {
+  return { c, ...Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined)) };
+}
+
+function planInput(f: FieldSpec, c: ComponentName): FieldChoice {
+  const n = node(c, {
+    label: f.label,
+    hint: f.hint,
+    bind: { field: f.name },
+    required: f.required,
+    type: f.kind === 'text' ? f.inputType : undefined,
+    autocomplete: f.kind === 'text' ? f.autocomplete : undefined,
+    min: f.kind === 'text' ? undefined : f.min,
+    max: f.kind === 'text' ? undefined : f.max,
+  });
+  return { ok: true, plan: { node: n, metric: { rows: 1, options: 0 } } };
+}
+
+function planChoice(f: FieldSpec, cls: StructClass, cat: CatalogView): FieldChoice {
+  const ch = f.choice;
+  if (ch === undefined || f.action === undefined) return fail('bad-spec', f.name);
+  const n = Math.max(1, Math.floor(ch.n) || 0);
+  const bind = { action: f.action, field: f.name };
+  const asList = (): FieldChoice | undefined =>
+    cat.components.has(COMPONENT.list)
+      ? {
+          ok: true,
+          plan: {
+            node: node(COMPONENT.list, {
+              legend: f.label,
+              hint: f.hint,
+              bind,
+              items_from: ch.itemsFrom,
+              item: ch.row,
+            }),
+            metric: { rows: n, options: n },
+          },
+        }
+      : undefined;
+  const asCards = (): FieldChoice | undefined => {
+    if (!cat.components.has(COMPONENT.cards)) return undefined;
+    const cards = { bind, items_from: ch.itemsFrom, item: ch.card };
+    if (n <= CARDS_MAX) {
+      return { ok: true, plan: { node: node(COMPONENT.cards, cards), metric: { rows: n, options: n } } };
+    }
+    // Cards show CARDS_MAX and the rest sit behind "more". Without that control nothing may be hidden.
+    if (ch.more === undefined || !cat.components.has(COMPONENT.more)) return undefined;
+    const more = node(COMPONENT.more, { text: ch.more, count: '$hidden.count' });
+    const shown = CARDS_MAX + 1;
+    return {
+      ok: true,
+      plan: {
+        node: node(COMPONENT.cards, { ...cards, limit: CARDS_MAX }),
+        more,
+        metric: { rows: shown, options: shown },
+      },
+    };
+  };
+  const order = cls.choice === 'cards' ? [asCards, asList] : [asList, asCards];
+  for (const attempt of order) {
+    const got = attempt();
+    if (got !== undefined) return got;
+  }
+  return fail('no-component', `${COMPONENT.cards}|${COMPONENT.list}`);
+}
+
+export function planField(f: FieldSpec, cls: StructClass, cat: CatalogView): FieldChoice {
+  if (f.kind === 'choice') return planChoice(f, cls, cat);
+  const c = INPUT_COMPONENT[f.kind];
+  return cat.components.has(c) ? planInput(f, c) : fail('no-component', c);
+}
+
+export function headingNode(step: StepSpec): SchemaNode {
+  return node(COMPONENT.heading, { level: 1, text: step.title, params: step.titleParams });
+}
+
+/** Every screen has one primary action: the step's submit, or "next" while the step is split. */
+export function buttonNode(b: ButtonSpec): SchemaNode {
+  return node(COMPONENT.button, { label: b.label, bind: { action: b.action }, variant: 'primary' });
+}

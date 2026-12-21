@@ -1,0 +1,131 @@
+// Plan cache (architecture §6; config §8 PLAN_CACHE_DAYS, §10D PLAN_CACHE_MAX_ENTRIES) and the
+// catalog view read from catalog.schema.json.
+import { readFileSync } from 'node:fs';
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { PLAN_CACHE_DAYS, PLAN_CACHE_MAX_ENTRIES } from '../../src/config/thresholds';
+import { createPlanCache, planKey } from '../../src/layout/cache';
+import { catalogViewFromSchema } from '../../src/layout/catalog-view';
+import { solve } from '../../src/layout/solver';
+import type { SolveInput, Solved } from '../../src/layout/spec';
+import { FULL_CATALOG, catalogOf, derivedFor, field, stepOf } from './fixtures';
+
+const base = (): SolveInput => ({
+  step: stepOf([field(0, 'text'), field(1, 'choice', 5)]),
+  derived: derivedFor('large-simple', 240),
+  catalog: FULL_CATALOG,
+  viewportHeightPx: 800,
+});
+const solved = (i: SolveInput): Solved => {
+  const r = solve(i);
+  if (!r.ok) throw new Error(r.reason);
+  return r.value;
+};
+const DAY = 24 * 60 * 60 * 1000;
+
+describe('planKey', () => {
+  it('is canonical: equal inputs, any property order, any component order, same key', () => {
+    const a = base();
+    const reordered: SolveInput = {
+      viewportHeightPx: a.viewportHeightPx,
+      catalog: { ...a.catalog, components: new Set([...a.catalog.components].reverse()) },
+      derived: a.derived,
+      step: a.step,
+    };
+    expect(planKey(reordered)).toBe(planKey(a));
+    expect(planKey(structuredClone(a))).toBe(planKey(a));
+  });
+
+  it('ignores `source` and changes with anything the solver reads', () => {
+    const a = base();
+    expect(planKey({ ...a, source: 'shipped' })).toBe(planKey(a));
+    const other = [
+      { ...a, viewportHeightPx: 801 },
+      { ...a, derived: derivedFor('large-simple', 241) },
+      { ...a, derived: derivedFor('one-step', 240) },
+      { ...a, catalog: { ...a.catalog, major: '1' } },
+      { ...a, catalog: catalogOf('ss-heading', 'ss-button', 'ss-text') },
+      { ...a, step: stepOf([field(0, 'text')]) },
+    ];
+    for (const o of other) expect(planKey(o)).not.toBe(planKey(a));
+  });
+
+  it('keys lean (unlimited chunk limit) without throwing', () => {
+    const lean = { ...base(), derived: derivedFor('keyboard-fast', 100) };
+    expect(planKey(lean)).toContain('"chunkLimit":"none"');
+  });
+
+  it('never throws for any pointer ability', () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0, max: 2000, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (b, e) => {
+        expect(planKey({ ...base(), derived: derivedFor(undefined, b, e) })).not.toBe('');
+      }),
+    );
+  });
+});
+
+describe('createPlanCache', () => {
+  it('returns the stored plans marked as cache', () => {
+    const cache = createPlanCache(() => 0);
+    const s = solved(base());
+    cache.set('k', s);
+    const got = cache.get('k');
+    expect(got?.plans.map((p) => p.source)).toEqual(s.plans.map(() => 'cache'));
+    expect(got?.plans.map((p) => ({ ...p, source: 'live' }))).toEqual(s.plans);
+    expect(cache.get('missing')).toBeUndefined();
+  });
+
+  it('expires after PLAN_CACHE_DAYS', () => {
+    let t = 0;
+    const cache = createPlanCache(() => t);
+    cache.set('k', solved(base()));
+    t = PLAN_CACHE_DAYS * DAY - 1;
+    expect(cache.get('k')).toBeDefined();
+    t = PLAN_CACHE_DAYS * DAY;
+    expect(cache.get('k')).toBeUndefined();
+    expect(cache.size).toBe(0);
+  });
+
+  it('keeps at most PLAN_CACHE_MAX_ENTRIES, dropping the oldest', () => {
+    const cache = createPlanCache(() => 0);
+    const s = solved(base());
+    for (let i = 0; i <= PLAN_CACHE_MAX_ENTRIES; i++) cache.set(`k${i}`, s);
+    expect(cache.size).toBe(PLAN_CACHE_MAX_ENTRIES);
+    expect(cache.get('k0')).toBeUndefined();
+    expect(cache.get(`k${PLAN_CACHE_MAX_ENTRIES}`)).toBeDefined();
+  });
+});
+
+describe('catalogViewFromSchema', () => {
+  const def = (c: string) => ({ type: 'object', properties: { c: { const: c } } });
+  const mini = {
+    $defs: { catalogVersion: { const: '2.5.0' }, copyKey: { type: 'string' }, 'ss-heading': def('ss-heading'), 'ss-button': def('ss-button') },
+  };
+
+  it('lists exactly the components the schema defines, with the version and its major', () => {
+    const view = catalogViewFromSchema(mini);
+    expect([...view.components].sort()).toEqual(['ss-button', 'ss-heading']);
+    expect([view.version, view.major]).toEqual(['2.5.0', '2']);
+  });
+
+  it('reads the real catalog schema: at least heading, button and status, with a semver version', () => {
+    const real: unknown = JSON.parse(readFileSync(new URL('../../schemas/catalog.schema.json', import.meta.url), 'utf8'));
+    const view = catalogViewFromSchema(real);
+    for (const c of ['ss-heading', 'ss-button', 'ss-status'] as const) expect(view.components.has(c)).toBe(true);
+    expect(view.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(view.major).toBe(view.version.split('.')[0]);
+  });
+
+  it('gives an empty view for anything that is not a catalog schema', () => {
+    for (const bad of [undefined, null, 5, 'x', [], {}, { $defs: 5 }, { $defs: { a: def('div') } }]) {
+      expect(catalogViewFromSchema(bad).components.size).toBe(0);
+    }
+  });
+
+  it('feeds the solver: a heading-and-button-only catalog cannot lay out a date field', () => {
+    const view = catalogViewFromSchema(mini);
+    const r = solve({ ...base(), step: stepOf([field(0, 'date')]), catalog: view });
+    expect(r).toEqual({ ok: false, reason: 'no-component', detail: 'ss-date' });
+    expect(solve({ ...base(), step: stepOf([]), catalog: view }).ok).toBe(true);
+  });
+});
