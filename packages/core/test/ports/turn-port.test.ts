@@ -1,0 +1,174 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PARTNER_ABANDON_MS, TURN_SLOW_MS } from '../../src/config/thresholds';
+import { createAskGauge } from '../../src/ports/ask-guards';
+import { createTurnPort } from '../../src/ports/turn-port';
+import { asEngine, FakeEngine, type FakeStream } from './fake-engine';
+
+const done = (result: unknown = { text: 'ok' }) => ({ type: 'turn.completed', result });
+const flush = () => vi.advanceTimersByTimeAsync(0);
+
+function setup() {
+  const engine = new FakeEngine();
+  const gauge = createAskGauge();
+  const port = createTurnPort({ engine: asEngine(engine), gauge });
+  const stream = (i: number): FakeStream => {
+    const s = engine.streams[i];
+    if (!s) throw new Error(`no stream ${i}`);
+    return s;
+  };
+  return { engine, gauge, port, stream };
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe('turn lock and generation (S-20)', () => {
+  it('completes with the runtime result and passes slyData through', async () => {
+    const { engine, port, stream } = setup();
+    const events: string[] = [];
+    const p = port.run('Is breakfast included?', { slyData: { step: 'review' } }, { onEvent: (e) => events.push(e.type) });
+    await flush();
+    stream(0).push({ type: 'agent.output.delta' });
+    stream(0).push(done({ text: 'Yes' }));
+    expect(await p).toEqual({ status: 'completed', result: { text: 'Yes' } });
+    expect(events).toEqual(['agent.output.delta', 'turn.completed']);
+    expect(engine.streamCalls[0]).toEqual({ text: 'Is breakfast included?', options: { slyData: { step: 'review' } } });
+  });
+
+  it('runs one turn at a time: the second starts only after the first completes', async () => {
+    const { engine, port, stream } = setup();
+    const first = port.run('one');
+    const second = port.run('two');
+    await flush();
+    expect(engine.streamCalls.map((c) => c.text)).toEqual(['one']);
+    stream(0).push(done('a'));
+    await first;
+    await flush();
+    expect(engine.streamCalls.map((c) => c.text)).toEqual(['one', 'two']);
+    stream(1).push(done('b'));
+    expect(await second).toEqual({ status: 'completed', result: 'b' });
+  });
+
+  it('bumps the generation for each turn', async () => {
+    const { port, stream } = setup();
+    expect(port.generation()).toBe(0);
+    const p = port.run('x');
+    await flush();
+    expect(port.generation()).toBe(1);
+    stream(0).push(done());
+    await p;
+  });
+
+  it('turn.failed, a stream that throws, a stream that just ends and a streamTurn that throws are all "failed"', async () => {
+    const t = setup();
+    const a = t.port.run('a');
+    await flush();
+    t.stream(0).push({ type: 'turn.failed' });
+    expect(await a).toEqual({ status: 'failed' });
+
+    const b = t.port.run('b');
+    await flush();
+    t.stream(1).close();
+    expect(await b).toEqual({ status: 'failed' });
+
+    vi.spyOn(t.engine, 'streamTurn').mockImplementationOnce(() => { throw new Error('x'); });
+    expect(await t.port.run('c')).toEqual({ status: 'failed' });
+
+    // the lock was released by the failure: the next turn starts
+    const d = t.port.run('d');
+    await flush();
+    t.stream(2).push(done());
+    expect((await d).status).toBe('completed');
+  });
+});
+
+describe('abandoning a silent turn (S-30 peer_hang)', () => {
+  it('abandons after PARTNER_ABANDON_MS of silence, drops late events, releases the lock', async () => {
+    const { engine, port, stream } = setup();
+    const seen: string[] = [];
+    const p = port.run('slow peer', {}, { onEvent: (e) => seen.push(e.type) });
+    await flush();
+    await vi.advanceTimersByTimeAsync(PARTNER_ABANDON_MS);
+    expect(await p).toEqual({ status: 'abandoned' });
+
+    stream(0).push({ type: 'agent.output.delta' });
+    stream(0).push(done('late'));
+    await flush();
+    expect(seen).toEqual([]);
+    expect(port.steer('hello')).toBe(false);
+
+    const next = port.run('again');
+    await flush();
+    expect(engine.streamCalls.map((c) => c.text)).toEqual(['slow peer', 'again']);
+    stream(1).push(done('fresh'));
+    expect(await next).toEqual({ status: 'completed', result: 'fresh' });
+  });
+
+  it('any event restarts the silence clock', async () => {
+    const { port, stream } = setup();
+    const p = port.run('x');
+    await flush();
+    for (let i = 0; i < 3; i++) {
+      await vi.advanceTimersByTimeAsync(PARTNER_ABANDON_MS - 1);
+      stream(0).push({ type: 'tool.progress' });
+      await flush();
+    }
+    stream(0).push(done());
+    expect((await p).status).toBe('completed');
+  });
+
+  it('does not count the time the visitor spends on a consent or confirm card', async () => {
+    const { port, gauge, stream } = setup();
+    let closeCard: () => void = () => undefined;
+    void gauge.track(() => new Promise<void>((r) => (closeCard = r)));
+    let outcome: string | undefined;
+    const p = port.run('x').then((o) => (outcome = o.status));
+    await vi.advanceTimersByTimeAsync(PARTNER_ABANDON_MS * 3);
+    expect(outcome).toBeUndefined();
+    closeCard();
+    await vi.advanceTimersByTimeAsync(PARTNER_ABANDON_MS);
+    await p;
+    expect(outcome).toBe('abandoned');
+    expect(stream(0)).toBeDefined();
+  });
+});
+
+describe('slow notice and steering', () => {
+  it('calls onSlow at TURN_SLOW_MS when nothing has been said yet', async () => {
+    const { port, stream } = setup();
+    const onSlow = vi.fn();
+    const p = port.run('x', {}, { onSlow });
+    await vi.advanceTimersByTimeAsync(TURN_SLOW_MS - 1);
+    expect(onSlow).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(onSlow).toHaveBeenCalledTimes(1);
+    stream(0).push(done());
+    await p;
+  });
+
+  it('does not call onSlow once the first output arrived', async () => {
+    const { port, stream } = setup();
+    const onSlow = vi.fn();
+    const p = port.run('x', {}, { onSlow });
+    await flush();
+    stream(0).push({ type: 'agent.output.delta' });
+    await vi.advanceTimersByTimeAsync(TURN_SLOW_MS * 2);
+    expect(onSlow).not.toHaveBeenCalled();
+    stream(0).push(done());
+    await p;
+  });
+
+  it('steer goes to the running stream and says false when none is running', async () => {
+    const { port, stream } = setup();
+    expect(port.steer('nobody')).toBe(false);
+    const p = port.run('x');
+    await flush();
+    expect(port.steer('also check breakfast')).toBe(true);
+    expect(stream(0).steered).toEqual(['also check breakfast']);
+    stream(0).steerResult = false; // the turn closed in the same instant
+    expect(port.steer('too late')).toBe(false);
+    stream(0).push(done());
+    await p;
+    expect(port.steer('after')).toBe(false);
+  });
+});

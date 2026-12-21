@@ -1,0 +1,180 @@
+import fc from 'fast-check';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RECONCILE_FIRST_MS, RECONCILE_SECOND_MS } from '../../src/config/thresholds';
+import { createActionQueue, idemKey, type ActionJob } from '../../src/ports/action-queue';
+import type { DirectOutcome, RunDirect } from '../../src/ports/direct-action-port';
+import { synthesize } from '../../src/ports/receipt-map';
+import type { ReceiptStatus } from '../../src/types/receipt';
+import type { Effect } from '../../src/types/effects';
+
+const job = (over: Partial<ActionJob> = {}): ActionJob => ({
+  flow: 'booking', step: 'review', action: 'book_room', args: { room: 'garden', nights: 2 }, ...over,
+});
+const outcome = (status: ReceiptStatus, effect: Effect, action = 'book_room'): DirectOutcome => {
+  const m = synthesize(action, status, 'r1', effect);
+  return status === 'succeeded' ? { ...m, receipt: { ...m.receipt, output: { found: true } } } : m;
+};
+
+afterEach(() => vi.useRealTimers());
+
+describe('idemKey = SHA-256(JCS({flow, step, args}))', () => {
+  it('is 64 hex characters', async () => {
+    expect(await idemKey(job())).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('property: independent of argument key order; changes with any of flow, step, args', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.dictionary(fc.string({ minLength: 1, maxLength: 6 }), fc.oneof(fc.integer(), fc.string(), fc.boolean())),
+        async (args) => {
+          const reversed = Object.fromEntries(Object.entries(args).reverse());
+          const base = await idemKey(job({ args }));
+          expect(base).toBe(await idemKey(job({ args: reversed })));
+          expect(base).not.toBe(await idemKey(job({ args, flow: 'other' })));
+          expect(base).not.toBe(await idemKey(job({ args, step: 'other' })));
+          expect(base).not.toBe(await idemKey(job({ args: { ...args, [`${Object.keys(args).join('')}+`]: 1 } })));
+        },
+      ),
+      { numRuns: 25 },
+    );
+  }, 30_000);
+
+  it('does not depend on sly_data or on the action name (the doc formula)', async () => {
+    expect(await idemKey(job())).toBe(await idemKey(job({ slyData: { guestName: 'x' }, action: 'hold_room' })));
+  });
+});
+
+describe('enqueue', () => {
+  it('runs one action at a time, in order', async () => {
+    const order: string[] = [];
+    const gates: (() => void)[] = [];
+    const run: RunDirect = (action) =>
+      new Promise((resolve) => {
+        order.push(`start ${action}`);
+        gates.push(() => { order.push(`end ${action}`); resolve(outcome('succeeded', 'read', action)); });
+      });
+    const q = createActionQueue({ run });
+    const a = q.enqueue(job({ action: 'a', step: 's1' }));
+    const b = q.enqueue(job({ action: 'b', step: 's2' }));
+    await vi.waitFor(() => expect(order).toEqual(['start a']));
+    gates[0]?.();
+    await a;
+    await vi.waitFor(() => expect(order).toEqual(['start a', 'end a', 'start b']));
+    gates[1]?.();
+    await b;
+    expect(order).toEqual(['start a', 'end a', 'start b', 'end b']);
+  });
+
+  it('a second activation while the first is running joins it and runs nothing (S-12d)', async () => {
+    let finish: () => void = () => undefined;
+    const run = vi.fn<RunDirect>(() => new Promise((r) => { finish = () => r(outcome('succeeded', 'irreversible')); }));
+    const q = createActionQueue({ run });
+    const first = q.enqueue(job());
+    const second = q.enqueue(job());
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
+    finish();
+    const [a, b] = await Promise.all([first, second]);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect([a.duplicate, b.duplicate]).toEqual([false, true]);
+    expect(b.idemKey).toBe(a.idemKey);
+    expect(b.receipt).toEqual(a.receipt);
+  });
+
+  it('an irreversible success is never run again: the key stays (R3)', async () => {
+    const run = vi.fn<RunDirect>(async () => outcome('succeeded', 'irreversible'));
+    const q = createActionQueue({ run });
+    await q.enqueue(job());
+    expect((await q.enqueue(job())).duplicate).toBe(true);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('an unknown outcome on a non-read action is never retried and asks for reconcile', async () => {
+    for (const effect of ['write', 'irreversible'] as const) {
+      const run = vi.fn<RunDirect>(async () => outcome('unknown', effect));
+      const q = createActionQueue({ run });
+      const first = await q.enqueue(job());
+      const again = await q.enqueue(job());
+      expect(first.needsReconcile).toBe(true);
+      expect(again.duplicate).toBe(true);
+      expect(run).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('a read may run again, even after unknown; cancelled and error release the key', async () => {
+    const cases: [ReceiptStatus, Effect][] = [
+      ['succeeded', 'read'], ['unknown', 'read'], ['cancelled', 'irreversible'], ['error', 'irreversible'], ['succeeded', 'write'],
+    ];
+    for (const [status, effect] of cases) {
+      const run = vi.fn<RunDirect>(async () => outcome(status, effect));
+      const q = createActionQueue({ run });
+      const first = await q.enqueue(job());
+      expect(first.needsReconcile).toBe(false);
+      expect((await q.enqueue(job())).duplicate).toBe(false);
+      expect(run).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it('passes slyData to the run, and a throwing run does not wedge the queue', async () => {
+    const run = vi.fn<RunDirect>()
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValue(outcome('succeeded', 'read'));
+    const q = createActionQueue({ run });
+    await expect(q.enqueue(job({ step: 'a' }))).rejects.toThrow('boom');
+    const ok = await q.enqueue(job({ step: 'b', slyData: { guestName: 'x' } }));
+    expect(ok.receipt.status).toBe('succeeded');
+    expect(run).toHaveBeenLastCalledWith('book_room', job().args, { guestName: 'x' });
+    // the failed key was released
+    expect((await q.enqueue(job({ step: 'a' }))).duplicate).toBe(false);
+  });
+});
+
+describe('reconcile: reads at RECONCILE_FIRST_MS and RECONCILE_SECOND_MS (S-13)', () => {
+  const read = (found: boolean) => ({ action: 'find_booking', args: { holdId: 'h1' }, found: () => found });
+  const setup = (results: DirectOutcome[]) => {
+    vi.useFakeTimers();
+    const run = vi.fn<RunDirect>();
+    for (const r of results) run.mockResolvedValueOnce(r);
+    return { run, q: createActionQueue({ run }) };
+  };
+  const found = outcome('succeeded', 'read', 'find_booking');
+
+  it('found on the first read', async () => {
+    const { run, q } = setup([found]);
+    const p = q.reconcile(read(true));
+    await vi.advanceTimersByTimeAsync(RECONCILE_FIRST_MS - 1);
+    expect(run).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await p).toBe('succeeded');
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('none, then found by the second read at 15 s from the start', async () => {
+    const { run, q } = setup([found, found]);
+    let n = 0;
+    const p = q.reconcile({ ...read(false), found: () => ++n === 2 });
+    await vi.advanceTimersByTimeAsync(RECONCILE_FIRST_MS);
+    expect(run).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(RECONCILE_SECOND_MS - RECONCILE_FIRST_MS - 1);
+    expect(run).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await p).toBe('succeeded');
+  });
+
+  it('none twice is not_found; it never runs the write again', async () => {
+    const { run, q } = setup([found, found]);
+    const p = q.reconcile(read(false));
+    await vi.advanceTimersByTimeAsync(RECONCILE_SECOND_MS);
+    expect(await p).toBe('not_found');
+    expect(run.mock.calls.map((c) => c[0])).toEqual(['find_booking', 'find_booking']);
+  });
+
+  it('a read that errors or is unknown gives unknown (StillUnknown), with no second read', async () => {
+    for (const status of ['error', 'unknown'] as const) {
+      const { run, q } = setup([outcome(status, 'read', 'find_booking')]);
+      const p = q.reconcile(read(false));
+      await vi.advanceTimersByTimeAsync(RECONCILE_FIRST_MS);
+      expect(await p).toBe('unknown');
+      expect(run).toHaveBeenCalledTimes(1);
+    }
+  });
+});
