@@ -227,3 +227,41 @@ test('the port refuses a catalogUrl that is not the same-origin shapeshift.js', 
   expect(r.good).toBe('ok');
   expect(r.bad).toEqual(Array(5).fill('catalogUrl must be the same-origin shapeshift.js'));
 });
+
+// The frame is another realm: its elements are not instances of the host's HTMLInputElement, so a
+// name read behind `instanceof` is lost and the audit refuses a screen with a labelled field (the
+// nights and guests steppers of the booking flow).
+const big = 'min-width:48px;min-height:48px';
+const fields: NodeSpec[] = [
+  { tag: 'label', attrs: { for: 'n' }, text: 'Nights' },
+  { tag: 'input', attrs: { id: 'n', type: 'number', min: '1', max: '9', style: big } },
+  { tag: 'label', attrs: { for: 't' }, text: 'Room type' },
+  { tag: 'select', attrs: { id: 't', style: big }, children: [{ tag: 'option', text: 'Garden' }] },
+  { tag: 'label', attrs: { for: 'm' }, text: 'Notes' },
+  { tag: 'textarea', attrs: { id: 'm', style: big } },
+  { tag: 'label', text: 'Guests ', children: [{ tag: 'input', attrs: { type: 'number', min: '1', max: '4', style: big } }] },
+  { tag: 'input', attrs: { type: 'submit', value: 'Pay now', style: big } },
+];
+
+test('a field in the frame keeps the name its label gives it (the frame is another realm)', async ({ page }, info) => {
+  const r = await run(page, info, { ...clean, minTargetPx: 24, nodes: [h1, ...fields] });
+  expect(r.during?.realmShared, 'the premise: the frame has its own HTMLInputElement').toBe(false);
+  expect(r.during?.controlNames).toEqual(['Nights', 'Room type', 'Notes', 'Guests', 'Pay now']);
+  expect(r.outcome.rules).not.toContain('control-name');
+  expect(r.outcome.result).toBe('pass');
+});
+
+test('a field with no label still fails by name, in the other realm too', async ({ page }, info) => {
+  const bare = { tag: 'input', attrs: { type: 'number', style: big } };
+  const r = await run(page, info, { ...clean, minTargetPx: 24, nodes: [h1, bare] });
+  expect(r.during?.controlNames).toEqual(['']);
+  expect(r.outcome.rules).toContain('control-name');
+  expect(r.outcome.result).toBe('fail');
+});
+
+test('the real ss-stepper in the frame is named: its input by its label, its buttons by their aria-label', async ({ page }, info) => {
+  const stepper = { tag: 'ss-stepper', attrs: { label: 'Nights', name: 'nights', min: '1', max: '9', value: '2', required: '' } };
+  const r = await run(page, info, { ...clean, catalog: true, nodes: [h1, stepper] });
+  expect(r.during?.controlNames).toEqual(['Decrease Nights', 'Nights', 'Increase Nights']);
+  expect(r.outcome.rules).not.toContain('control-name');
+});

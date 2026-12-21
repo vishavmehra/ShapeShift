@@ -15,10 +15,15 @@ function nameOf(el: HTMLElement, doc: Document): string {
     const text = by.split(/\s+/).map((id) => doc.getElementById(id)?.textContent ?? '').join(' ');
     if (text.trim() !== '') return text;
   }
-  if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) {
-    const viaLabel = Array.from(el.labels ?? [], (l) => l.textContent ?? '').join(' ');
+  // The element belongs to the audit frame, another realm: it is not an instance of this window's
+  // HTMLInputElement and the like, so the kind is read from the tag name, never `instanceof`.
+  const tag = el.localName;
+  if (tag === 'input' || tag === 'select' || tag === 'textarea') {
+    const field = el as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+    const viaLabel = Array.from(field.labels ?? [], (l) => l.textContent ?? '').join(' ');
     if (viaLabel.trim() !== '') return viaLabel;
-    if (el instanceof HTMLInputElement && ['button', 'submit', 'reset'].includes(el.type)) return el.value;
+    if (tag === 'input' && ['button', 'submit', 'reset'].includes((field as HTMLInputElement).type)) return field.value;
+    return field.getAttribute('title') ?? ''; // a field is never named by its own content (a select's options)
   }
   return el.textContent ?? el.getAttribute('title') ?? '';
 }

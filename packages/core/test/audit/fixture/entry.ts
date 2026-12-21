@@ -3,6 +3,7 @@
  * axe-core script (copied to dist/axe.min.js by global-setup.ts) and exposes window.ssAudit. Nodes are built with createElement only (R4).
  */
 import { createDomSandboxPort } from '../../../src/audit/dom-sandbox';
+import { collectFacts } from '../../../src/audit/collect-facts';
 import { copyTokens } from '../../../src/audit/frame-tokens';
 import { auditInSandbox } from '../../../src/audit/sandbox';
 import type { SandboxOutcome } from '../../../src/audit/sandbox';
@@ -53,6 +54,10 @@ export interface FrameSnapshot {
   readonly definedInHost: readonly string[];
   /** A probe `<ss-button label>` made in the frame drew its native button there. */
   readonly probeUpgraded: boolean;
+  /** The frame's HTMLInputElement is the host's. False in every browser: the frame is another realm. */
+  readonly realmShared: boolean;
+  /** Names `collectFacts` found for the frame's controls, in document order (empty string: no name). */
+  readonly controlNames: readonly string[];
 }
 
 export interface RunResult {
@@ -130,6 +135,8 @@ window.ssAudit = {
           definedInFrame: definedIn(frame.document.defaultView),
           definedInHost: definedIn(window),
           probeUpgraded,
+          realmShared: frame.document.defaultView?.HTMLInputElement === HTMLInputElement,
+          controlNames: collectFacts(frame.document).controls.map((c) => c.name.trim()),
           buttonHeights: Array.from(frame.document.querySelectorAll('button'), (b) => Math.round(b.getBoundingClientRect().height)),
         };
       },
