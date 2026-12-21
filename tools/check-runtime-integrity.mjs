@@ -8,6 +8,8 @@
 //   node tools/check-runtime-integrity.mjs              verify, print OK
 //   node tools/check-runtime-integrity.mjs --quiet      verify, print failures only
 //   node tools/check-runtime-integrity.mjs --generate <dir>   print the `files` map for <dir>
+//   node tools/check-runtime-integrity.mjs --against <dir>    prove the pin: <dir> (the upstream
+//                                                             runtime folder) holds exactly the pinned files
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -63,6 +65,65 @@ function runtimeDirs() {
     .filter((d) => existsSync(d) && statSync(d).isDirectory());
 }
 
+/** The parsed, well-formed manifest, or null after printing why not. */
+function loadManifest() {
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  } catch (err) {
+    console.error(`FAIL: tools/runtime-integrity.json is not valid JSON (${err.message})`);
+    return null;
+  }
+  const expected = manifest?.files;
+  const wellFormed =
+    expected && typeof expected === 'object' && Object.keys(expected).length > 0 &&
+    Object.values(expected).every((h) => typeof h === 'string' && /^[0-9a-f]{64}$/.test(h)) &&
+    ['upstream', 'commit', 'sourceDir'].every((k) => typeof manifest[k] === 'string');
+  if (!wellFormed) {
+    console.error('FAIL: tools/runtime-integrity.json must be { upstream, commit, sourceDir, files: { path: sha256-hex } } with at least one file');
+    return null;
+  }
+  return manifest;
+}
+
+/** MISSING / CHANGED / EXTRA lines for one directory against the pinned `expected` map. */
+function compareDir(dir, label, expected) {
+  const { files, odd } = hashTree(dir);
+  const problems = odd.map((o) => `NOT A REGULAR FILE ${label}/${o}`);
+  let matched = 0;
+  for (const path of sortedKeys(expected)) {
+    const got = files[path];
+    if (got === undefined) problems.push(`MISSING ${label}/${path}`);
+    else if (got !== expected[path]) problems.push(`CHANGED ${label}/${path} (expected ${expected[path].slice(0, 12)}…, got ${got.slice(0, 12)}…)`);
+    else matched += 1;
+  }
+  for (const path of sortedKeys(files)) if (!Object.hasOwn(expected, path)) problems.push(`EXTRA ${label}/${path}`);
+  return { problems, matched };
+}
+
+/** Proves the pin itself: the upstream runtime folder holds exactly the files the JSON lists. */
+function against(dir) {
+  const manifest = loadManifest();
+  if (!manifest) return 1;
+  const abs = resolve(process.cwd(), dir);
+  if (!existsSync(abs) || !statSync(abs).isDirectory()) {
+    console.error(`--against: not a directory: ${dir}`);
+    return 1;
+  }
+  // Upstream's runtime folder carries a README.md. Markdown is never committed here (CLAUDE.md §5.7),
+  // so the pin leaves it out on purpose.
+  const { problems: all, matched } = compareDir(abs, 'upstream', manifest.files);
+  const problems = all.filter((line) => !(line.startsWith('EXTRA ') && line.toLowerCase().endsWith('.md')));
+  if (problems.length > 0) {
+    console.error(`FAIL: tools/runtime-integrity.json does not describe ${dir} (pinned commit ${manifest.commit}):`);
+    for (const p of problems) console.error(`  ${p}`);
+    console.error('  If every file shows CHANGED, the clone has CRLF line endings: re-create it with tools/fetch-upstream.sh.');
+    return 1;
+  }
+  console.log(`OK: the pin lists exactly the ${matched} file(s) in ${dir}`);
+  return 0;
+}
+
 function verify(quiet) {
   const dirs = runtimeDirs();
   const rel = (d) => d.slice(root.length + 1).replaceAll('\\', '/');
@@ -74,23 +135,8 @@ function verify(quiet) {
     console.error(`FAIL: tools/runtime-integrity.json is missing but runtime directories exist: ${dirs.map(rel).join(', ')}`);
     return 1;
   }
-
-  let manifest;
-  try {
-    manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  } catch (err) {
-    console.error(`FAIL: tools/runtime-integrity.json is not valid JSON (${err.message})`);
-    return 1;
-  }
-  const expected = manifest?.files;
-  const wellFormed =
-    expected && typeof expected === 'object' && Object.keys(expected).length > 0 &&
-    Object.values(expected).every((h) => typeof h === 'string' && /^[0-9a-f]{64}$/.test(h)) &&
-    ['upstream', 'commit', 'sourceDir'].every((k) => typeof manifest[k] === 'string');
-  if (!wellFormed) {
-    console.error('FAIL: tools/runtime-integrity.json must be { upstream, commit, sourceDir, files: { path: sha256-hex } } with at least one file');
-    return 1;
-  }
+  const manifest = loadManifest();
+  if (!manifest) return 1;
   if (dirs.length === 0) {
     console.error('FAIL: tools/runtime-integrity.json exists but there is no sites/*/runtime/ directory (was one deleted?)');
     return 1;
@@ -99,15 +145,9 @@ function verify(quiet) {
   const problems = [];
   let checked = 0;
   for (const dir of dirs) {
-    const { files, odd } = hashTree(dir);
-    for (const o of odd) problems.push(`NOT A REGULAR FILE ${rel(dir)}/${o}`);
-    for (const path of sortedKeys(expected)) {
-      const got = files[path];
-      if (got === undefined) problems.push(`MISSING ${rel(dir)}/${path}`);
-      else if (got !== expected[path]) problems.push(`CHANGED ${rel(dir)}/${path} (expected ${expected[path].slice(0, 12)}…, got ${got.slice(0, 12)}…)`);
-      else checked += 1;
-    }
-    for (const path of sortedKeys(files)) if (!Object.hasOwn(expected, path)) problems.push(`EXTRA ${rel(dir)}/${path}`);
+    const result = compareDir(dir, rel(dir), manifest.files);
+    problems.push(...result.problems);
+    checked += result.matched;
   }
   if (problems.length > 0) {
     console.error(`FAIL: runtime differs from pinned commit ${manifest.commit}:`);
@@ -118,12 +158,13 @@ function verify(quiet) {
   return 0;
 }
 
-const genAt = args.indexOf('--generate');
-if (genAt === -1) {
+const mode = ['--generate', '--against'].find((flag) => args.includes(flag));
+if (!mode) {
   process.exitCode = verify(args.includes('--quiet'));
-} else if (!args[genAt + 1]) {
-  console.error('usage: check-runtime-integrity.mjs --generate <dir>');
+} else if (!args[args.indexOf(mode) + 1]) {
+  console.error(`usage: check-runtime-integrity.mjs ${mode} <dir>`);
   process.exitCode = 2;
 } else {
-  process.exitCode = generate(args[genAt + 1]);
+  const dir = args[args.indexOf(mode) + 1];
+  process.exitCode = mode === '--generate' ? generate(dir) : against(dir);
 }

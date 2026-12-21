@@ -54,7 +54,7 @@ const pureGlobals = ['fetch', 'document', 'window'].map((name) => ({
 }));
 
 export default defineConfig([
-  { ignores: ['**/dist/**', '**/node_modules/**', 'coverage/**', 'sites/**', 'docs/**', 'scratchpad/**'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', 'coverage/**', '.cache/**', 'sites/**', 'docs/**', 'scratchpad/**'] },
   { files: TS, extends: [tseslint.configs.recommended], rules: imports([RUNTIME]) },
   { files: ['packages/core/src/**/*.ts'], rules: imports([RUNTIME, ...CORE_ONLY]) },
   { files: ['packages/core/src/catalog/**/*.ts'], rules: imports([RUNTIME, ...CORE_ONLY, CATALOG]) },
