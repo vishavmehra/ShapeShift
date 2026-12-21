@@ -1,0 +1,140 @@
+/*
+ * Styles for ss-heading, ss-button, ss-status. Tokens only (see tokens.css); no literal
+ * colours. Source key as in tokens.css: CT = config-and-thresholds.md, AS = assets.md,
+ * A11Y = accessibility.md.
+ *
+ * Motion: nothing here animates, so there is nothing to gate. Any future transition must
+ * sit inside @media (prefers-reduced-motion: no-preference) or read --ss-motion.
+ *
+ * Forced colours: system colours arrive through the tokens. Every control keeps a real
+ * border (AS 4.3 "borders over shadows") because forced colours drop backgrounds.
+ */
+
+/* ----------------------------- ss-heading ----------------------------- */
+ss-heading {
+  display: block;
+  max-inline-size: var(--ss-max-line); /* CT 5 max-line */
+}
+
+ss-heading > :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  font-family: var(--ss-font);
+  /* h2-h6 sizes are not in the docs: they use the body size and differ by weight only
+     (PROPOSED fallback, see report). h1 size is AS 9A. */
+  font-size: var(--ss-text-base);
+  font-weight: bold;
+  line-height: var(--ss-line-height);
+  color: var(--ss-fg);
+  overflow-wrap: anywhere; /* 320 px reflow (WCAG 1.4.10) */
+}
+
+ss-heading > h1 {
+  font-size: var(--ss-h1-size); /* AS 9A */
+}
+
+/* A11Y 3 / flow.md 14: the step h1 is focused programmatically (tabindex -1). */
+ss-heading > :focus-visible {
+  outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+  outline-offset: var(--ss-focus-ring);
+}
+
+/* ------------------------------ ss-button ------------------------------ */
+/* The host adds no box: the native <button> is the layout item and the only tab stop. */
+ss-button {
+  display: contents;
+}
+
+ss-button > button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--ss-target); /* A11Y 5.1: height >= --ss-target */
+  max-inline-size: 100%; /* 320 px reflow */
+  /* AS 9A "Content + 24 px padding" (read as 24 px each side); block padding is half the
+     mode gap so wrapped labels never touch the edge, and --ss-target still governs a
+     single-line button (8/16/24 px gap -> 4/8/12 px). */
+  padding-inline: 24px;
+  padding-block: calc(var(--ss-gap) / 2);
+  border: var(--ss-border-width) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+  color: var(--ss-fg);
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+ss-button[variant="primary"] > button {
+  background: var(--ss-accent);
+  color: var(--ss-accent-fg);
+  border-color: var(--ss-accent);
+}
+
+/* A11Y 3.2 / AS 9A: large and one-step buttons are full width (>= 320 px on desktop
+   follows from the one-column layout; no breakpoint value is documented). */
+[data-ss-mode="large-simple"] ss-button > button,
+[data-ss-mode="one-step"] ss-button > button,
+ss-button[full-width] > button {
+  inline-size: 100%;
+}
+
+/* Visible ring in every mode and theme; offset = ring width keeps the ring on the page
+   colour (it would vanish against a same-coloured fill) and, at 2 x ring, never exceeds
+   the gap between targets (6 <= 8, 8 <= 16, 8 <= 24 px). */
+ss-button > button:focus-visible {
+  outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+  outline-offset: var(--ss-focus-ring);
+}
+
+/* Forced colours: a primary button keeps the ButtonFace / ButtonText pair (a Highlight
+   fill gets a Canvas text backplate in Chromium and hides the label) and is told apart
+   from secondary by a border twice as thick, so emphasis never depends on colour. */
+@media (forced-colors: active) {
+  ss-button[variant="primary"] > button {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+    border-width: calc(var(--ss-border-width) * 2);
+  }
+}
+
+/* Disabled is never colour alone: muted text, dashed border, native disabled state.
+   A11Y 5.1: only when a guard fails, with reason text nearby (described-by). */
+ss-button > button:disabled {
+  background: var(--ss-bg);
+  color: var(--ss-muted);
+  border-color: var(--ss-border);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+/* ------------------------------ ss-status ------------------------------ */
+ss-status {
+  display: block;
+  max-inline-size: var(--ss-max-line); /* CT 5 max-line */
+}
+
+ss-status > [role="status"] {
+  box-sizing: border-box;
+  padding: var(--ss-gap); /* CT 5 gap */
+  border: var(--ss-border-width) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+  color: var(--ss-fg);
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+  overflow-wrap: anywhere;
+}
+
+/* Empty region collapses but is NEVER display:none: a live region must stay in the
+   accessibility tree to announce later text (A11Y 4, 8A "toast that disappears"). */
+ss-status > [role="status"]:empty {
+  padding: 0;
+  border: 0;
+  min-block-size: 0;
+}

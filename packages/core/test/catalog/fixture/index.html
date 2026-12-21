@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Static fixture for catalog component tests (*.pw.ts). Opened over file://.
+     Build the bundle first (see playwright.config.ts / global-setup.ts):
+       npx esbuild packages/core/test/catalog/fixture/entry.ts --bundle --format=iife \
+         --target=es2022 --outfile=packages/core/test/catalog/fixture/dist/catalog.js
+     The tests set data-ss-mode / data-ss-theme on <html> and mount nodes into #ss-fixture-root. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SHAPESHIFT catalog fixture</title>
+    <link rel="stylesheet" href="../../../src/catalog/tokens.css" />
+    <link rel="stylesheet" href="../../../src/catalog/components.css" />
+    <style>
+      /* Stands in for the host page: paints the theme colours and spaces siblings by the mode gap. */
+      body {
+        margin: 0;
+        background: var(--ss-bg);
+        color: var(--ss-fg);
+        font-family: var(--ss-font);
+        font-size: var(--ss-text-base);
+        line-height: var(--ss-line-height);
+      }
+      main {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--ss-gap);
+        padding: var(--ss-gap);
+      }
+      p {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="ss-fixture-root"></main>
+    <script src="./dist/catalog.js"></script>
+  </body>
+</html>

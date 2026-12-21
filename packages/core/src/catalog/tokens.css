@@ -1,0 +1,179 @@
+/*
+ * SHAPESHIFT catalog tokens: three presentation modes x three themes + forced colours.
+ *
+ * How to apply: put BOTH attributes on one element (normally <html> or the render root):
+ *   data-ss-mode  = "lean" | "large-simple" | "one-step"      (default: lean)
+ *   data-ss-theme = "light" | "dark" | "high-contrast"        (default: OS light/dark)
+ * Calibrated target size: the engine sets --ss-target inline on that same element
+ * (CT section 5: "calibrated >= 64 px"); the values below are the defaults.
+ *
+ * Source key (every number below is traced to one of these rows):
+ *   CT = docs/config-and-thresholds.md   AS = docs/assets.md
+ *   A11Y = docs/accessibility.md
+ *   Rows marked "PROPOSED" are not in the docs yet; see the report RISKS and the
+ *   tokens unit test (test/catalog/tokens.test.ts), which fails if they drift.
+ *
+ * Contrast ratios in comments are WCAG 2.x, computed on the exact hex values.
+ * Colour is never the only carrier of meaning: states also use text, border style or
+ * shape (see components.css).
+ */
+
+/* ------------------------------------------------------------------ */
+/* 1. Mode-independent tokens                                          */
+/* ------------------------------------------------------------------ */
+:root {
+  /* AS 4.2 system UI stack; no web fonts (privacy, speed, Devanagari via OS) */
+  --ss-font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
+    "Noto Sans Devanagari", "Nirmala UI", sans-serif;
+  /* AS 4.3 "Rounded corners 8-12 px": lower bound chosen */
+  --ss-radius: 8px;
+  /* AS 9A card "1 px border"; high-contrast theme raises it (AS 4B, below) */
+  --ss-border-width: 1px;
+  /* CT 5 --ss-motion: "reduced if OS asks". Keyword, not a duration: no component
+     animates today; anything that ever does must be gated on this token. */
+  --ss-motion: full;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ss-motion: reduced;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Modes (CT 5 table, one column per mode)                          */
+/* ------------------------------------------------------------------ */
+:root,
+[data-ss-mode="lean"] {
+  --ss-text-base: 1rem; /* CT 5 text-base, Lean = 16 px */
+  --ss-line-height: 1.5; /* CT 5 line-height, Lean */
+  --ss-target: 44px; /* CT 5 target, Lean; = MIN_TARGET_PX (CT 4) */
+  --ss-gap: 8px; /* CT 5 gap, Lean */
+  --ss-focus-ring: 3px; /* CT 5 focus-ring, Lean */
+  --ss-contrast-min: 4.5; /* CT 5 contrast-min, Lean (WCAG 1.4.3) */
+  --ss-max-line: 70ch; /* CT 5 max-line, Lean */
+  --ss-h1-size: 1.5rem; /* AS 9A Heading h1, Lean */
+}
+
+[data-ss-mode="large-simple"] {
+  --ss-text-base: 1.125rem; /* CT 5 text-base, Large and simple = 18 px */
+  --ss-line-height: 1.6; /* CT 5 line-height; WCAG 1.4.12, Devanagari >= 1.6 */
+  --ss-target: 64px; /* CT 5 "calibrated >= 64 px"; = LARGE_MODE_MIN_TARGET_PX (CT 4) */
+  --ss-gap: 16px; /* CT 5 gap, Large and simple */
+  --ss-focus-ring: 4px; /* CT 5 focus-ring, Large and simple */
+  --ss-contrast-min: 4.5; /* CT 5 (7 under the high-contrast theme, below) */
+  --ss-max-line: 60ch; /* CT 5 max-line, Large and simple */
+  --ss-h1-size: 1.75rem; /* AS 9A Heading h1, Large and simple */
+}
+
+[data-ss-mode="one-step"] {
+  --ss-text-base: 1.125rem; /* CT 5 text-base, One step */
+  --ss-line-height: 1.6; /* CT 5 line-height, One step */
+  --ss-target: 64px; /* CT 5 "calibrated >= 64 px"; = LARGE_MODE_MIN_TARGET_PX (CT 4) */
+  --ss-gap: 24px; /* CT 5 gap, One step */
+  --ss-focus-ring: 4px; /* CT 5 focus-ring, One step */
+  --ss-contrast-min: 4.5; /* CT 5 contrast-min, One step */
+  --ss-max-line: 50ch; /* CT 5 max-line, One step */
+  --ss-h1-size: 2rem; /* AS 9A Heading h1, One step */
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Themes (AS 4.1 palette; AS 4B variants)                          */
+/*    Pair, light / dark / high-contrast ratios against --ss-bg:       */
+/*      fg 16.91 / 16.75 / 16.91      muted 7.87 / 10.06 / 7.87        */
+/*      accent 6.39 / 8.76 / 7.33     danger 6.54 / 10.81 / 7.35       */
+/*      success 6.53 / 11.57 / 7.38   focus 6.39 / 13.08 / 7.33        */
+/*      border 4.83 / 7.27 / 16.91                                     */
+/*    accent-fg on accent: 6.39 / 8.24 / 7.33                          */
+/* ------------------------------------------------------------------ */
+:root,
+[data-ss-theme="light"] {
+  color-scheme: light;
+  --ss-bg: #ffffff; /* AS 4.1 */
+  --ss-fg: #1a1d21; /* AS 4.1 */
+  --ss-muted: #4a5260; /* AS 4.1 */
+  --ss-accent: #0b57d0; /* AS 4.1 */
+  --ss-accent-fg: #ffffff; /* AS 4.1 */
+  --ss-danger: #b3261e; /* AS 4.1: always with icon + text */
+  --ss-success: #146c2e; /* AS 4.1: always with icon + text */
+  --ss-focus-color: #0b57d0; /* AS 4.1 */
+  --ss-border: #6b7280; /* AS 4.1 */
+}
+
+/* OS dark preference applies only while no explicit theme is chosen (AS 4B "Dark"). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-ss-theme]) {
+    color-scheme: dark;
+    --ss-bg: #121417; /* AS 4.1 */
+    --ss-fg: #f2f4f7; /* AS 4.1 */
+    --ss-muted: #b8c0cc; /* AS 4.1 */
+    --ss-accent: #8ab4f8; /* AS 4.1 */
+    --ss-accent-fg: #0b1a33; /* AS 4.1 */
+    --ss-danger: #f2b8b5; /* AS 4.1 */
+    --ss-success: #a6d9b0; /* AS 4.1 */
+    --ss-focus-color: #ffd54f; /* AS 4.1 */
+    --ss-border: #9ca3af; /* AS 4.1 */
+  }
+}
+
+[data-ss-theme="dark"] {
+  color-scheme: dark;
+  --ss-bg: #121417; /* AS 4.1 */
+  --ss-fg: #f2f4f7; /* AS 4.1 */
+  --ss-muted: #b8c0cc; /* AS 4.1 */
+  --ss-accent: #8ab4f8; /* AS 4.1 */
+  --ss-accent-fg: #0b1a33; /* AS 4.1 */
+  --ss-danger: #f2b8b5; /* AS 4.1 */
+  --ss-success: #a6d9b0; /* AS 4.1 */
+  --ss-focus-color: #ffd54f; /* AS 4.1 */
+  --ss-border: #9ca3af; /* AS 4.1 */
+}
+
+/* AS 4B "High contrast: 7:1 text, thicker borders (2 px), larger focus ring".
+   bg, fg, muted, accent-fg are the AS 4.1 light values (already >= 7:1).
+   PROPOSED (not in the docs): accent, danger, success darkened ~8% so each reaches
+   >= 7:1 on white; border reuses fg; focus ring 4 px = the largest documented value
+   (CT 5), because no "larger" number is documented. */
+[data-ss-theme="high-contrast"] {
+  color-scheme: light;
+  --ss-bg: #ffffff;
+  --ss-fg: #1a1d21;
+  --ss-muted: #4a5260;
+  --ss-accent: #0a4fbd; /* PROPOSED */
+  --ss-accent-fg: #ffffff;
+  --ss-danger: #a5231c; /* PROPOSED */
+  --ss-success: #12632a; /* PROPOSED */
+  --ss-focus-color: #0a4fbd; /* PROPOSED */
+  --ss-border: #1a1d21; /* PROPOSED (reuses fg) */
+  --ss-border-width: 2px; /* AS 4B */
+  --ss-focus-ring: 4px; /* PROPOSED, see above */
+  --ss-contrast-min: 7; /* CT 5 "7:1 high-contrast"; AS 4B */
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Forced colours (CT 5: tokens replaced by system colours; focus   */
+/*    ring uses Highlight; AS 4B: borders kept).                        */
+/*    Selector list repeats :root:not([data-ss-theme]) so this block    */
+/*    out-ranks the OS-dark block above (Windows high contrast black    */
+/*    also reports prefers-color-scheme: dark).                         */
+/*    Accent is LinkText with Canvas on top (the pair LinkText-on-      */
+/*    Canvas is guaranteed readable). Do NOT paint a button with        */
+/*    Highlight/HighlightText: Chromium puts a Canvas text backplate    */
+/*    over it and the label vanishes (seen in a screenshot); primary    */
+/*    buttons are restyled in components.css instead.                   */
+/* ------------------------------------------------------------------ */
+@media (forced-colors: active) {
+  :root,
+  :root:not([data-ss-theme]),
+  [data-ss-theme] {
+    --ss-bg: Canvas;
+    --ss-fg: CanvasText;
+    --ss-muted: CanvasText;
+    --ss-accent: LinkText;
+    --ss-accent-fg: Canvas;
+    --ss-danger: CanvasText;
+    --ss-success: CanvasText;
+    --ss-focus-color: Highlight; /* CT 5 */
+    --ss-border: ButtonText;
+  }
+}
