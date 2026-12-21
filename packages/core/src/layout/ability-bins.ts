@@ -10,7 +10,7 @@ import { FITTS_A_DEFAULT_MS, FITTS_B_DEFAULT_MS } from '../config/thresholds';
 import type { Ability } from '../types';
 
 /** The default value's own bin, used for a missing, negative or non-finite value. */
-const DEFAULT_BIN = 1;
+export const DEFAULT_BIN = 1;
 
 const binOf = (x: number, unit: number): number =>
   Number.isFinite(x) && x >= 0 ? Math.round(x / unit) : DEFAULT_BIN;

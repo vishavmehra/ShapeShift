@@ -11,6 +11,7 @@ export * from './flow-event';
 export * from './receipt';
 export * from './screen-plan';
 export * from './audit-record';
+export * from './why';
 export * from './presenter';
 export * from './errors';
 export * from './steward';
