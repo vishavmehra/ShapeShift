@@ -62,6 +62,22 @@ describe('POST /llm/v1/chat/completions (Pages Function)', () => {
     expect(await unknownEnv.text()).toBe(COPY.unavailable);
   });
 
+  it('D-141 + D-126: a bad SS_RELAY_SECRET is named in local only; preview and production give the plain 503, never the value', async () => {
+    const broken: Env = { ...MOCK_ENV, SS_RELAY_SECRET: 'short-relay-secret-VALUE' };
+    const dev = await onRequestPost(ctx(await post(MOCK_ENV), broken));
+    expect(dev.status).toBe(503);
+    const devText = await dev.text();
+    expect(devText).toContain('SS_RELAY_SECRET');
+    expect(devText).not.toContain('short-relay-secret-VALUE');
+    for (const SS_ENV of ['preview', 'production']) {
+      const res = await onRequestPost(ctx(await post(MOCK_ENV), { ...broken, SS_ENV }));
+      expect(res.status, SS_ENV).toBe(503);
+      const text = await res.text();
+      expect(text, SS_ENV).toBe(COPY.unavailable);
+      expect(text).not.toMatch(/RELAY|short-relay/);
+    }
+  });
+
   it('outside local, a missing Durable Object binding is a config failure, not a silent in-memory limiter, and says nothing about why', async () => {
     const env = envWithout({ SS_ENV: 'preview', SS_SID_SECRET: SECRET }, 'SS_MOCK_PROVIDER'); // real keys, no LIMITER binding
     const res = await onRequestPost(ctx(await post(env), env));

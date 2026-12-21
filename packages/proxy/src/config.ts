@@ -48,6 +48,9 @@ export const PROPOSED = {
 export const ALIAS_NAMES = ['ss-concierge', 'ss-writer', 'ss-planner'] as const;
 export const REAL_PROVIDERS = ['gemini', 'workers-ai', 'nebius', 'nvidia', 'anthropic'] as const;
 export const MAX_FALLBACKS = 2; // D-101: alias fallback list length
+// D-141: a relay (Vercel rewrite or server-side hop) vouches for the real client address with these two request headers.
+// The forwarded address counts only when the secret header equals SS_RELAY_SECRET; a client that guesses the names gains nothing.
+export const RELAY_HEADERS = { secret: 'x-ss-relay-secret', ip: 'x-ss-client-ip' } as const;
 // D-101: the model an alias entry gets when it names provider anthropic and no model.
 export const ANTHROPIC_DEFAULT_MODEL = 'claude-sonnet-5-5'; // D-133 (was claude-opus-5-5)
 export const PROVIDER_IDS = [...REAL_PROVIDERS, 'mock'] as const;

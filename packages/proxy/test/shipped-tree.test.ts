@@ -8,17 +8,18 @@ import pages from '../wrangler.toml?raw';
 const tree = (pattern: Record<string, unknown>): string[] => Object.keys(pattern).sort();
 const functions = tree(import.meta.glob('../functions/**/*'));
 
-describe('X2: only the chat route and health ship from functions/', () => {
+describe('X2: only the chat route, the session bootstrap and health ship from functions/', () => {
   it('functions/llm holds health.ts and v1/ and nothing else (no relay can ship half built)', () => {
     const llm = functions.filter((f) => f.startsWith('../functions/llm/'));
     const top = [...new Set(llm.map((f) => f.slice('../functions/llm/'.length).split('/')[0]))].sort();
     expect(top).toEqual(['health.ts', 'v1']);
-    expect(llm).toEqual(['../functions/llm/health.ts', '../functions/llm/v1/chat/completions.ts']);
+    // D-141 added v1/session.ts (cookie bootstrap for relay origins); anything else is still a deliberate edit of this list.
+    expect(llm).toEqual(['../functions/llm/health.ts', '../functions/llm/v1/chat/completions.ts', '../functions/llm/v1/session.ts']);
   });
 
-  it('the whole functions tree is the middleware plus those two routes', () => {
+  it('the whole functions tree is the middleware plus those routes', () => {
     expect(functions).toEqual([
-      '../functions/_middleware.ts', '../functions/llm/health.ts', '../functions/llm/v1/chat/completions.ts',
+      '../functions/_middleware.ts', '../functions/llm/health.ts', '../functions/llm/v1/chat/completions.ts', '../functions/llm/v1/session.ts',
     ]);
   });
 });

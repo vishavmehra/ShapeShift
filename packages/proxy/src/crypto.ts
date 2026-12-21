@@ -29,6 +29,17 @@ export async function hmacOk(secret: string, data: string, sig: string): Promise
   return raw !== null && crypto.subtle.verify('HMAC', await key(secret, ['verify']), raw, enc.encode(data));
 }
 
+// Constant-time string equality (D-141, the relay secret). Both sides are hashed to 32 bytes first, so the lengths never differ
+// and the loop never stops early. Plain WebCrypto; the Workers-only crypto.subtle.timingSafeEqual is deliberately not used.
+export async function safeEqual(a: string, b: string): Promise<boolean> {
+  const dig = async (s: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+  const x = await dig(a);
+  const y = await dig(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < x.length; i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+
 // 64 bits of SHA-256(salt:value) as hex. This is the only form in which a visitor id or an IP
 // reaches the limiter or a log line (docs/security.md §9H).
 export async function hashId(salt: string, value: string): Promise<string> {

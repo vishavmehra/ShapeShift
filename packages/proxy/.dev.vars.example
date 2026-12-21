@@ -11,6 +11,9 @@ NVIDIA_API_KEY=
 ANTHROPIC_API_KEY=
 SS_SID_SECRET=generate-32-random-bytes-base64-xxxxxxxx
 SS_IP_SALT=generate-16-random-bytes-base64
+# Optional (D-141). Shared with a relay (Vercel) that forwards the real client address in x-ss-client-ip, proven by x-ss-relay-secret.
+# Empty or unset: forwarded addresses are never trusted. When set: 32+ random bytes, not the same as the two values above.
+SS_RELAY_SECRET=
 SS_GLOBAL_DAILY_CAP=800
 SS_PER_VISITOR_MIN=6
 SS_PER_VISITOR_DAY=60

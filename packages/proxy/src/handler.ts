@@ -4,9 +4,9 @@
 import type { Config } from './config-parse';
 import { COPY } from './copy';
 import { hashId } from './crypto';
-import { ipKey } from './ip';
 import type { LogReason } from './log';
 import { corsHeaders, plain, sse } from './respond';
+import { clientIp } from './relay';
 import { parseChatBody, readBody } from './request';
 import { readCookie, verifySession } from './session';
 import { commitStream, openFirstByte } from './stream';
@@ -65,7 +65,7 @@ export async function handleChat(request: Request, d: Deps): Promise<Response> {
   // VERIFY IN CLOUDFLARE: CF-Connecting-IP cannot be supplied by the client. Locally miniflare sets it (127.0.0.1); only the
   // deployed edge can show that a client-sent value is overwritten.
   const visitor = await hashId(cfg.ipSalt, sid);
-  const ip = await hashId(cfg.ipSalt, `ip:${ipKey(request.headers.get('CF-Connecting-IP'))}`);
+  const ip = await hashId(cfg.ipSalt, `ip:${await clientIp(request, cfg)}`); // D-141: relay-vouched address or CF-Connecting-IP
   const who = { alias: p.alias, visitor };
 
   try {

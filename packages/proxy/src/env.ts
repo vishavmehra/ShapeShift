@@ -25,5 +25,6 @@ export interface Env {
   SS_PER_IP_MULT?: string;
   SS_FIRST_BYTE_MS?: string;
   SS_TOTAL_FIRST_BYTE_MS?: string;
+  SS_RELAY_SECRET?: string; // D-141: shared with the relay; unset or empty = forwarded client addresses are never trusted
   LIMITER?: DurableObjectNamespaceLike;
 }

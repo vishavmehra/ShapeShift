@@ -24,6 +24,23 @@ describe('parseConfig', () => {
     expect(r.cfg.sidTtlS).toBe(86_400);
   });
 
+  it('D-141: SS_RELAY_SECRET is off when unset or empty; when set it must be long, its own value and not a placeholder', () => {
+    const on = parseConfig(testEnv({ SS_RELAY_SECRET: 'r'.repeat(32) }));
+    if (!on.ok) throw new Error('expected ok');
+    expect(on.cfg.relaySecret).toBe('r'.repeat(32));
+    for (const v of [undefined, '']) {
+      const off = parseConfig(v === undefined ? testEnv() : testEnv({ SS_RELAY_SECRET: v }));
+      if (!off.ok) throw new Error('expected ok');
+      expect(off.cfg.relaySecret).toBeNull();
+    }
+    expect(missing({ SS_RELAY_SECRET: 'r'.repeat(31) })).toContain('SS_RELAY_SECRET'); // too short
+    expect(missing({ SS_RELAY_SECRET: SECRET })).toContain('SS_RELAY_SECRET'); // one leak must not open two doors
+    expect(missing({ SS_RELAY_SECRET: SALT.padEnd(40, 'x'), SS_IP_SALT: SALT.padEnd(40, 'x') })).toContain('SS_RELAY_SECRET');
+    expect(missing({ SS_ENV: 'production', SS_RELAY_SECRET: 'generate-32-random-bytes-base64-xxxxxxxx' })).toContain('SS_RELAY_SECRET'); // copied example
+    expect(missing({ SS_ENV: 'local', SS_RELAY_SECRET: 'generate-32-random-bytes-base64-xxxxxxxx' })).toEqual([]);
+    expect(JSON.stringify(parseConfig(testEnv({ SS_RELAY_SECRET: 'short-relay-secret-VALUE' })))).not.toContain('short-relay-secret-VALUE');
+  });
+
   it('D-107: SS_TOTAL_FIRST_BYTE_MS defaults to the proposed 45 s and follows its range outside local', () => {
     const r = parseConfig(testEnv());
     if (!r.ok) throw new Error('expected ok');

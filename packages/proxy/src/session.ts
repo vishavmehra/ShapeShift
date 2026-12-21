@@ -41,6 +41,14 @@ export function setCookieHeader(token: string, ttlS: number, secure: boolean): s
   return `${COOKIE_NAME}=${token}; HttpOnly; ${secure ? 'Secure; ' : ''}SameSite=Strict; Path=/; Max-Age=${ttlS}`;
 }
 
+// The Set-Cookie value for a visitor with no valid session. One place, used for pages (withSession) and the relay bootstrap.
+export async function newSessionCookie(
+  req: Request, cfg: Pick<Config, 'sidSecret' | 'sidTtlS' | 'env'>, nowMs: number,
+): Promise<string> {
+  const secure = !(cfg.env === 'local' && new URL(req.url).protocol === 'http:');
+  return setCookieHeader(await issueSession(cfg.sidSecret, nowMs), cfg.sidTtlS, secure);
+}
+
 // Page responses only (GET, text/html, outside /llm/): add a cookie when the request has no valid one.
 // VERIFIED LOCALLY (wrangler 4.176.0, workerd, 2026-12-21): a Response returned by next() has immutable headers, so it is copied first.
 export async function withSession(
@@ -51,8 +59,7 @@ export async function withSession(
   if (!wantsPage || url.pathname.startsWith('/llm/')) return res;
   if (await verifySession(readCookie(req.headers.get('Cookie')), cfg.sidSecret, nowMs, cfg.sidTtlS)) return res;
   const out = new Response(res.body, res);
-  const secure = !(cfg.env === 'local' && url.protocol === 'http:');
-  out.headers.append('Set-Cookie', setCookieHeader(await issueSession(cfg.sidSecret, nowMs), cfg.sidTtlS, secure));
+  out.headers.append('Set-Cookie', await newSessionCookie(req, cfg, nowMs));
   // A shared cache must never hand one visitor's ss_sid to another (review 13, #15). `no-cache` makes the
   // browser revalidate, which is also how an expired cookie gets replaced.
   // VERIFY IN CLOUDFLARE: Set-Cookie plus Cache-Control: private keeps the response out of the edge cache.

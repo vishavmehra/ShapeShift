@@ -27,6 +27,7 @@ export interface Config {
   maxBodyBytes: number;
   firstByteMs: number;
   totalFirstByteMs: number;
+  relaySecret: string | null; // D-141: null = forwarding off
   sidTtlS: number;
   limits: Limits;
   secrets: Secrets;
@@ -39,6 +40,7 @@ export type ParseResult =
 const ENVS: readonly EnvName[] = ['local', 'preview', 'production'];
 const MIN_SID_SECRET = 32; // env.template.md §4.1: 32 random bytes, base64
 const MIN_IP_SALT = 16; // 16 random bytes
+const MIN_RELAY_SECRET = 32; // D-141: 32 random bytes, like the session secret
 
 // Values shipped in .dev.vars.example (docs/env.template.md §3.1). Fine on a laptop, never in a deployment.
 const PLACEHOLDER = /^(generate-|replace-me|0{16,}$)/i;
@@ -88,6 +90,11 @@ export function parseConfig(env: Env): ParseResult {
   if (sidSecret.length < MIN_SID_SECRET) bad.push('SS_SID_SECRET');
   if (ipSalt.length < MIN_IP_SALT) bad.push('SS_IP_SALT');
   if (sidSecret !== '' && sidSecret === ipSalt) bad.push('SS_SID_SECRET', 'SS_IP_SALT'); // one leak must not open both
+  // D-141: optional. Unset or empty keeps the forwarding feature off. When set it is a secret of its own, never a reused one.
+  const relayRaw = env.SS_RELAY_SECRET ?? '';
+  const relayBad = relayRaw !== '' && (relayRaw.length < MIN_RELAY_SECRET || relayRaw === sidSecret || relayRaw === ipSalt || (!local && PLACEHOLDER.test(relayRaw)));
+  if (relayBad) bad.push('SS_RELAY_SECRET');
+  const relaySecret = relayRaw !== '' && !relayBad ? relayRaw : null;
   if (!local) {
     // A copied example file must not become a production key.
     if (PLACEHOLDER.test(sidSecret)) bad.push('SS_SID_SECRET');
@@ -144,7 +151,7 @@ export function parseConfig(env: Env): ParseResult {
     ok: true,
     cfg: {
       env: envName, sidSecret, ipSalt, origins: siteOrigins, aliases, mock,
-      queueMs, maxBodyBytes: maxBodyKb * 1024, firstByteMs, totalFirstByteMs, sidTtlS: DEFAULTS.sidTtlS, limits, secrets,
+      queueMs, maxBodyBytes: maxBodyKb * 1024, firstByteMs, totalFirstByteMs, relaySecret, sidTtlS: DEFAULTS.sidTtlS, limits, secrets,
     },
   };
 }

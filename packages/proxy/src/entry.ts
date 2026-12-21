@@ -5,6 +5,7 @@ import { PROPOSED } from './config';
 import { parseConfig } from './config-parse';
 import { COPY } from './copy';
 import type { Env } from './env';
+import { handleBootstrap } from './bootstrap';
 import { handleChat, handlePreflight } from './handler';
 import type { Deps } from './handler';
 import { computeHealth } from './health';
@@ -21,13 +22,16 @@ type Built = { ok: true; deps: Deps } | { ok: false; res: Response };
 // Local dev has no Durable Object: one in-memory limiter per isolate stands in for it.
 let localCore: LimiterCore | null = null;
 
+// A configuration that cannot serve: counts only in the log, a safe body for the visitor.
+// D-126: variable NAMES in the body only in local; a preview URL is as public as production. Never values.
+function configFailed(names: string[], detail: boolean): Response {
+  makeLog()({ event: 'config', ts: Date.now(), status: 503, latencyMs: 0 });
+  return plain(503, detail && names.length ? COPY.configPrefix + names.join(', ') : COPY.unavailable);
+}
+
 function build(env: Env, waitUntil?: (p: Promise<unknown>) => void): Built {
   const log = makeLog();
-  const failed = (names: string[], detail: boolean): Built => {
-    log({ event: 'config', ts: Date.now(), status: 503, latencyMs: 0 });
-    // D-126: variable NAMES in the body only in local; a preview URL is as public as production. Never values.
-    return { ok: false, res: plain(503, detail && names.length ? COPY.configPrefix + names.join(', ') : COPY.unavailable) };
-  };
+  const failed = (names: string[], detail: boolean): Built => ({ ok: false, res: configFailed(names, detail) });
   const parsed = parseConfig(env);
   if (!parsed.ok) return failed(parsed.missing, parsed.env === 'local');
   const { cfg } = parsed;
@@ -45,6 +49,12 @@ function build(env: Env, waitUntil?: (p: Promise<unknown>) => void): Built {
 export async function chatEntry(ctx: PagesContext<Env>): Promise<Response> {
   const b = build(ctx.env, (p) => ctx.waitUntil(p));
   return b.ok ? handleChat(ctx.request, b.deps) : b.res;
+}
+
+// D-141: POST /llm/v1/session. Needs the configuration only: no limiter, no providers.
+export async function bootstrapEntry(ctx: PagesContext<Env>): Promise<Response> {
+  const parsed = parseConfig(ctx.env);
+  return parsed.ok ? handleBootstrap(ctx.request, parsed.cfg, Date.now()) : configFailed(parsed.missing, parsed.env === 'local');
 }
 
 export async function preflightEntry(ctx: PagesContext<Env>): Promise<Response> {
