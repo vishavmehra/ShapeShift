@@ -103,7 +103,7 @@ test("availability and hold rules match content 6.2", () => {
   assert.equal(h.bookableToDays, 180);
   assert.equal(h.bookingPrefix, "SB-");
   assert.equal(h.taxesIncluded, true);
-  // The copy says "2 more minutes"; the timer must agree.
+  // The warning says how many minutes are left from this number, so the copy and the timer cannot disagree.
   assert.equal(h.holdWarnSeconds, 120);
-  assert.match(site.copy["hold.warning"].text, /2 more minutes/);
+  assert.deepEqual(site.copy["hold.warning"].params, ["minutes"]);
 });

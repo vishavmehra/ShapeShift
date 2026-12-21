@@ -8,24 +8,27 @@ const missing = (ctx, id, messageKey) => `<div id="${id}" hidden>
 <p><a class="btn" href="rooms.html" data-restart>${esc(ctx.t("book.choose.again"))}</a></p>
 </div>`;
 
+/** The hold's clock (js/hold-watch.js). The status is an alert: the warning and the end are spoken once, at once. */
+const holdBlock = (t, afterTime = "") => `<p id="hold-until" tabindex="-1"></p>
+${afterTime}<div id="hold-status" role="alert"></div>
+<p><button class="btn btn-secondary" id="hold-more" type="button" hidden>${esc(t("hold.more"))}</button></p>
+<p id="hold-again" hidden><a class="btn" id="hold-again-link" href="rooms.html" data-restart>${esc(t("book.choose.again"))}</a></p>`;
+
 export function book(ctx) {
   const { t } = ctx;
   const main = `<h1>${esc(t("book.title"))}</h1>
 ${missing(ctx, "book-missing", "error.hold.missing")}
 <div id="book-main" hidden>
 <p class="lede" id="book-summary"></p>
-<p id="hold-until"></p>
-<p id="hold-ref"></p>
-<div id="hold-status" role="status"></div>
-<p><button class="btn btn-secondary" id="hold-more" type="button" hidden>${esc(t("hold.more"))}</button></p>
-<p id="hold-again" hidden><a class="btn" href="rooms.html" data-restart>${esc(t("book.choose.again"))}</a></p>
+${holdBlock(t, '<p id="hold-ref"></p>\n')}
 <div class="panel">
 ${errorSummary(ctx)}
 <form id="details-form" novalidate>
+<p class="hint" id="book-privacy">${esc(t("book.privacy"))}</p>
 <div class="fields">
 <div class="field">
 <label for="guestName">${esc(t("step.name.title"))}</label>
-<input id="guestName" name="guestName" type="text" autocomplete="name">
+<input id="guestName" name="guestName" type="text" autocomplete="name" aria-describedby="book-privacy">
 </div>
 <div class="field">
 <label for="guestEmail">${esc(t("step.email.title"))}</label>
@@ -33,7 +36,6 @@ ${errorSummary(ctx)}
 <input id="guestEmail" name="guestEmail" type="email" autocomplete="email" aria-describedby="guestEmail-hint">
 </div>
 </div>
-<p class="hint">${esc(t("book.privacy"))}</p>
 <div class="actions">
 <button class="btn" type="submit">${esc(t("book.next"))}</button>
 <button class="btn btn-secondary" id="release" type="button">${esc(t("book.release"))}</button>
@@ -54,6 +56,7 @@ ${missing(ctx, "review-missing", "error.hold.missing")}
 <p><a class="btn" href="book.html">${esc(t("book.details.go"))}</a></p>
 </div>
 <div id="review-main" hidden>
+${holdBlock(t)}
 <ul class="summary" id="review-list"></ul>
 <p><a href="book.html">${esc(t("review.change"))}</a></p>
 ${errorSummary(ctx, links)}

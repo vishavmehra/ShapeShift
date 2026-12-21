@@ -3,7 +3,7 @@
 // check marks (D-74, WCAG 4.1.3), and the Export JSON button's colours (F2).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AssistantMount, chatInput, readText, resetTab } from "./site_harness.mjs";
+import { AssistantMount, BASE, STAY, chatInput, openDialogs, press, readText, resetTab } from "./site_harness.mjs";
 import { StubElement } from "./stub_element.mjs";
 
 /** An element the way the browser reports where focus is: inside the chat or not. */
@@ -55,4 +55,38 @@ test("start() marks the chat right after boot, before anything is said in it (D-
 test("the Export JSON button gets the site's own colours, so no engine's default face decides them (F2)", () => {
   const css = readText("css/assistant.css");
   assert.match(css, /#agent-app #ns-export\s*\{[^}]*color:\s*var\(--ink\);[^}]*background:\s*var\(--surface\);[^}]*border:\s*1px solid var\(--line\);/);
+});
+
+// a11y review 2 (S3s) ------------------------------------------------------------------------------------------
+
+test("the chat input has an accessible name from the site, in the words of the runtime's placeholder", async () => {
+  const site = await resetTab();
+  const placeholder = readText("runtime/ui.js").match(/id="ns-input" class="ns-input" placeholder="([^"]+)"/)?.[1];
+  assert.ok(placeholder, "the runtime no longer says what the placeholder is");
+  assert.equal(site.t("assistant.input.label"), placeholder);
+  document.provide("#ns-msgs", []);
+  document.provide("#ns-send", []);
+  document.provide("#ns-input", [chatInput]);
+  AssistantMount.markChat();
+  assert.equal(chatInput.getAttribute("aria-label"), placeholder);
+});
+
+test("the runtime's toggle text is not smaller than the page's, and the dialog shows where focus is (S3)", () => {
+  const css = readText("css/assistant.css");
+  assert.match(css, /#agent-app \.ns-w-toggle\s*\{\s*font-size:\s*inherit;\s*\}/);
+  assert.doesNotMatch(css, /\.assistant-review h2:focus\s*\{[^}]*outline:\s*none/);
+  assert.match(css, /\.assistant-review h2:focus\s*\{[^}]*outline:\s*3px solid var\(--focus\)/);
+  // Twice the usual gap between the dialog's buttons (a11y review 2, the catalog dialog's own rule).
+  assert.match(css, /\.assistant-review button\s*\{[^}]*margin:\s*0 1rem 0\.5rem 0;/);
+});
+
+test("the dialog puts No before Yes, like review.html's own", async () => {
+  const site = await resetTab();
+  const { dialogContent, openDialog } = await import("../js/assistant-review.js");
+  const content = dialogContent(site, { action: "hold_room", origin: BASE, effect: "write", arguments: STAY });
+  const open = new Promise((resolve) => openDialog(site, content, resolve));
+  const labels = openDialogs().at(-1).querySelectorAll("button").map((button) => button.textContent);
+  assert.deepEqual(labels, [content.decline, content.confirm]);
+  press(openDialogs().at(-1), content.decline);
+  assert.equal(await open, false);
 });

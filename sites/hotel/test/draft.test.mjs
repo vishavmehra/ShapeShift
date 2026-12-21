@@ -37,3 +37,12 @@ test("js/review.js picks the block from reviewState", () => {
   assert.match(code, /reviewState\(draft\)/);
   assert.match(code, /#review-details/);
 });
+
+test("the details page's privacy note comes before the fields and describes the first one (a11y review 2)", () => {
+  const html = readText("book.html");
+  const note = html.indexOf('id="book-privacy"');
+  assert.ok(note > 0 && note < html.indexOf('id="guestName"'), "the note is after the fields");
+  assert.match(html, /<input id="guestName"[^>]*aria-describedby="book-privacy">/);
+  assert.match(html, /<input id="guestEmail"[^>]*aria-describedby="guestEmail-hint">/);
+  assert.equal((html.match(/book-privacy/g) ?? []).length, 2, "the note is shown once");
+});

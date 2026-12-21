@@ -110,13 +110,17 @@ export class AssistantMount {
 
   /**
    * Patch the runtime's chat from site code (decisions D-74; runtime/ stays untouched): the log announces
-   * new messages politely (WCAG 4.1.3), and the judges' check finds the input and Send by their marks.
+   * new messages politely (WCAG 4.1.3), the judges' check finds the input and Send by their marks, and the
+   * input has a name of its own (WCAG 4.1.2).
    */
   static markChat() {
     const log = document.querySelector("#ns-msgs");
     log?.setAttribute("role", "log");
     log?.setAttribute("aria-live", "polite");
-    document.querySelector("#ns-input")?.setAttribute("data-agent-check", "input");
+    const input = document.querySelector("#ns-input");
+    input?.setAttribute("data-agent-check", "input");
+    // The runtime names the input by its placeholder only (ui.js); the same words as its name are sturdier.
+    if (AssistantMount.site) input?.setAttribute("aria-label", AssistantMount.site.t("assistant.input.label"));
     document.querySelector("#ns-send")?.setAttribute("data-agent-check", "send");
   }
 }

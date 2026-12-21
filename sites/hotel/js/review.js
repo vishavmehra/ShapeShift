@@ -5,6 +5,7 @@ import { $, setList, showErrors } from "./ui.js";
 import { addDays } from "../backend/dates.js";
 import { pageSync } from "./page-sync.js";
 import { reviewState } from "./draft.js";
+import { watchHold } from "./hold-watch.js";
 
 const site = await loadSite();
 const sync = pageSync(site);
@@ -39,6 +40,7 @@ function render(held) {
   ]);
   $("#review-list li:nth-child(6)").classList.add("total");
   $("#review-main").hidden = false;
+  watchHold(site, held, sync);
   $("#book-btn").textContent = site.t("action.book_room.label", { P1: roomName });
 
   const dialog = $("#confirm");

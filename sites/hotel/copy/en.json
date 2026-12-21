@@ -67,7 +67,8 @@
   "result.ref.plain": { "text": "Reference: ⟦P1⟧", "params": ["bookingId"] },
   "result.taxi": { "text": "Get a taxi to the hotel?" },
   "result.taxi.plain": { "text": "Need a taxi?" },
-  "hold.warning": { "text": "Your room is held for 2 more minutes." },
+  "hold.warning": { "text": "Your room is held for ⟦N1⟧ more minutes. Choose More time to keep it.", "params": ["minutes"] },
+"hold.warning.one": { "text": "Your room is held for ⟦N1⟧ more minute. Choose More time to keep it.", "params": ["minutes"] },
   "hold.more": { "text": "More time" },
   "error.date.full": {
     "text": "That date is full. The nearest free dates are ⟦D1⟧ and ⟦D2⟧.",
@@ -252,6 +253,7 @@
   "confirm.book_room.heading": { "text": "Book this room?", "noModel": true },
   "confirm.book_room.accept": { "text": "Yes, book it", "noModel": true },
   "confirm.book_room.decline": { "text": "No, go back", "noModel": true },
+  "assistant.input.label": { "text": "Type a request…" },
   "assistant.label.room": { "text": "Room" },
   "assistant.label.checkIn": { "text": "Check-in" },
   "assistant.label.nights": { "text": "Nights" },

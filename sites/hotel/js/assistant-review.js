@@ -120,7 +120,7 @@ export function openDialog(site, content, resolve) {
     dialog.remove();
     resolve(dialog.returnValue === "confirm");
   });
-  dialog.append(heading, sentence, list, exact, confirmButton, declineButton);
+  dialog.append(heading, sentence, list, exact, declineButton, confirmButton); // No first, as on review.html
   document.body.append(dialog);
   dialog.showModal();
 }

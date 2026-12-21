@@ -25,11 +25,11 @@
 </div>
 <div id="book-main" hidden>
 <p class="lede" id="book-summary"></p>
-<p id="hold-until"></p>
+<p id="hold-until" tabindex="-1"></p>
 <p id="hold-ref"></p>
-<div id="hold-status" role="status"></div>
+<div id="hold-status" role="alert"></div>
 <p><button class="btn btn-secondary" id="hold-more" type="button" hidden>More time</button></p>
-<p id="hold-again" hidden><a class="btn" href="rooms.html" data-restart>Choose a room again</a></p>
+<p id="hold-again" hidden><a class="btn" id="hold-again-link" href="rooms.html" data-restart>Choose a room again</a></p>
 <div class="panel">
 <section class="error-summary" tabindex="-1" aria-labelledby="error-summary-h" hidden>
 <h2 id="error-summary-h">There is a problem</h2>
@@ -37,10 +37,11 @@
 
 </section>
 <form id="details-form" novalidate>
+<p class="hint" id="book-privacy">Your name and email stay in this tab until you book, start again or your hold ends.</p>
 <div class="fields">
 <div class="field">
 <label for="guestName">Your full name</label>
-<input id="guestName" name="guestName" type="text" autocomplete="name">
+<input id="guestName" name="guestName" type="text" autocomplete="name" aria-describedby="book-privacy">
 </div>
 <div class="field">
 <label for="guestEmail">Your email</label>
@@ -48,7 +49,6 @@
 <input id="guestEmail" name="guestEmail" type="email" autocomplete="email" aria-describedby="guestEmail-hint">
 </div>
 </div>
-<p class="hint">Your name and email stay in this tab until you book, start again or your hold ends.</p>
 <div class="actions">
 <button class="btn" type="submit">Check your booking</button>
 <button class="btn btn-secondary" id="release" type="button">Release this room</button>

@@ -3,6 +3,7 @@
 import { loadSite } from "./site.js";
 import { $, showErrors } from "./ui.js";
 import { pageSync } from "./page-sync.js";
+import { watchHold } from "./hold-watch.js";
 
 const site = await loadSite();
 const sync = pageSync(site);
@@ -29,7 +30,7 @@ function start(held) {
   const form = $("#details-form");
   form.elements.guestName.value = held.guestName ?? "";
   form.elements.guestEmail.value = held.guestEmail ?? "";
-  watchHold(held);
+  watchHold(site, held, sync);
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -51,49 +52,5 @@ function start(held) {
     site.actions.release_hold({ holdId: held.holdId });
     sync.afterRelease(held.holdId);
     location.assign("rooms.html");
-  });
-}
-
-function watchHold(held) {
-  let expiresAt = Date.parse(held.expiresAt);
-  const status = $("#hold-status");
-  const more = $("#hold-more");
-  const showUntil = () => {
-    $("#hold-until").textContent = site.t("step.hold.done", {
-      D1: site.t("time.hotel", { D1: site.fmt.time(expiresAt) }),
-    });
-  };
-  showUntil();
-  let warned = false;
-  const tick = () => {
-    const left = expiresAt - Date.now();
-    if (left <= 0) {
-      status.textContent = site.t("hold.ended");
-      more.hidden = true;
-      $("#hold-again").hidden = false;
-      clearInterval(timer);
-    } else if (left <= site.hotel.holdWarnSeconds * 1000 && !warned) {
-      warned = true;
-      status.textContent = site.t("hold.warning");
-      more.hidden = false;
-    }
-  };
-  const timer = setInterval(tick, 1000);
-  tick();
-  more.addEventListener("click", () => {
-    try {
-      const extended = site.actions.extend_hold({ holdId: held.holdId });
-      sync.afterExtend(held.holdId, extended);
-      expiresAt = Date.parse(extended.expiresAt);
-    } catch {
-      status.textContent = site.t("hold.ended");
-      return;
-    }
-    warned = false;
-    more.hidden = true;
-    showUntil();
-    status.textContent = site.t("step.hold.done", {
-      D1: site.t("time.hotel", { D1: site.fmt.time(expiresAt) }),
-    });
   });
 }
