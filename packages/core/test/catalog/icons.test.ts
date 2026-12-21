@@ -1,5 +1,5 @@
 /**
- * Icon set: docs/assets.md §2 (set and rules), A-01 (sprite file, <= 8 KB, Apache-2.0) and §9D
+ * Icon set: docs/assets.md §2 (set and rules), A-01 (sprite file, <= 8 KB, MIT) and §9D
  * (size budget). The sprite file is generated from icons.ts, so this test fails on drift.
  */
 import { readFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ describe('icon set', () => {
   });
 
   it('declares the licence in the file', () => {
-    expect(file).toContain('Apache-2.0');
+    expect(file).toContain('MIT');
   });
 
   it('has one symbol per icon, painted with currentColor on a 24 px grid with 2 px round strokes', () => {

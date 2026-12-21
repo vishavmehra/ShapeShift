@@ -1,4 +1,4 @@
-<!-- SHAPESHIFT icon sprite (assets.md A-01). Licence: Apache-2.0. Drawn for this project.
+<!-- SHAPESHIFT icon sprite (assets.md A-01). Licence: MIT. Drawn for this project.
      Generated from icons.ts by buildSprite(); edit icons.ts, not this file. -->
 <svg xmlns="http://www.w3.org/2000/svg" hidden>
 <symbol id="ss-icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7"/></symbol>

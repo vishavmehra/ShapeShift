@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "SHAPESHIFT monorepo root. Workspaces hold the engine, CLI and model proxy.",
-  "license": "Apache-2.0",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22"

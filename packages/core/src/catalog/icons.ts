@@ -1,7 +1,7 @@
 /**
  * The icon set (docs/assets.md §2, inventory A-01): 18 pictograms on a 24 px grid, 2 px
  * strokes, round caps and joins, painted with currentColor so every theme and forced colours
- * apply. Licence: Apache-2.0, drawn for this project from basic geometric primitives
+ * apply. Licence: MIT, drawn for this project from basic geometric primitives
  * (circles, rectangles, lines and arcs); no third-party icon data is copied (assets.md §8).
  *
  * This file is the single source. `icons.svg` (the A-01 sprite, <= 8 KB) is generated from
@@ -76,7 +76,7 @@ export function buildSprite(): string {
     (name) => `<symbol id="ss-icon-${name}" ${attrs}><path d="${ICON_PATHS[name]}"/></symbol>`,
   );
   return [
-    '<!-- SHAPESHIFT icon sprite (assets.md A-01). Licence: Apache-2.0. Drawn for this project.',
+    '<!-- SHAPESHIFT icon sprite (assets.md A-01). Licence: MIT. Drawn for this project.',
     '     Generated from icons.ts by buildSprite(); edit icons.ts, not this file. -->',
     '<svg xmlns="http://www.w3.org/2000/svg" hidden>',
     ...symbols,

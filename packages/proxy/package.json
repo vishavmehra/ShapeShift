@@ -2,11 +2,16 @@
   "name": "@shapeshift/proxy",
   "version": "0.0.0",
   "private": true,
-  "description": "SHAPESHIFT model proxy (Cloudflare Pages Functions). Zero npm dependencies (R8).",
-  "license": "Apache-2.0",
+  "description": "SHAPESHIFT model proxy (Cloudflare Pages Functions). Zero runtime npm dependencies (R8); wrangler is a dev-only tool.",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "dev:mock": "node scripts/dev-mock.mjs",
+    "smoke:local": "node scripts/smoke-local.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
   }
 }

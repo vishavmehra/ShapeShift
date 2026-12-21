@@ -76,4 +76,6 @@ Optional: bring your own model key through the runtime's AI model settings panel
 
 ## Licence
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
+
+The vendored reference runtime in `sites/*/runtime/` is © Cognizant AI Labs under the Apache License 2.0 (its own `LICENSE.txt` ships beside it) and is kept byte-identical to the pinned upstream commit.
