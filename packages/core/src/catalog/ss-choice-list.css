@@ -1,9 +1,9 @@
 /*
  * ss-choice-list: radio rows (mode "radio") or a stack of ss-button (mode "immediate").
  * Legend, hint and error are in field.css. A row is the whole target: the <label> wraps the
- * radio, so tapping the text selects it, and the row is at least --ss-target high.
+ * radio, the radio input is stretched over the row, and the row is at least --ss-target high.
  *
- * Selected is never colour alone: the native radio dot (a shape, also in forced colours) plus
+ * Selected is never colour alone: the filled dot (a shape, also in forced colours) plus
  * a frame three times as thick as normal. Gap between rows = --ss-gap (CT 5).
  */
 ss-choice-list fieldset {
@@ -37,35 +37,44 @@ ss-choice-list .ss-options label {
   cursor: pointer;
 }
 
+/* The native radio is the control, and it is stretched over the whole row, invisible: the audit's
+   target-size rule (and a finger) judge the input's own box, so a small native circle inside a
+   big label fails however big the label is. inset is minus the border, so the box is the row's
+   full border box, never 2 border-widths short of --ss-target. The visible circle is the
+   aria-hidden .ss-radio-mark beside it: 1.5 x the text size, a ring twice the normal border
+   (SC 1.4.11: the browser's own unchecked ring measured 2.8:1; ss-choice-list.pw.ts samples the
+   pixels). Lean keeps its lean look: the circle is the same size, only the hit area grew. */
+ss-choice-list .ss-options label {
+  position: relative;
+}
+
 ss-choice-list input[type="radio"] {
-  font: inherit; /* a form control ignores the page font size, and 1.5em must follow the mode */
+  appearance: none;
+  position: absolute;
+  inset: calc(var(--ss-border-width) * -1);
+  box-sizing: border-box;
+  inline-size: calc(100% + var(--ss-border-width) * 2);
+  block-size: calc(100% + var(--ss-border-width) * 2);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+ss-choice-list .ss-radio-mark {
   box-sizing: border-box;
   flex: none;
   inline-size: 1.5em;
   block-size: 1.5em;
-  margin: 0;
-  accent-color: var(--ss-accent);
+  border: calc(var(--ss-border-width) * 2) solid var(--ss-border);
+  border-radius: 50%;
+  background: var(--ss-bg);
+  forced-color-adjust: none; /* forced colours would drop the dot's shadow; the tokens are system colours there */
 }
 
-/* SC 1.4.11: the browser's own unchecked radio is a 1 px mid-grey ring, measured at 2.8:1 in the
-   light themes (ss-choice-list.pw.ts samples the pixels). So the ring is drawn from the tokens,
-   twice the normal border; the element is still the native radio. In forced colours the browser's
-   radio is used again: it follows the system colours, and box-shadow is not drawn there.
-   VERIFY IN BROWSER: Firefox and Safari draw the custom radio; a browser without the
-   forced-colors media feature skips the block and keeps the native radio. */
-@media (forced-colors: none) {
-  ss-choice-list input[type="radio"] {
-    appearance: none;
-    border: calc(var(--ss-border-width) * 2) solid var(--ss-border);
-    border-radius: 50%;
-    background: var(--ss-bg);
-  }
-
-  ss-choice-list input[type="radio"]:checked {
-    border-color: var(--ss-accent);
-    background: var(--ss-accent);
-    box-shadow: inset 0 0 0 0.2em var(--ss-bg); /* a gap between the ring and the dot */
-  }
+ss-choice-list input[type="radio"]:checked + .ss-radio-mark {
+  border-color: var(--ss-accent);
+  background: var(--ss-accent);
+  box-shadow: inset 0 0 0 0.2em var(--ss-bg); /* a gap between the ring and the dot */
 }
 
 /* Frame = border + inset ring = 3 x border width, with no layout shift. */
@@ -74,16 +83,19 @@ ss-choice-list .ss-options label:has(input:checked) {
   box-shadow: inset 0 0 0 calc(var(--ss-border-width) * 2) var(--ss-accent);
 }
 
-/* The ring goes on the whole row, the real target. Only where :has() exists; elsewhere the
-   radio keeps its own native focus ring, so there is never a state with no ring. */
+/* The ring goes on the whole row, the real target. Where :has() is missing the ring goes on the
+   circle instead (the invisible input cannot show one), so there is never a state with no ring. */
 @supports selector(:has(*)) {
   ss-choice-list .ss-options label:has(input:focus-visible) {
     outline: var(--ss-focus-ring) solid var(--ss-focus-color);
     outline-offset: var(--ss-focus-ring);
   }
+}
 
-  ss-choice-list input[type="radio"]:focus-visible {
-    outline: none;
+@supports not selector(:has(*)) {
+  ss-choice-list input[type="radio"]:focus-visible + .ss-radio-mark {
+    outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+    outline-offset: var(--ss-focus-ring);
   }
 }
 

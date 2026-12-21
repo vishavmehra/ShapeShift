@@ -12,7 +12,10 @@
  *    page's [lang]. When the table changes the component redraws both, keeping the selection.
  *    Digits are Latin.
  *  - The year list runs from min to max, plus the current value and selection, so a choice is
- *    never dropped when a bound changes. Pass both bounds.
+ *    never dropped when a bound changes. Pass both bounds. With neither bound (a bad bound
+ *    counts as none) it runs from today through today + defaultWindowDays (D-143, the engine
+ *    passes T.DATE_DEFAULT_WINDOW_DAYS), so a booking for next January can be chosen; with
+ *    one bound the list is as before. 0, the default, switches the window off.
  *  - `value` is the ISO date, or "" until all three parts are set and form a real day. The
  *    property writes the selects only, never the attribute (D-56, R6); the `value` attribute is
  *    the caller's default and may change later.
@@ -33,6 +36,7 @@ import {
   isoFromParts,
   partsFromIso,
   validIso,
+  windowYears,
   yearOptions,
   type DateParts,
   type DateProblem,
@@ -85,6 +89,12 @@ export class SsDate extends HTMLElement {
     month: document.createElement('label'),
     year: document.createElement('label'),
   };
+  /**
+   * Set once by defineSsDate(); the engine passes T.DATE_DEFAULT_WINDOW_DAYS. Catalog code must
+   * not import the engine, so the number arrives here. 0 = no window.
+   */
+  static defaultWindowDays = 0;
+
   #built = false;
   #pending: string | null = null; // an ISO value set before the selects exist
   #stopWatching: (() => void) | null = null;
@@ -174,10 +184,10 @@ export class SsDate extends HTMLElement {
   #fillYears(valueIso: string | null): void {
     const select = this.#selects.year;
     const kept = select.value;
-    const years = yearOptions(
-      [validIso(this.getAttribute('min')), validIso(this.getAttribute('max')), valueIso, kept],
-      new Date().getFullYear(),
-    );
+    const [min, max, now] = [validIso(this.getAttribute('min')), validIso(this.getAttribute('max')), new Date()];
+    const unbounded = min === null && max === null && SsDate.defaultWindowDays > 0;
+    const span = unbounded ? windowYears(now, SsDate.defaultWindowDays) : [];
+    const years = yearOptions([min, max, valueIso, kept, ...span], now.getFullYear());
     select.replaceChildren();
     addOption(select, '', '');
     for (const y of years) addOption(select, String(y), String(y));
@@ -209,7 +219,8 @@ export class SsDate extends HTMLElement {
   }
 }
 
-export function defineSsDate(): void {
+export function defineSsDate(defaultWindowDays = 0): void {
+  SsDate.defaultWindowDays = defaultWindowDays;
   if (!customElements.get('ss-date')) customElements.define('ss-date', SsDate);
 }
 

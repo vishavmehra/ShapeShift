@@ -6,11 +6,12 @@
 import axe from 'axe-core';
 import { createIcon, ICON_NAMES } from '../../../src/catalog/icons';
 import { registerCatalog } from '../../../src/catalog/register';
+import { DATE_DEFAULT_WINDOW_DAYS } from '../../../src/config/thresholds';
 import type { DialogRequest } from '../../../src/catalog/ss-dialog-presenter';
 
 // config-and-thresholds.md §10B ANNOUNCE_MIN_GAP_MS. Test oracle: the engine passes
 // T.ANNOUNCE_MIN_GAP_MS in production; packages/core/src/config/thresholds.ts does not exist yet.
-registerCatalog({ announceMinGapMs: 250 });
+registerCatalog({ announceMinGapMs: 250, dateDefaultWindowDays: DATE_DEFAULT_WINDOW_DAYS });
 
 export interface FixtureSpec {
   readonly tag: string;

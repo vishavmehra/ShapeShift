@@ -80,3 +80,14 @@ export function yearOptions(candidates: readonly (string | null)[], fallback: nu
   const [first, last] = [Math.min(...years), Math.max(...years)];
   return Array.from({ length: last - first + 1 }, (_, i) => first + i);
 }
+
+/**
+ * The years a window of `days` calendar days from `now` touches, as the two bare-year candidates
+ * yearOptions reads: the year of today and the year of today + days. It is the list for a date
+ * field with no bound, so a booking for next January can be chosen. Calendar days from the
+ * caller's local date, never a fixed number of hours (a clock change must not move the year).
+ */
+export function windowYears(now: Date, days: number): [string, string] {
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+  return [String(now.getFullYear()), String(end.getFullYear())];
+}

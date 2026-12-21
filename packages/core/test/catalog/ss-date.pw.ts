@@ -3,6 +3,7 @@
  * (three native selects). Run: see playwright.config.ts. Pure date rules: ss-date.test.ts.
  */
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type { FixtureSpec } from './fixture/entry';
 import { HI_COPY, installCopySwitch, setCopy } from './copy-switch';
 import { axeMatrix, EXPECTED, MODES, openFixture, readFocusRing, reflowMatrix } from './harness';
@@ -386,4 +387,74 @@ test('text is inert: markup in label, hint or error is shown as text, never pars
   await expect(page.locator('ss-date .ss-error')).toHaveText(`Error: ${hostile}`);
   expect(await page.locator('ss-date').evaluate((el) => el.querySelectorAll('img, b').length)).toBe(0);
   expect(await page.evaluate(() => 'pwned' in window)).toBe(false);
+});
+
+// D-143: with no min and no max the year list is today through today + DATE_DEFAULT_WINDOW_DAYS,
+// so a booking for next January can be chosen. The clock is pinned: the list depends on the date.
+const OPEN: readonly FixtureSpec[] = [
+  { tag: 'ss-heading', attrs: { level: '1', text: 'Your dates' } },
+  { tag: 'ss-date', attrs: { label: 'Check-in', name: 'checkin' } },
+];
+
+const yearsOf = (page: Page): Promise<string[]> =>
+  page.getByRole('combobox', { name: 'Year' }).first().locator('option').allTextContents();
+
+for (const [today, expected] of [
+  [new Date(2026, 11, 21, 12), ['', '2026', '2027']],
+  [new Date(2027, 5, 15, 12), ['', '2027', '2028']],
+  [new Date(2027, 0, 1, 0, 30), ['', '2027', '2028']],
+] as const) {
+  test(`no min or max: the year list runs from today to today + the default window (${today.toDateString()})`, async ({
+    page,
+  }, testInfo) => {
+    await page.clock.install({ time: today });
+    await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: OPEN });
+    expect(await yearsOf(page)).toEqual(expected);
+  });
+}
+
+test('no min or max: a check-in in the next calendar year can be chosen', async ({ page }, testInfo) => {
+  await page.clock.install({ time: new Date(2026, 11, 21, 12) });
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: OPEN });
+  const group = page.getByRole('group', { name: 'Check-in (optional)' });
+  await group.getByRole('combobox', { name: 'Day' }).selectOption('10');
+  await group.getByRole('combobox', { name: 'Month' }).selectOption('1');
+  await group.getByRole('combobox', { name: 'Year' }).selectOption('2027');
+  expect(await page.locator('ss-date').evaluate((el) => (el as DateHost).value)).toBe('2027-01-10');
+});
+
+test('a bound switches the window off: min or max alone, or both, behave as before', async ({ page }, testInfo) => {
+  await page.clock.install({ time: new Date(2026, 11, 21, 12) });
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: OPEN });
+  const host = page.locator('ss-date');
+  await host.evaluate((el) => el.setAttribute('min', '2027-03-01'));
+  expect(await yearsOf(page)).toEqual(['', '2027']);
+  await host.evaluate((el) => {
+    el.removeAttribute('min');
+    el.setAttribute('max', '2028-01-31');
+  });
+  expect(await yearsOf(page)).toEqual(['', '2028']);
+  await host.evaluate((el) => {
+    el.setAttribute('min', '2027-01-01');
+    el.setAttribute('max', '2029-12-31');
+  });
+  expect(await yearsOf(page)).toEqual(['', '2027', '2028', '2029']);
+  // Taking both bounds away brings the window back, and a chosen year is never dropped.
+  await host.evaluate((el) => {
+    (el as DateHost).value = '2029-05-05';
+    el.removeAttribute('min');
+    el.removeAttribute('max');
+  });
+  expect(await yearsOf(page)).toEqual(['', '2026', '2027', '2028', '2029']);
+  expect(await host.evaluate((el) => (el as DateHost).value)).toBe('2029-05-05');
+});
+
+test('a bound that is not a real date counts as no bound: the window applies', async ({ page }, testInfo) => {
+  await page.clock.install({ time: new Date(2026, 11, 21, 12) });
+  await openFixture(page, testInfo, {
+    mode: 'lean',
+    theme: 'light',
+    specs: [{ tag: 'ss-date', attrs: { label: 'Check-in', min: 'soon', max: '2027-02-30' } }],
+  });
+  expect(await yearsOf(page)).toEqual(['', '2026', '2027']);
 });

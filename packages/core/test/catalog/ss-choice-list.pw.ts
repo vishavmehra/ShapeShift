@@ -273,6 +273,13 @@ test('selected is not colour alone: a frame three times as thick, and the radio 
   expect(frames.map((f) => f.shadow !== 'none')).toEqual([false, true, false, false]);
   expect(frames[1]?.shadow).toMatch(/inset/);
   expect(frames[1]?.shadow).toMatch(/2px/); // 1 px border + 2 px ring
+  // and the circle itself: only the chosen one is a ring around a filled dot (a shape, not a hue)
+  const dots = await page
+    .locator('ss-choice-list')
+    .first()
+    .locator('.ss-radio-mark')
+    .evaluateAll((marks) => marks.map((m) => getComputedStyle(m).boxShadow !== 'none'));
+  expect(dots).toEqual([false, true, false, false]);
 });
 
 test('forced colours: rows keep a border; the checked radio is still a distinct shape', async ({
@@ -289,6 +296,27 @@ test('forced colours: rows keep a border; the checked radio is still a distinct 
     expect(row.w).not.toBe('0px');
   }
   await expect(page.getByRole('radio', { name: /^Sea view/ })).toBeChecked();
+  // the drawn circle opts out of colour forcing, so the ring-and-dot shape survives
+  const marks = await page
+    .locator('ss-choice-list .ss-options')
+    .first()
+    .locator('.ss-radio-mark')
+    .evaluateAll((els) =>
+      els.map((el) => {
+        const cs = getComputedStyle(el);
+        return {
+          known: CSS.supports('forced-color-adjust', 'none'),
+          adjust: cs.getPropertyValue('forced-color-adjust'),
+          dot: cs.boxShadow !== 'none',
+          border: cs.borderTopStyle,
+        };
+      }),
+    );
+  // VERIFY IN WEBKIT: it has no forced-colors mode and does not know forced-color-adjust, so the
+  // property can only be asserted where the engine knows it (Chromium, Firefox).
+  if (marks[0]?.known === true) expect(marks.map((m) => m.adjust)).toEqual(['none', 'none', 'none', 'none']);
+  expect(marks.map((m) => m.dot)).toEqual([false, true, false, false]);
+  for (const m of marks) expect(m.border).toBe('solid');
 });
 
 test('reduced motion: nothing transitions or animates', async ({ page }, testInfo) => {
@@ -418,17 +446,49 @@ test('language switch: the optional word and the error word follow the copy tabl
 });
 
 for (const mode of MODES) {
-  test(`radio scales with the mode: 1.5 x the text size (${mode})`, async ({ page }, testInfo) => {
+  test(`radio circle scales with the mode: 1.5 x the text size (${mode})`, async ({ page }, testInfo) => {
     await open(page, testInfo, mode);
-    const box = await page.getByRole('radio', { name: /^Garden room/ }).boundingBox();
+    const box = await page.locator('ss-choice-list label', { hasText: 'Garden room' }).locator('.ss-radio-mark').boundingBox();
     if (box === null) throw new Error('missing bounding box');
     expect(box.width).toBeCloseTo(EXPECTED[mode].textPx * 1.5, 1);
     expect(box.height).toBeCloseTo(EXPECTED[mode].textPx * 1.5, 1);
   });
 }
 
+// Target size (SC 2.5.8 and the audit's own target-size rule): the audit measures each control's
+// OWN box, so a big label around a small native radio still fails. The radio input itself covers
+// the whole row (the visible circle is a separate decorative mark), in every mode.
+for (const mode of MODES) {
+  test(`every radio input's own box meets the mode target in both dimensions (${mode})`, async ({ page }, testInfo) => {
+    await open(page, testInfo, mode);
+    const boxes = await page
+      .locator('ss-choice-list input[type="radio"]')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ w: r.width, h: r.height })));
+    expect(boxes.length).toBe(6);
+    for (const box of boxes) {
+      expect(box.w).toBeGreaterThanOrEqual(EXPECTED[mode].target);
+      expect(box.h).toBeGreaterThanOrEqual(EXPECTED[mode].target);
+    }
+  });
+
+  test(`the whole row is the pointer target: a click on its far edge selects it (${mode})`, async ({ page }, testInfo) => {
+    await open(page, testInfo, mode);
+    const row = page.locator('ss-choice-list label').nth(2);
+    const box = await row.boundingBox();
+    if (box === null) throw new Error('missing bounding box');
+    const farX = box.x + box.width - 3;
+    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x ?? 0, y ?? 0)?.tagName, [
+      farX,
+      box.y + box.height - 3,
+    ] as const);
+    expect(hit).toBe('INPUT');
+    await page.mouse.click(farX, box.y + box.height / 2);
+    await expect(page.getByRole('radio', { name: /^Harbour suite/ })).toBeChecked();
+  });
+}
+
 // Non-text contrast (SC 1.4.11): the ring of an UNCHECKED radio is what shows where to choose.
-// It is drawn by the browser, so this samples real pixels instead of trusting a token.
+// This samples real pixels of the drawn circle instead of trusting a token.
 const contrastOfRing = async (
   page: Parameters<AfterMount>[0],
   radio: ReturnType<Parameters<AfterMount>[0]['locator']>,
@@ -468,7 +528,7 @@ const contrastOfRing = async (
 for (const theme of THEMES) {
   test(`unchecked radio ring is at least 3:1 against the row (${theme})`, async ({ page }, testInfo) => {
     await open(page, testInfo, 'large-simple', theme);
-    const ratio = await contrastOfRing(page, page.getByRole('radio', { name: /^Sea view/ }));
+    const ratio = await contrastOfRing(page, page.locator('ss-choice-list label', { hasText: 'Sea view' }).locator('.ss-radio-mark'));
     expect(ratio).toBeGreaterThanOrEqual(3);
   });
 }

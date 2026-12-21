@@ -19,7 +19,8 @@ declare global {
 const ENTRY = `
 import { setCatalogCopy } from './src/catalog/catalog-copy';
 import { registerCatalog } from './src/catalog/register';
-registerCatalog({ announceMinGapMs: 250 });
+import { DATE_DEFAULT_WINDOW_DAYS } from './src/config/thresholds';
+registerCatalog({ announceMinGapMs: 250, dateDefaultWindowDays: DATE_DEFAULT_WINDOW_DAYS });
 window.ssSetCopy = setCatalogCopy;
 `;
 

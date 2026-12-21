@@ -154,9 +154,13 @@ export class SsChoiceList extends HTMLElement {
     input.type = 'radio';
     input.name = group;
     input.value = item.value;
+    // The input covers the whole row (the audit measures its own box); the mark draws the circle.
+    const mark = document.createElement('span');
+    mark.className = 'ss-radio-mark';
+    mark.setAttribute('aria-hidden', 'true');
     const text = document.createElement('span');
     text.textContent = item.label;
-    label.append(input, text);
+    label.append(input, mark, text);
     return label;
   }
 

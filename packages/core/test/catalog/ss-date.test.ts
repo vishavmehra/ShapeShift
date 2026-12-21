@@ -10,6 +10,7 @@ import {
   isRealDate,
   partsFromIso,
   validIso,
+  windowYears,
   yearOptions,
 } from '../../src/catalog/date-parts';
 
@@ -105,6 +106,25 @@ describe('dateProblem', () => {
         expect(dateProblem(parts(String(d), String(m), '2027'), min, max)).toBe(expected);
       }),
     );
+  });
+});
+
+describe('windowYears', () => {
+  // The window is calendar days from the caller's local date: never a fixed number of hours.
+  it('gives the year of today and the year of today + N days', () => {
+    expect(windowYears(new Date(2026, 11, 21, 9), 365)).toEqual(['2026', '2027']);
+    expect(windowYears(new Date(2027, 5, 15, 9), 365)).toEqual(['2027', '2028']);
+    expect(windowYears(new Date(2027, 0, 1, 0, 30), 365)).toEqual(['2027', '2028']);
+  });
+
+  it('stays in one year when the window ends in the same year (1 Jan of a leap year + 365 days is 31 Dec)', () => {
+    expect(windowYears(new Date(2028, 0, 1, 0, 30), 365)).toEqual(['2028', '2028']);
+    expect(windowYears(new Date(2026, 11, 21), 10)).toEqual(['2026', '2026']);
+  });
+
+  it('feeds yearOptions: every year from today to the end of the window', () => {
+    expect(yearOptions(windowYears(new Date(2026, 11, 21), 365), 2026)).toEqual([2026, 2027]);
+    expect(yearOptions(windowYears(new Date(2026, 11, 21), 730), 2026)).toEqual([2026, 2027, 2028]);
   });
 });
 

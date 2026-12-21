@@ -22,6 +22,11 @@ import { defineSsWhy } from './ss-why';
 export interface CatalogOptions {
   /** T.ANNOUNCE_MIN_GAP_MS (docs/config-and-thresholds.md §10B). */
   readonly announceMinGapMs: number;
+  /**
+   * T.DATE_DEFAULT_WINDOW_DAYS (D-143): an ss-date with no min and no max offers the years from
+   * today to today + this many days. Left out, an unbounded ss-date offers the current year only.
+   */
+  readonly dateDefaultWindowDays?: number;
 }
 
 export function registerCatalog(options: CatalogOptions): void {
@@ -34,7 +39,7 @@ export function registerCatalog(options: CatalogOptions): void {
   defineSsDialogPresenter();
   defineSsText();
   defineSsStepper();
-  defineSsDate();
+  defineSsDate(options.dateDefaultWindowDays);
   defineSsChoiceList();
   defineSsChoiceCards();
   defineSsErrorSummary();
