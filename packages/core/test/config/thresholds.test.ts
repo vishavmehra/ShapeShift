@@ -68,6 +68,13 @@ describe('thresholds (config-and-thresholds.md)', () => {
     }
   });
 
+  it('date window (proposed): the default span of a date field with no declared window', () => {
+    expect([T.DATE_DEFAULT_WINDOW_DAYS, ns.DATE_DEFAULT_WINDOW_DAYS]).toEqual([365, 365]);
+    expect(validateThresholds({ ...T, DATE_DEFAULT_WINDOW_DAYS: 30 })).toEqual([]);
+    expect(validateThresholds({ ...T, DATE_DEFAULT_WINDOW_DAYS: 730 })).toEqual([]);
+    for (const bad of [29, 731, Number.NaN]) expect(validateThresholds({ ...T, DATE_DEFAULT_WINDOW_DAYS: bad })).toContain('DATE_DEFAULT_WINDOW_DAYS out of range');
+  });
+
   it('rejects broken interactions and unsorted target sizes', () => {
     expect(validateThresholds({ ...T, HOLD_DURATION_MS: 300_000 })).toContain('HOLD_WARNING_MS must not exceed HOLD_DURATION_MS');
     expect(validateThresholds({ ...T, TARGET_SIZES_PX: [64, 48] })).not.toEqual([]);

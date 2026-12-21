@@ -25,6 +25,6 @@ export const spec = loaded.spec;
 
 export const basis: PlanBasis = { graph: hotelGraph(), contracts: hotelActions, copy, catalog: catalogAllowlist(realCatalog()) };
 
-/** Every step's checked pages, for a window `viewportHeightPx` tall. */
-export const screensFor = (viewportHeightPx = 800) =>
-  createScreens({ ...basis, spec, catalogView: LIVE_CATALOG, validatePlan: liveValidators.plan, viewportHeightPx: () => viewportHeightPx });
+/** Every step's checked pages, for a window `viewportHeightPx` tall, over the hotel's contracts or a variant of them. */
+export const screensFor = (viewportHeightPx = 800, contracts: PlanBasis['contracts'] = hotelActions) =>
+  createScreens({ ...basis, contracts, spec, catalogView: LIVE_CATALOG, validatePlan: liveValidators.plan, viewportHeightPx: () => viewportHeightPx });

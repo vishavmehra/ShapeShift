@@ -55,6 +55,9 @@ export const TEXT_SCALE_MAX = 4; // api-contracts §10A presentation.text_scale 
 export const MODEL_TEXT_MAX_CHARS = 300; // the longest model-written sentence (a reword of copy is never longer)
 export const PEER_NAME_MAX_CHARS = 64; // the longest peer name shown or sent: a hotel, site or person; more is padding or attack
 
+// ---- Date window (proposed; the catalog's ss-date reads it when a date field has no min and max) --------
+export const DATE_DEFAULT_WINDOW_DAYS = 365; // today through today + N: always crosses the next January, so the year list is never one year
+
 // ---- §6 Performance budgets ----------------------------------------------------------------
 export const FIRST_SCREEN_BUDGET_MS = 400; // §6 p95
 export const SHIPPED_CHANGE_BUDGET_MS = 100; // §6 p95
@@ -103,7 +106,7 @@ export const T = {
   TEXT_SCALE_MIN, TEXT_SCALE_MAX,
   FIRST_SCREEN_BUDGET_MS, SHIPPED_CHANGE_BUDGET_MS, LIVE_LAYOUT_BUDGET_MS, AUDIT_BUDGET_MS,
   SPOKEN_FIRST_SENTENCE_MS, CORE_GZIP_KB, LONG_TASK_MAX_MS,
-  PLAN_MAX_BYTES, AUDIT_TIMEOUT_MS, MODEL_TEXT_MAX_CHARS, PEER_NAME_MAX_CHARS,
+  PLAN_MAX_BYTES, AUDIT_TIMEOUT_MS, MODEL_TEXT_MAX_CHARS, PEER_NAME_MAX_CHARS, DATE_DEFAULT_WINDOW_DAYS,
   PRESET_PREFIX_MAX_CHARS, PLAN_CACHE_DAYS, ANALYTICS_K_MIN,
   ANNOUNCE_MIN_GAP_MS, MAX_LIVE_REGIONS_PER_SCREEN,
   PEER_TABLE_MAX_ROWS_FEW, PEER_TABLE_MAX_ROWS_ALL, PEER_CHOICE_CARDS_MAX, PEER_TEXT_MAX_CHARS,
@@ -144,6 +147,7 @@ const RANGES: Readonly<Record<string, readonly [number, number]>> = {
   LONG_TASK_MAX_MS: [Number.MIN_VALUE, 200],
   PLAN_MAX_BYTES: [2_048, 16_384], AUDIT_TIMEOUT_MS: [2_000, 10_000], // D-71
   MODEL_TEXT_MAX_CHARS: [150, 600], PEER_NAME_MAX_CHARS: [32, 120], // D-93
+  DATE_DEFAULT_WINDOW_DAYS: [30, 730], // a month is too short to cross a year end; two years is a booking horizon no site offers by default
   PRESET_PREFIX_MAX_CHARS: POS,
   PLAN_CACHE_DAYS: [1, 30], // no doc range: sanity bound
   ANALYTICS_K_MIN: [20, INF], // P1 floor from the doc value

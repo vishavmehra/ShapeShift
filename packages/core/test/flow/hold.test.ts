@@ -149,5 +149,5 @@ describe('model check: from a held booking, every move keeps at most one live ho
     expect(seen.size).toBeLessThan(60_000); // searched to the end, not cut off
     expect(holds).toBeGreaterThan(0); // a second hold is reachable: after a release
     expect(releases).toBeGreaterThan(0);
-  });
+  }, 60_000); // a full state search: about 1 s alone, more when the whole suite runs at once
 });

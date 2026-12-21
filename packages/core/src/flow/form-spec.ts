@@ -1,12 +1,28 @@
 // collect and choose steps to a form StepSpec (fields, choice cards). PURE; see spec-copy.ts.
 import type { ChoiceSpec, FieldSpec } from '../layout/spec';
-import type { ActionName, CollectField, CopyKey, FlowStep } from '../types';
+import type { ActionName, BindingPath, CollectField, CopyKey, FlowStep } from '../types';
 import { isSchema, num, sub } from './schema-util';
 import type { Schema } from './schema-util';
 import { Collector, ID_FIELD, SPEC_KEYS, flow, opt } from './spec-copy';
 import type { StepSpecContext } from './spec-copy';
 
 type Labels = { readonly label: CopyKey | undefined; readonly hint: CopyKey | undefined };
+
+/**
+ * A date's window. The ss-date year list runs from `min` to `max`, and a plan holds bindings, not dates, so the
+ * contract names the output leaf that bounds the argument: `x-ss-min` and `x-ss-max`, each `action.leaf`, for example
+ * `get_policies.bookableFrom`. Both must be a `format: date` leaf of a known action's output, else the build fails.
+ */
+function dateBound(name: string, schema: Schema, key: 'x-ss-min' | 'x-ss-max', ctx: StepSpecContext, c: Collector): BindingPath | undefined {
+  const ref = schema[key];
+  if (ref === undefined) return undefined;
+  const [action, ...path] = typeof ref === 'string' && /^\w+(\.\w+)+$/.test(ref) ? ref.split('.') : [];
+  const out = ctx.actions.find((a) => a.name === action)?.outputSchema;
+  let leaf: Schema | undefined = isSchema(out) ? out : undefined;
+  for (const p of path) leaf = sub(leaf, p);
+  if (leaf?.['format'] !== 'date') return void c.bad(`${name}: ${key} must name a date leaf of an action's output (action.leaf)`);
+  return `$data.${action}.${path.join('.')}` as BindingPath;
+}
 
 function argField(f: Extract<CollectField, { action: ActionName }>, { label, hint }: Labels, ctx: StepSpecContext, c: Collector): FieldSpec | undefined {
   const action = ctx.actions.find((a) => a.name === f.action);
@@ -26,6 +42,7 @@ function argField(f: Extract<CollectField, { action: ActionName }>, { label, hin
     ...opt('hint', hint),
     ...(required ? { required: true } : {}),
     ...(kind === 'text' ? { inputType: 'text' as const } : {}),
+    ...(kind === 'date' ? { ...opt('min', dateBound(f.name, schema, 'x-ss-min', ctx, c)), ...opt('max', dateBound(f.name, schema, 'x-ss-max', ctx, c)) } : {}),
     ...(kind === 'number' ? { ...opt('min', num(schema['minimum'])), ...opt('max', num(schema['maximum'])) } : {}),
   };
 }
