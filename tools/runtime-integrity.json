@@ -4,7 +4,6 @@
   "sourceDir": "skills/agentify-website/runtime",
   "files": {
     "LICENSE.txt": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
-    "README.md": "be9b95f2491236f13ae8530a60eac1c52cb95d97d1dfbfa0bcdf4731ce27eecc",
     "action-bridge.js": "c6446e47af1ccefa3e4e9a99f0fcd142081ad31202de7289bf38714d3a4d0dbc",
     "action-transport.js": "9a9246a63fa667537bdf2b6271388614393349faf36ae292e59bec08cf5bda65",
     "actions.js": "d4e681fdca4700f8924f395ead757ea581c91eca56683e852bea719286a2422a",
@@ -42,5 +41,11 @@
     "turn-status.js": "378393e6a8939c5f1cd5dc3bc659c4e6835d6fb6aeff5adf09900db9986edbc0",
     "ui.js": "561f555e0cc3f011423f6d97167a1858c25864b93a58e934405fa0bdb8617aa2",
     "web-crypto.js": "7af171a63243d1dc9257f40c234c4a67760898505f37ffcae18474cec3d64361"
+  },
+  "excluded": {
+    "README.md": {
+      "sha256": "be9b95f2491236f13ae8530a60eac1c52cb95d97d1dfbfa0bcdf4731ce27eecc",
+      "reason": "Upstream documentation, not runtime code. Markdown is never published here (CLAUDE.md 5.7); read it at the pinned commit upstream."
+    }
   }
 }
