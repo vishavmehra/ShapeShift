@@ -86,3 +86,48 @@ describe('GET /llm/health in production (D-65)', () => {
   });
 });
 
+// D-96: ok means a visitor's question can be answered, so a provider with an open breaker does not count.
+describe('GET /llm/health: usable providers only (D-96)', () => {
+  const trip = async (r: ReturnType<typeof rig>, provider: 'gemini' | 'workers-ai') => {
+    for (let i = 0; i < r.deps.cfg.limits.breakerFails; i++) await r.core.report({ provider, ok: false, limits: r.deps.cfg.limits });
+  };
+  const prod = (providers: Parameters<typeof rig>[0]) => rig(providers, { SS_ENV: 'production' });
+  const body = async (r: ReturnType<typeof rig>) => {
+    const out = await get(r);
+    return { status: out.status, json: JSON.parse(out.text) as unknown };
+  };
+
+  it('production: the only provider with an open breaker gives 503 and exactly {"ok":false}', async () => {
+    const r = prod({ gemini: okProvider().call }); // the alias fallback has no key
+    expect(await body(r)).toEqual({ status: 200, json: { ok: true } });
+    await trip(r, 'gemini');
+    expect(await body(r)).toEqual({ status: 503, json: { ok: false } });
+  });
+
+  it('production: an open primary with a usable fallback is still ok:true', async () => {
+    const r = prod({ gemini: okProvider().call, 'workers-ai': okProvider().call });
+    await trip(r, 'gemini');
+    expect(await body(r)).toEqual({ status: 200, json: { ok: true } });
+  });
+
+  it('production: both providers open is ok:false', async () => {
+    const r = prod({ gemini: okProvider().call, 'workers-ai': okProvider().call });
+    await trip(r, 'gemini');
+    await trip(r, 'workers-ai');
+    expect(await body(r)).toEqual({ status: 503, json: { ok: false } });
+  });
+
+  it('a breaker whose cool-off ended (half-open, one probe allowed) counts as usable', async () => {
+    const r = prod({ gemini: okProvider().call });
+    await trip(r, 'gemini');
+    r.clock.t += r.deps.cfg.limits.breakerMs + 1;
+    expect(await body(r)).toEqual({ status: 200, json: { ok: true } });
+  });
+
+  it('local and preview say the same in ok and still show the breaker', async () => {
+    const r = rig({ gemini: okProvider().call });
+    await trip(r, 'gemini');
+    expect(await body(r)).toMatchObject({ status: 503, json: { ok: false, env: 'local', breaker: { gemini: 'open' } } });
+  });
+});
+

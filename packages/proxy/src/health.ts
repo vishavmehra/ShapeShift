@@ -2,6 +2,7 @@
 // prefixes, no account ids, no per-visitor counts. A provider is "ok" when it is configured;
 // we never spend quota probing it. D-65: in production the endpoint is public, so the body is
 // {"ok":bool} and nothing else; the detail (env, providers, breaker, cap) is local and preview only.
+// "providers" in the detail means configured; whether one can be used right now is in "breaker" and in ok (D-96).
 import type { Config } from './config-parse';
 import { json } from './respond';
 import { REAL_IDS } from './providers';
@@ -26,9 +27,11 @@ export async function computeHealth(cfg: Config, providers: ProviderTable, limit
   const breaker: Record<string, BreakerView> = {};
   for (const id of ids) if (providers[id]) breaker[id] = lim?.breaker[id] ?? 'closed';
 
-  // Every alias must have at least one configured provider in its chain.
+  // D-96: ok means a question can be answered. Every alias needs one usable provider in its chain: configured (a key) and
+  // with a breaker that is not open. A half-open breaker lets one probe through, so it counts as usable.
+  const usable = (p: ProviderId) => providers[p] !== undefined && breaker[p] !== 'open';
   const served = [...cfg.aliases.values()].every(
-    (e) => cfg.mock || providers[e.provider] !== undefined || (e.fallback !== undefined && providers[e.fallback.provider] !== undefined),
+    (e) => cfg.mock || usable(e.provider) || (e.fallback !== undefined && usable(e.fallback.provider)),
   );
   const ok = lim !== null && served;
   const capRemainingPct = lim ? Math.max(0, Math.round((100 * (cfg.limits.cap - lim.capUsed)) / cfg.limits.cap)) : null;
