@@ -18,7 +18,7 @@ function capture() {
   return { calls, fetchFn };
 }
 
-describe('real provider requests (stubbed fetch; no live call has been made)', () => {
+describe('real provider requests (stubbed fetch; live proof is in the U-10 runs)', () => {
   it('only providers with credentials exist', () => {
     const none = buildProviders(testConfig({ GEMINI_API_KEY: '', CF_AI_TOKEN: '', CF_ACCOUNT_ID: '' }));
     expect(Object.keys(none)).toEqual([]);
@@ -39,7 +39,7 @@ describe('real provider requests (stubbed fetch; no live call has been made)', (
     expect(c?.init.method).toBe('POST');
     const body = JSON.parse(String(c?.init.body)) as Record<string, unknown>;
     expect(body).toEqual({
-      model: 'm-1', messages: REQ.messages, stream: true, max_tokens: 600, temperature: 0.3,
+      model: 'm-1', messages: REQ.messages, stream: true, stream_options: { include_usage: true }, max_tokens: 600, temperature: 0.3,
       tools: REQ.tools, tool_choice: 'auto',
     });
     expect(String(c?.init.body)).not.toContain(KEY);
@@ -56,15 +56,23 @@ describe('real provider requests (stubbed fetch; no live call has been made)', (
     expect(body['response_format']).toEqual({ type: 'json_object' });
   });
 
-  // U-10 run (2026-12-21): Nebius sends no usage in a stream unless asked, so every real call logged tokens null.
+  // U-10 runs (2026-12-21): Nebius and Gemini send no usage in a stream unless asked, so every real call logged tokens null.
   // Asked with stream_options.include_usage it adds a usage object to the frames, which the runtime (llm.js:200) and
   // UsageTap both accept. Only providers proven that way get the option: an unknown field can be a provider 400.
-  it('asks Nebius for usage (proven live) and no other provider (not yet proven)', async () => {
+  it('asks Nebius and Gemini for usage (both proven live) and no other provider (not yet proven)', async () => {
     const { calls, fetchFn } = capture();
     const table = buildProviders(testConfig({ NEBIUS_API_KEY: 'n-key', NVIDIA_API_KEY: 'v-key' }), fetchFn);
     for (const id of ['nebius', 'gemini', 'workers-ai', 'nvidia'] as const) await table[id]?.(REQ, new AbortController().signal);
     const opts = calls.map((c) => (JSON.parse(String(c.init.body)) as Record<string, unknown>)['stream_options']);
-    expect(opts).toEqual([{ include_usage: true }, undefined, undefined, undefined]);
+    expect(opts).toEqual([{ include_usage: true }, { include_usage: true }, undefined, undefined]);
+  });
+
+  it('anthropic exists only with its key and speaks the Messages API, not chat completions (D-101)', async () => {
+    expect(Object.keys(buildProviders(testConfig({ ANTHROPIC_API_KEY: '' }))).includes('anthropic')).toBe(false);
+    const { calls, fetchFn } = capture();
+    const table = buildProviders(testConfig({ ANTHROPIC_API_KEY: 'a-key' }), fetchFn);
+    await table.anthropic?.(REQ, new AbortController().signal);
+    expect(calls[0]?.url).toBe('https://api.anthropic.com/v1/messages');
   });
 
   it('builds each provider URL from its own credentials', async () => {

@@ -3,3 +3,8 @@ declare module '*?raw' {
   const text: string;
   export default text;
 }
+
+// Vite's import.meta.glob, used only to list shipped files by name (test/shipped-tree.test.ts); no Node types needed.
+interface ImportMeta {
+  glob(pattern: string): Record<string, () => Promise<unknown>>;
+}

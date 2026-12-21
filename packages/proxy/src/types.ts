@@ -1,16 +1,20 @@
 // Shared types for the proxy. No logic here.
 
-export type RealProviderId = 'gemini' | 'workers-ai' | 'nebius' | 'nvidia';
+export type RealProviderId = 'gemini' | 'workers-ai' | 'nebius' | 'nvidia' | 'anthropic';
 export type ProviderId = RealProviderId | 'mock';
 
 // docs/api-contracts.md §10L (alias map). `fallback` inherits the alias's token and temperature caps.
+export interface AliasLink {
+  provider: RealProviderId;
+  model: string;
+}
 export interface AliasEntry {
   provider: RealProviderId;
   model: string;
   maxTokens: number;
   temperature: number;
   responseFormat?: Record<string, unknown>;
-  fallback?: { provider: RealProviderId; model: string };
+  fallbacks?: AliasLink[]; // ordered, at most 2 (D-101); the map also accepts one object
 }
 
 // What a provider call receives. Built server-side from the alias: the client never sets model or caps.

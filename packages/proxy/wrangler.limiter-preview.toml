@@ -1,0 +1,18 @@
+# The PREVIEW limiter Worker (S4, security report 2026-12-21b): same code as wrangler.limiter.toml, a different Worker name.
+# Durable Object storage belongs to the Worker script, so a preview deployment on this script shares no counters, breaker
+# state or daily cap with production, and a preview URL cannot read or exhaust production's limits.
+# Deploy once with `npx wrangler deploy -c wrangler.limiter-preview.toml`; the Pages preview env binds to it by script_name.
+# SQLite-backed class (free-plan compatible): hence new_sqlite_classes, not new_classes.
+# VERIFY IN CLOUDFLARE: deploy succeeds and the Pages preview env bound to ss-limiter-preview sees an empty limiter.
+name = "ss-limiter-preview"
+main = "src/limiter-worker.ts"
+workers_dev = false
+compatibility_date = "2026-12-01"
+
+[[durable_objects.bindings]]
+name = "LIMITER"
+class_name = "Limiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Limiter"]

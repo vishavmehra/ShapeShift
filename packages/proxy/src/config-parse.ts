@@ -13,6 +13,7 @@ export interface Secrets {
   cfAccountId?: string;
   nebius?: string;
   nvidia?: string;
+  anthropic?: string;
 }
 
 export interface Config {
@@ -25,6 +26,7 @@ export interface Config {
   queueMs: number;
   maxBodyBytes: number;
   firstByteMs: number;
+  totalFirstByteMs: number;
   sidTtlS: number;
   limits: Limits;
   secrets: Secrets;
@@ -90,7 +92,7 @@ export function parseConfig(env: Env): ParseResult {
     // A copied example file must not become a production key.
     if (PLACEHOLDER.test(sidSecret)) bad.push('SS_SID_SECRET');
     if (PLACEHOLDER.test(ipSalt)) bad.push('SS_IP_SALT');
-    for (const k of ['GEMINI_API_KEY', 'CF_ACCOUNT_ID', 'CF_AI_TOKEN', 'NEBIUS_API_KEY', 'NVIDIA_API_KEY'] as const) {
+    for (const k of ['GEMINI_API_KEY', 'CF_ACCOUNT_ID', 'CF_AI_TOKEN', 'NEBIUS_API_KEY', 'NVIDIA_API_KEY', 'ANTHROPIC_API_KEY'] as const) {
       if (PLACEHOLDER.test(env[k] ?? '')) bad.push(k);
     }
   }
@@ -126,6 +128,7 @@ export function parseConfig(env: Env): ParseResult {
   const queueMs = int('SS_QUEUE_MS', DEFAULTS.queueMs, RANGES.queueMs);
   const maxBodyKb = int('SS_MAX_BODY_KB', DEFAULTS.maxBodyKb, RANGES.maxBodyKb);
   const firstByteMs = int('SS_FIRST_BYTE_MS', PROPOSED.firstByteMs, [1, 30_000]);
+  const totalFirstByteMs = int('SS_TOTAL_FIRST_BYTE_MS', PROPOSED.totalFirstByteMs, RANGES.totalFirstByteMs);
 
   if (bad.length > 0 || !envName || !siteOrigins || !aliases) {
     return { ok: false, missing: [...new Set(bad)], env: envName };
@@ -136,11 +139,12 @@ export function parseConfig(env: Env): ParseResult {
   if (env.CF_ACCOUNT_ID) secrets.cfAccountId = env.CF_ACCOUNT_ID;
   if (env.NEBIUS_API_KEY) secrets.nebius = env.NEBIUS_API_KEY;
   if (env.NVIDIA_API_KEY) secrets.nvidia = env.NVIDIA_API_KEY;
+  if (env.ANTHROPIC_API_KEY) secrets.anthropic = env.ANTHROPIC_API_KEY;
   return {
     ok: true,
     cfg: {
       env: envName, sidSecret, ipSalt, origins: siteOrigins, aliases, mock,
-      queueMs, maxBodyBytes: maxBodyKb * 1024, firstByteMs, sidTtlS: DEFAULTS.sidTtlS, limits, secrets,
+      queueMs, maxBodyBytes: maxBodyKb * 1024, firstByteMs, totalFirstByteMs, sidTtlS: DEFAULTS.sidTtlS, limits, secrets,
     },
   };
 }

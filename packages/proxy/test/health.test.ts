@@ -17,7 +17,7 @@ describe('GET /llm/health (env.template.md §10B)', () => {
     expect(JSON.parse(out.text)).toEqual({
       ok: true,
       env: 'local',
-      providers: { gemini: 'ok', 'workers-ai': 'ok', nebius: 'unconfigured', nvidia: 'unconfigured' },
+      providers: { gemini: 'ok', 'workers-ai': 'ok', nebius: 'unconfigured', nvidia: 'unconfigured', anthropic: 'unconfigured' },
       breaker: { gemini: 'closed', 'workers-ai': 'closed' },
       capRemainingPct: 100,
     });
@@ -60,8 +60,8 @@ describe('GET /llm/health (env.template.md §10B)', () => {
   });
 });
 
-// D-65: outside local and preview the endpoint is public and tells a stranger nothing but up or down.
-describe('GET /llm/health in production (D-65)', () => {
+// D-65 + S4: outside local the endpoint is public (a preview URL is as public as production) and tells a stranger nothing but up or down.
+describe('GET /llm/health in production and preview (D-65, S4)', () => {
   const prod = (providers: Parameters<typeof rig>[0]) => rig(providers, { SS_ENV: 'production' });
 
   it('returns exactly {"ok":true} and no detail', async () => {
@@ -80,9 +80,20 @@ describe('GET /llm/health in production (D-65)', () => {
     expect(JSON.parse((await get(r)).text)).toEqual({ ok: false });
   });
 
-  it('preview keeps the full detail for the maintainer', async () => {
-    const body = JSON.parse((await get(rig({ gemini: okProvider().call, 'workers-ai': okProvider().call }, { SS_ENV: 'preview' }))).text);
-    expect(body).toMatchObject({ ok: true, env: 'preview', providers: { gemini: 'ok' }, breaker: { gemini: 'closed' }, capRemainingPct: 100 });
+  it('preview is trimmed like production: exactly {"ok":bool}, no env, providers, breaker or cap', async () => {
+    const pv = (providers: Parameters<typeof rig>[0]) => rig(providers, { SS_ENV: 'preview' });
+    const up = await get(pv({ gemini: okProvider().call, 'workers-ai': okProvider().call }));
+    expect(up.status).toBe(200);
+    expect(JSON.parse(up.text)).toEqual({ ok: true });
+    const down = await get(pv({}));
+    expect(down.status).toBe(503);
+    expect(JSON.parse(down.text)).toEqual({ ok: false });
+    for (const word of ['env', 'providers', 'breaker', 'capRemainingPct', 'gemini', 'preview']) expect(up.text + down.text).not.toContain(word);
+  });
+
+  it('local still shows the full detail for the maintainer', async () => {
+    const body = JSON.parse((await get(rig({ gemini: okProvider().call, 'workers-ai': okProvider().call }, { SS_ENV: 'local' }))).text);
+    expect(body).toMatchObject({ ok: true, env: 'local', providers: { gemini: 'ok' }, breaker: { gemini: 'closed' }, capRemainingPct: 100 });
   });
 });
 
@@ -124,7 +135,7 @@ describe('GET /llm/health: usable providers only (D-96)', () => {
     expect(await body(r)).toEqual({ status: 200, json: { ok: true } });
   });
 
-  it('local and preview say the same in ok and still show the breaker', async () => {
+  it('local shows the breaker next to ok', async () => {
     const r = rig({ gemini: okProvider().call });
     await trip(r, 'gemini');
     expect(await body(r)).toMatchObject({ status: 503, json: { ok: false, env: 'local', breaker: { gemini: 'open' } } });

@@ -9,10 +9,12 @@ compatibility_date = "2026-12-01"
 pages_build_output_dir = "./dist"
 
 # The Durable Object class lives in the separate Worker ss-limiter (wrangler.limiter.toml): Pages cannot export one.
+# Preview gets its own limiter Worker (wrangler.limiter-preview.toml): sharing production's would let any preview URL
+# spend or read production's counters, breaker and daily cap (S4, security report 2026-12-21b).
 [[env.preview.durable_objects.bindings]]
 name = "LIMITER"
 class_name = "Limiter"
-script_name = "ss-limiter"
+script_name = "ss-limiter-preview"
 
 [[env.production.durable_objects.bindings]]
 name = "LIMITER"

@@ -1,7 +1,7 @@
 // GET /llm/health: docs/env.template.md §10B. Configuration health only: no keys, no key
 // prefixes, no account ids, no per-visitor counts. A provider is "ok" when it is configured;
 // we never spend quota probing it. D-65: in production the endpoint is public, so the body is
-// {"ok":bool} and nothing else; the detail (env, providers, breaker, cap) is local and preview only.
+// {"ok":bool} and nothing else; the detail (env, providers, breaker, cap) is local only (S4: a preview URL is public too).
 // "providers" in the detail means configured; whether one can be used right now is in "breaker" and in ok (D-96).
 import type { Config } from './config-parse';
 import { json } from './respond';
@@ -31,11 +31,11 @@ export async function computeHealth(cfg: Config, providers: ProviderTable, limit
   // with a breaker that is not open. A half-open breaker lets one probe through, so it counts as usable.
   const usable = (p: ProviderId) => providers[p] !== undefined && breaker[p] !== 'open';
   const served = [...cfg.aliases.values()].every(
-    (e) => cfg.mock || usable(e.provider) || (e.fallback !== undefined && usable(e.fallback.provider)),
+    (e) => cfg.mock || usable(e.provider) || (e.fallbacks ?? []).some((f) => usable(f.provider)),
   );
   const ok = lim !== null && served;
   const capRemainingPct = lim ? Math.max(0, Math.round((100 * (cfg.limits.cap - lim.capUsed)) / cfg.limits.cap)) : null;
-  const body = cfg.env === 'production' ? { ok } : { ok, env: cfg.env, providers: status, breaker, capRemainingPct };
+  const body = cfg.env !== 'local' ? { ok } : { ok, env: cfg.env, providers: status, breaker, capRemainingPct };
   return { status: ok ? 200 : 503, body };
 }
 

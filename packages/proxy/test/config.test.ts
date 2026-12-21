@@ -24,6 +24,28 @@ describe('parseConfig', () => {
     expect(r.cfg.sidTtlS).toBe(86_400);
   });
 
+  it('D-107: SS_TOTAL_FIRST_BYTE_MS defaults to the proposed 45 s and follows its range outside local', () => {
+    const r = parseConfig(testEnv());
+    if (!r.ok) throw new Error('expected ok');
+    expect(r.cfg.totalFirstByteMs).toBe(45_000);
+    expect(missing({ SS_ENV: 'production', SS_TOTAL_FIRST_BYTE_MS: '9999' })).toContain('SS_TOTAL_FIRST_BYTE_MS');
+    expect(missing({ SS_ENV: 'production', SS_TOTAL_FIRST_BYTE_MS: '55001' })).toContain('SS_TOTAL_FIRST_BYTE_MS');
+    expect(missing({ SS_ENV: 'production', SS_TOTAL_FIRST_BYTE_MS: '45x' })).toContain('SS_TOTAL_FIRST_BYTE_MS');
+    expect(missing({ SS_ENV: 'production', SS_TOTAL_FIRST_BYTE_MS: '10000' })).toEqual([]);
+    expect(missing({ SS_ENV: 'local', SS_TOTAL_FIRST_BYTE_MS: '5000' })).toEqual([]); // local floor is 1
+  });
+
+  it('D-107: SS_TOTAL_FIRST_BYTE_MS defaults to the proposed 45 s and follows its range outside local', () => {
+    const r = parseConfig(testEnv());
+    if (!r.ok) throw new Error('expected ok');
+    expect(r.cfg.totalFirstByteMs).toBe(45_000);
+    expect(missing({ SS_ENV: 'production', SS_TOTAL_FIRST_BYTE_MS: '9999' })).toContain('SS_TOTAL_FIRST_BYTE_MS');
+    expect(missing({ SS_ENV: 'production', SS_TOTAL_FIRST_BYTE_MS: '55001' })).toContain('SS_TOTAL_FIRST_BYTE_MS');
+    expect(missing({ SS_ENV: 'production', SS_TOTAL_FIRST_BYTE_MS: '45x' })).toContain('SS_TOTAL_FIRST_BYTE_MS');
+    expect(missing({ SS_ENV: 'production', SS_TOTAL_FIRST_BYTE_MS: '10000' })).toEqual([]);
+    expect(missing({ SS_ENV: 'local', SS_TOTAL_FIRST_BYTE_MS: '5000' })).toEqual([]); // local floor is 1
+  });
+
   it('names the variable and never echoes a value', () => {
     const r = parseConfig(envWithout({ SS_SID_SECRET: 'short-secret-value' }, 'SS_IP_SALT'));
     expect(r.ok).toBe(false);
@@ -85,7 +107,7 @@ describe('parseAliasMap (api-contracts.md §10L)', () => {
 
   it('accepts the documented example', () => {
     const m = parseAliasMap(ALIAS_MAP);
-    expect(m?.get('ss-concierge')).toMatchObject({ provider: 'gemini', maxTokens: 600, fallback: { provider: 'workers-ai' } });
+    expect(m?.get('ss-concierge')).toMatchObject({ provider: 'gemini', maxTokens: 600, fallbacks: [{ provider: 'workers-ai' }] });
   });
 
   it('rejects unknown alias names, providers, out-of-range caps and bad fallbacks', () => {

@@ -21,10 +21,10 @@ export interface Deps {
   waitUntil?: (p: Promise<unknown>) => void;
 }
 
-// Primary, then the one fallback. Mock mode replaces the whole chain with the mock provider.
+// Primary, then the fallbacks in order (at most 2, D-101). Mock mode replaces the whole chain with the mock provider.
 function chain(cfg: Config, e: AliasEntry): { provider: ProviderId; model: string }[] {
   if (cfg.mock) return [{ provider: 'mock', model: e.model }];
-  return [{ provider: e.provider, model: e.model }, ...(e.fallback ? [e.fallback] : [])];
+  return [{ provider: e.provider, model: e.model }, ...(e.fallbacks ?? [])];
 }
 
 export function handlePreflight(request: Request, cfg: Config): Response {
@@ -77,7 +77,10 @@ export async function handleChat(request: Request, d: Deps): Promise<Response> {
 
   let attempts = 0;
   let providerStatus: number | null = null;
+  // D-107: one first-byte budget for the whole chain, counted from the start of the request (queue waits included).
+  const left = () => cfg.totalFirstByteMs - (d.now() - t0);
   for (const link of chain(cfg, p.entry)) {
+    if (left() <= 0) break; // budget spent: no further entry, same safe 503 below
     const call = d.providers[link.provider];
     // VERIFY IN CLOUDFLARE: request.signal aborts when the client disconnects. Locally (workerd, raw and via wrangler) it
     // fires and the body's cancel() runs once bytes are being written, but a disconnect BEFORE the response starts was not
@@ -93,6 +96,11 @@ export async function handleChat(request: Request, d: Deps): Promise<Response> {
     if (slot === 'open') continue; // breaker open: skip, not an attempt
     if (slot === 'busy') return reject(429, COPY.busy, 'queue', { ...who, provider: link.provider });
 
+    // The queue wait may have used the rest of the budget: hand the slot back and stop.
+    if (left() <= 0) {
+      await d.limiter.release(link.provider).catch(() => undefined);
+      break;
+    }
     attempts += 1;
     const up: UpstreamReq = {
       model: link.model,
@@ -103,7 +111,7 @@ export async function handleChat(request: Request, d: Deps): Promise<Response> {
       ...(p.toolChoice ? { toolChoice: p.toolChoice } : {}),
       ...(p.entry.responseFormat ? { responseFormat: p.entry.responseFormat } : {}),
     };
-    const r = await openFirstByte(call, up, request.signal, cfg.firstByteMs);
+    const r = await openFirstByte(call, up, request.signal, Math.min(cfg.firstByteMs, left())); // an entry gets what is left, no more
     if (r.ok) {
       fire(d.limiter.report(link.provider, true));
       const stream = commitStream(r, cfg.firstByteMs, (f) => {

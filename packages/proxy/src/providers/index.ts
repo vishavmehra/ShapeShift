@@ -1,8 +1,10 @@
 // Provider table: which providers are configured, and how to call each.
-// All four real providers are called through their OpenAI-compatible chat-completions endpoint.
+// Gemini, Workers AI, Nebius and NVIDIA are called through their OpenAI-compatible chat-completions endpoint;
+// Anthropic has its own Messages API and is translated in ./anthropic (D-101).
 // No real key exists yet; nothing here has run against a live provider.
 import type { Config } from '../config-parse';
 import type { ProviderCall, ProviderTable, RealProviderId, UpstreamReq } from '../types';
+import { anthropicProvider } from './anthropic';
 import { mockProvider } from './mock';
 
 type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
@@ -13,7 +15,8 @@ type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
 function endpoint(id: RealProviderId, s: Config['secrets']): { url: string; key: string; usage?: true } | null {
   switch (id) {
     case 'gemini':
-      return s.gemini ? { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', key: s.gemini } : null;
+      // Proven live on 2026-12-21 (U-10 on Gemini): the endpoint accepts include_usage and adds a usage object to the stream.
+      return s.gemini ? { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', key: s.gemini, usage: true } : null;
     case 'workers-ai':
       return s.cfAiToken && s.cfAccountId
         ? { url: `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(s.cfAccountId)}/ai/v1/chat/completions`, key: s.cfAiToken }
@@ -23,6 +26,8 @@ function endpoint(id: RealProviderId, s: Config['secrets']): { url: string; key:
       return s.nebius ? { url: 'https://api.studio.nebius.com/v1/chat/completions', key: s.nebius, usage: true } : null;
     case 'nvidia':
       return s.nvidia ? { url: 'https://integrate.api.nvidia.com/v1/chat/completions', key: s.nvidia } : null;
+    case 'anthropic':
+      return null; // not OpenAI-shaped: built in buildProviders
   }
 }
 
@@ -44,11 +49,12 @@ function body(req: UpstreamReq, usage: boolean): string {
   });
 }
 
-export const REAL_IDS: readonly RealProviderId[] = ['gemini', 'workers-ai', 'nebius', 'nvidia'];
+export const REAL_IDS: readonly RealProviderId[] = ['gemini', 'workers-ai', 'nebius', 'nvidia', 'anthropic'];
 
 export function buildProviders(cfg: Config, fetchFn: FetchFn = (u, i) => fetch(u, i)): ProviderTable {
   if (cfg.mock) return { mock: mockProvider };
   const table: ProviderTable = {};
+  if (cfg.secrets.anthropic) table.anthropic = anthropicProvider(cfg.secrets.anthropic, fetchFn);
   for (const id of REAL_IDS) {
     const ep = endpoint(id, cfg.secrets);
     if (!ep) continue;

@@ -13,6 +13,7 @@ export interface Env {
   CF_AI_TOKEN?: string;
   NEBIUS_API_KEY?: string;
   NVIDIA_API_KEY?: string;
+  ANTHROPIC_API_KEY?: string;
   SS_GLOBAL_DAILY_CAP?: string;
   SS_PER_VISITOR_MIN?: string;
   SS_PER_VISITOR_DAY?: string;
@@ -23,5 +24,6 @@ export interface Env {
   SS_PROVIDER_RPM?: string;
   SS_PER_IP_MULT?: string;
   SS_FIRST_BYTE_MS?: string;
+  SS_TOTAL_FIRST_BYTE_MS?: string;
   LIMITER?: DurableObjectNamespaceLike;
 }
