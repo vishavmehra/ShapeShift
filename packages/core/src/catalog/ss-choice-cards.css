@@ -36,6 +36,17 @@ ss-choice-cards li > p {
   overflow-wrap: anywhere; /* 320 px reflow */
 }
 
+/* The room's name is the first thing to read in a card: one step up from the body text (the
+   documented h2 fallback stays the body size elsewhere). */
+ss-choice-cards li > ss-heading > * {
+  font-size: calc(var(--ss-text-base) * var(--ss-step-up));
+}
+
+/* The button is a separate decision from the facts above it: a full gap, not half a gap. */
+ss-choice-cards li > ss-button > button {
+  margin-block-start: calc(var(--ss-gap) / 2);
+}
+
 /* Lean: a rule between rows instead of a box. */
 ss-choice-cards li + li {
   padding-block-start: var(--ss-gap);

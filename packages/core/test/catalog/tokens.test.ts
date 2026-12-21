@@ -93,16 +93,19 @@ const MODES = {
   },
 } as const;
 
-// docs/assets.md §4.1
+// docs/assets.md §4.1, except accent, accent-fg and the light focus colour: the 2026-12-21 design
+// pass replaced the stock Material blue (#0b57d0 / #8ab4f8 / #0b1a33) with a deep teal. PROPOSED:
+// assets.md §4.1 still lists the old values until docs-keeper applies the change. The contrast
+// floors below are unchanged and are what keeps any accent honest.
 const PALETTE = {
   light: {
-    '--ss-bg': '#ffffff', '--ss-fg': '#1a1d21', '--ss-muted': '#4a5260', '--ss-accent': '#0b57d0',
+    '--ss-bg': '#ffffff', '--ss-fg': '#1a1d21', '--ss-muted': '#4a5260', '--ss-accent': '#0b5f75',
     '--ss-accent-fg': '#ffffff', '--ss-danger': '#b3261e', '--ss-success': '#146c2e',
-    '--ss-focus-color': '#0b57d0', '--ss-border': '#6b7280',
+    '--ss-focus-color': '#0b5f75', '--ss-border': '#6b7280',
   },
   dark: {
-    '--ss-bg': '#121417', '--ss-fg': '#f2f4f7', '--ss-muted': '#b8c0cc', '--ss-accent': '#8ab4f8',
-    '--ss-accent-fg': '#0b1a33', '--ss-danger': '#f2b8b5', '--ss-success': '#a6d9b0',
+    '--ss-bg': '#121417', '--ss-fg': '#f2f4f7', '--ss-muted': '#b8c0cc', '--ss-accent': '#7cc4dc',
+    '--ss-accent-fg': '#06222d', '--ss-danger': '#f2b8b5', '--ss-success': '#a6d9b0',
     '--ss-focus-color': '#ffd54f', '--ss-border': '#9ca3af',
   },
 } as const;
@@ -186,6 +189,19 @@ describe('tokens.css shared, forced colours, motion', () => {
     const colours = pickColours(Object.fromEntries(forced.decls));
     for (const [name, value] of Object.entries(colours)) expect(system.has(value.toLowerCase()), name).toBe(true);
     expect(colours['--ss-focus-color']?.toLowerCase()).toBe('highlight');
+  });
+
+  it('layout ratios exist, are unitless where they scale a mode length, and live on :root only', () => {
+    // PROPOSED by the 2026-12-21 design pass (screen.css, components-review.css, ss-choice-cards.css).
+    expect(tokensOf(':root')).toMatchObject({
+      '--ss-stack-ratio': '2',
+      '--ss-step-up': '1.25',
+      '--ss-h1-tracking': '-0.01em',
+    });
+    for (const mode of Object.keys(MODES)) {
+      const own = tokensOf(`[data-ss-mode="${mode}"]`);
+      expect(Object.keys(own).filter((n) => /ratio|step-up|tracking/.test(n)), mode).toEqual([]);
+    }
   });
 
   it('reduced motion flips --ss-motion; default is full', () => {

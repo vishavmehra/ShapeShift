@@ -1,0 +1,45 @@
+/*
+ * ss-why: the body of the "why this screen looks like this" disclosure. Tokens only
+ * (tokens.css). The disclosure itself (frame, summary, chevron, focus ring) is the
+ * ss-more-details look, so a design change there reaches this too; nothing here repeats it.
+ * Nothing animates.
+ */
+ss-why {
+  display: block;
+  inline-size: 100%;
+}
+
+/* No report, no element: it leaves the page rather than leave an empty frame. */
+ss-why:empty {
+  display: none;
+}
+
+ss-why .ss-why-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap); /* CT 5 gap */
+}
+
+ss-why .ss-why-label {
+  margin: 0 0 calc(var(--ss-gap) / 2);
+  font-weight: bold;
+  overflow-wrap: anywhere; /* 320 px reflow (SC 1.4.10) */
+}
+
+ss-why ul {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ss-gap) / 2);
+  margin: 0;
+  padding-inline-start: 1.5em; /* room for the bullets, as in ss-error-summary */
+}
+
+ss-why li,
+ss-why .ss-why-estimate {
+  overflow-wrap: anywhere;
+}
+
+ss-why .ss-why-estimate {
+  margin: 0;
+  color: var(--ss-muted);
+}

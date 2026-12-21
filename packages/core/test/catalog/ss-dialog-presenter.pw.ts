@@ -331,10 +331,14 @@ for (const mode of MODES) {
     const horizontal = b.x - (a.x + a.width);
     const vertical = b.y - (a.y + a.height);
     const separation = Math.max(horizontal, vertical);
-    expect(separation).toBeGreaterThanOrEqual(EXPECTED[mode].gap * 2);
+    // The CSS gap is exactly twice the mode gap. A box position is a float, and a fractional one (the
+    // dialog is centred on a page whose lines are 1.6 x 22.5 px tall) comes back from Firefox as
+    // 31.99997 for a true 32: the 0.01 px slack is that rounding, not a smaller gap (a 1 px loss fails).
+    const EPSILON = 0.01;
+    expect(separation).toBeGreaterThanOrEqual(EXPECTED[mode].gap * 2 - EPSILON);
     if (mode !== 'lean') {
       // assets.md §4A.7: stacked, "No" above "Yes", same left edge, full width.
-      expect(vertical).toBeGreaterThanOrEqual(EXPECTED[mode].gap * 2);
+      expect(vertical).toBeGreaterThanOrEqual(EXPECTED[mode].gap * 2 - EPSILON);
       expect(Math.abs(a.x - b.x)).toBeLessThan(1);
       expect(Math.abs(a.width - b.width)).toBeLessThan(1);
     }

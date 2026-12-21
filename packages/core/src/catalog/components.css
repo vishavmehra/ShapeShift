@@ -30,6 +30,7 @@ ss-heading > :is(h1, h2, h3, h4, h5, h6) {
 
 ss-heading > h1 {
   font-size: var(--ss-h1-size); /* AS 9A */
+  letter-spacing: var(--ss-h1-tracking);
 }
 
 /* A11Y 3 / flow.md 14: the step h1 is focused programmatically (tabindex -1). */
@@ -68,14 +69,36 @@ ss-button > button {
   cursor: pointer;
 }
 
+/* The one loud thing on a screen: the filled button with a bold label. Every other control is an
+   outline, so the next step is the first thing the eye finds. */
 ss-button[variant="primary"] > button {
   background: var(--ss-accent);
   color: var(--ss-accent-fg);
   border-color: var(--ss-accent);
+  font-weight: bold;
+}
+
+/* Hover answers the pointer, instantly (no transition, so nothing to gate on reduced motion). Only
+   where a real hover exists, so a tap on a phone never leaves a stuck state. The primary button
+   deepens by mixing in a little of the text colour: its label contrast can only go up (light:
+   white on a darker fill; dark: dark ink on a lighter fill). The outline button takes the accent
+   as its border. Forced colours: left to the system. */
+@media (hover: hover) and (forced-colors: none) {
+  ss-button[variant="primary"] > button:hover:not([aria-disabled="true"]) {
+    background: color-mix(in srgb, var(--ss-fg) 16%, var(--ss-accent));
+    border-color: color-mix(in srgb, var(--ss-fg) 16%, var(--ss-accent));
+  }
+
+  ss-button:not([variant="primary"]) > button:hover:not([aria-disabled="true"]) {
+    border-color: var(--ss-accent);
+  }
 }
 
 /* A11Y 3.2 / AS 9A: large and one-step buttons are full width (>= 320 px on desktop
-   follows from the one-column layout; no breakpoint value is documented). */
+   follows from the one-column layout; no breakpoint value is documented). Full width means the
+   width of its container, and the screen wrapper (screen.css) makes that container the text
+   column, so the button ends where the fields end. (A cap of its own would be measured in the
+   bold label's "ch", wider than the fields' regular "ch", and the edges would miss.) */
 [data-ss-mode="large-simple"] ss-button > button,
 [data-ss-mode="one-step"] ss-button > button,
 ss-button[full-width] > button {
@@ -115,6 +138,7 @@ ss-button > button[aria-disabled="true"] {
 /* ------------------------------ ss-status ------------------------------ */
 ss-status {
   display: block;
+  inline-size: 100%;
   max-inline-size: var(--ss-max-line); /* CT 5 max-line */
 }
 

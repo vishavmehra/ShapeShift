@@ -1,0 +1,54 @@
+/*
+ * The screen wrapper: the renderer (compile/render/index.ts) puts every shown screen in one
+ * <div data-ss-screen>. Until now nothing styled it, so the parts of a screen touched each other
+ * (cards flush against the "more details" box, buttons side by side). This file is the rhythm of a
+ * screen. Tokens only (tokens.css). Source key as in tokens.css; the ratios are PROPOSED there.
+ *
+ *   parts of a screen ........ gap x --ss-stack-ratio  (16 / 32 / 48 px)
+ *   heading and what it opens . gap                    (the title block reads as one thing)
+ *   buttons of one action .... gap                     (a group, not three separate decisions)
+ *
+ * One column, one measure: the wrapper is as wide as the text, so a full-width button ends where the
+ * fields end. Nothing animates.
+ */
+[data-ss-screen] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(var(--ss-gap) * var(--ss-stack-ratio));
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--ss-max-line); /* CT 5 max-line, measured in the body font size below */
+  margin: 0;
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+  color: var(--ss-fg);
+}
+
+/* Closer than the rest: pull the next part up by the difference between the two spacings. */
+[data-ss-screen] > ss-heading + *,
+[data-ss-screen] > ss-button + ss-button > button {
+  margin-block-start: calc(var(--ss-gap) * (1 - var(--ss-stack-ratio)));
+}
+
+/* A lean button is its content plus padding (AS 9A); large and one-step set 100% themselves. */
+[data-ss-screen] > ss-button > button {
+  align-self: flex-start;
+}
+
+/* The "Part n of m" line right under the title is a progress cue, so it is quieter than the body. */
+[data-ss-screen] > ss-text-block[data-ss-part] > p {
+  color: var(--ss-muted);
+}
+
+/* The live region is empty most of the time. It must stay in the page for assistive technology
+   (an empty region that is display:none never announces), but it must not add a second gap.
+   Taken out of the flow while empty; back in the flow the moment it holds a message.
+   VERIFY IN BROWSER: :has() with :empty (Chromium, Firefox >= 121, Safari >= 15.4). Without :has()
+   the region keeps its place and the screen shows one extra gap, nothing else changes. */
+@supports selector(:has(*)) {
+  [data-ss-screen] > ss-status:has(> [role="status"]:empty) {
+    position: absolute;
+  }
+}

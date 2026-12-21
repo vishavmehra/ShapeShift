@@ -17,6 +17,7 @@ import { defineSsStatus } from './ss-status';
 import { defineSsStepper } from './ss-stepper';
 import { defineSsText } from './ss-text';
 import { defineSsTextBlock } from './ss-text-block';
+import { defineSsWhy } from './ss-why';
 
 export interface CatalogOptions {
   /** T.ANNOUNCE_MIN_GAP_MS (docs/config-and-thresholds.md §10B). */
@@ -38,4 +39,5 @@ export function registerCatalog(options: CatalogOptions): void {
   defineSsChoiceCards();
   defineSsErrorSummary();
   defineSsModeSwitch();
+  defineSsWhy();
 }

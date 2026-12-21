@@ -32,6 +32,15 @@
   /* AS 9A button "Content + 24 px padding", read as 24 px on each inline side; shared by
      ss-button, ss-stepper and the ss-more-details summary */
   --ss-button-pad-inline: 24px;
+  /* Layout ratios (unitless, mode-independent: every length they scale is a mode token, so
+     the spacing still follows the mode). PROPOSED, not in the docs yet; the first-impression
+     design pass of 2026-12-21 added them. Space between the parts of a screen = gap x 2, while
+     a heading and what it introduces, or two buttons of one action group, sit one gap apart. */
+  --ss-stack-ratio: 2;
+  /* One step up from body text: card titles and the Total line. */
+  --ss-step-up: 1.25;
+  /* h1 is set a touch tighter than body text; em keeps it relative to the h1 size. */
+  --ss-h1-tracking: -0.01em;
   /* CT 5 --ss-motion: "reduced if OS asks". Keyword, not a duration: no component
      animates today; anything that ever does must be gated on this token. */
   --ss-motion: full;
@@ -84,10 +93,10 @@
 /* 3. Themes (AS 4.1 palette; AS 4B variants)                          */
 /*    Pair, light / dark / high-contrast ratios against --ss-bg:       */
 /*      fg 16.91 / 16.75 / 16.91      muted 7.87 / 10.06 / 7.87        */
-/*      accent 6.39 / 8.76 / 7.33     danger 6.54 / 10.81 / 7.35       */
-/*      success 6.53 / 11.57 / 7.38   focus 6.39 / 13.08 / 7.33        */
+/*      accent 7.22 / 9.48 / 9.45     danger 6.54 / 10.81 / 7.35       */
+/*      success 6.53 / 11.57 / 7.38   focus 7.22 / 13.08 / 9.45        */
 /*      border 4.83 / 7.27 / 16.91                                     */
-/*    accent-fg on accent: 6.39 / 8.24 / 7.33                          */
+/*    accent-fg on accent: 7.22 / 8.46 / 9.45                          */
 /* ------------------------------------------------------------------ */
 :root,
 [data-ss-theme="light"] {
@@ -95,11 +104,11 @@
   --ss-bg: #ffffff; /* AS 4.1 */
   --ss-fg: #1a1d21; /* AS 4.1 */
   --ss-muted: #4a5260; /* AS 4.1 */
-  --ss-accent: #0b57d0; /* AS 4.1 */
+  --ss-accent: #0b5f75; /* PROPOSED (AS 4.1 had #0b57d0, the stock Material blue) */
   --ss-accent-fg: #ffffff; /* AS 4.1 */
   --ss-danger: #b3261e; /* AS 4.1: always with icon + text */
   --ss-success: #146c2e; /* AS 4.1: always with icon + text */
-  --ss-focus-color: #0b57d0; /* AS 4.1 */
+  --ss-focus-color: #0b5f75; /* PROPOSED: follows the accent */
   --ss-border: #6b7280; /* AS 4.1 */
 }
 
@@ -110,8 +119,8 @@
     --ss-bg: #121417; /* AS 4.1 */
     --ss-fg: #f2f4f7; /* AS 4.1 */
     --ss-muted: #b8c0cc; /* AS 4.1 */
-    --ss-accent: #8ab4f8; /* AS 4.1 */
-    --ss-accent-fg: #0b1a33; /* AS 4.1 */
+    --ss-accent: #7cc4dc; /* PROPOSED (AS 4.1 had #8ab4f8) */
+    --ss-accent-fg: #06222d; /* PROPOSED (AS 4.1 had #0b1a33) */
     --ss-danger: #f2b8b5; /* AS 4.1 */
     --ss-success: #a6d9b0; /* AS 4.1 */
     --ss-focus-color: #ffd54f; /* AS 4.1 */
@@ -124,8 +133,8 @@
   --ss-bg: #121417; /* AS 4.1 */
   --ss-fg: #f2f4f7; /* AS 4.1 */
   --ss-muted: #b8c0cc; /* AS 4.1 */
-  --ss-accent: #8ab4f8; /* AS 4.1 */
-  --ss-accent-fg: #0b1a33; /* AS 4.1 */
+  --ss-accent: #7cc4dc; /* PROPOSED (AS 4.1 had #8ab4f8) */
+  --ss-accent-fg: #06222d; /* PROPOSED (AS 4.1 had #0b1a33) */
   --ss-danger: #f2b8b5; /* AS 4.1 */
   --ss-success: #a6d9b0; /* AS 4.1 */
   --ss-focus-color: #ffd54f; /* AS 4.1 */
@@ -134,19 +143,19 @@
 
 /* AS 4B "High contrast: 7:1 text, thicker borders (2 px), larger focus ring".
    bg, fg, muted, accent-fg are the AS 4.1 light values (already >= 7:1).
-   PROPOSED (not in the docs): accent, danger, success darkened ~8% so each reaches
-   >= 7:1 on white; border reuses fg; focus ring 4 px = the largest documented value
+   PROPOSED (not in the docs): accent, danger, success reach >= 7:1 on white (the accent is
+   a deeper step of the light accent); border reuses fg; focus ring 4 px = the largest documented value
    (CT 5), because no "larger" number is documented. */
 [data-ss-theme="high-contrast"] {
   color-scheme: light;
   --ss-bg: #ffffff;
   --ss-fg: #1a1d21;
   --ss-muted: #4a5260;
-  --ss-accent: #0a4fbd; /* PROPOSED */
+  --ss-accent: #094c62; /* PROPOSED */
   --ss-accent-fg: #ffffff;
   --ss-danger: #a5231c; /* PROPOSED */
   --ss-success: #12632a; /* PROPOSED */
-  --ss-focus-color: #0a4fbd; /* PROPOSED */
+  --ss-focus-color: #094c62; /* PROPOSED */
   --ss-border: #1a1d21; /* PROPOSED (reuses fg) */
   --ss-border-width: 2px; /* AS 4B */
   --ss-focus-ring: 4px; /* PROPOSED, see above */

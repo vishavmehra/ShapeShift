@@ -66,9 +66,11 @@ ss-text-block > p + p {
   font-variant-numeric: tabular-nums;
 }
 
-/* The total is told apart by weight and a heavier rule above it, never by colour. */
+/* The total is told apart by weight, size and a heavier rule above it, never by colour. It is the
+   number the visitor is about to agree to, so it is the largest thing in the list. */
 .ss-line[data-ss-kind="total"] {
   border-block-start: calc(var(--ss-border-width) * 2) solid var(--ss-fg);
+  font-size: calc(var(--ss-text-base) * var(--ss-step-up));
   font-weight: bold;
 }
 
@@ -81,6 +83,8 @@ ss-review {
   display: flex;
   flex-direction: column;
   gap: calc(var(--ss-gap) * 2);
+  box-sizing: border-box;
+  inline-size: 100%; /* every group's rows run the full text column, whatever their content */
   max-inline-size: var(--ss-max-line); /* CT 5 max-line */
 }
 
@@ -97,9 +101,16 @@ ss-review .ss-review-group {
   gap: var(--ss-gap);
 }
 
+/* The rows stretch even though the Change button beside them does not: a group of short lines
+   (name, email) used to shrink to its content, so its rules stopped short of the other group's. */
+ss-review .ss-review-group > .ss-lines {
+  align-self: stretch;
+}
+
 /* ---------------------------- ss-more-details ---------------------------- */
 ss-more-details {
   display: block;
+  inline-size: 100%;
   max-inline-size: var(--ss-max-line); /* CT 5 max-line */
 }
 
