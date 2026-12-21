@@ -104,6 +104,40 @@ describe('abandoning a silent turn (S-30 peer_hang)', () => {
     expect(await next).toEqual({ status: 'completed', result: 'fresh' });
   });
 
+  it('S3-15: calls onAbandon once when it abandons, not when the turn completes or fails', async () => {
+    const engine = new FakeEngine();
+    const onAbandon = vi.fn();
+    const port = createTurnPort({ engine: asEngine(engine), onAbandon });
+    const p = port.run('slow peer');
+    await flush();
+    await vi.advanceTimersByTimeAsync(PARTNER_ABANDON_MS);
+    expect(await p).toEqual({ status: 'abandoned' });
+    expect(onAbandon).toHaveBeenCalledTimes(1);
+
+    const q = port.run('fine');
+    await flush();
+    engine.streams[1]?.push(done());
+    await q;
+    const r = port.run('broken');
+    await flush();
+    engine.streams[2]?.push({ type: 'turn.failed' });
+    await r;
+    expect(onAbandon).toHaveBeenCalledTimes(1);
+  });
+
+  it('S3-15: an onAbandon that throws still abandons and frees the lock', async () => {
+    const engine = new FakeEngine();
+    const port = createTurnPort({ engine: asEngine(engine), onAbandon: () => { throw new Error('x'); } });
+    const p = port.run('slow peer');
+    await flush();
+    await vi.advanceTimersByTimeAsync(PARTNER_ABANDON_MS);
+    expect(await p).toEqual({ status: 'abandoned' });
+    const next = port.run('again');
+    await flush();
+    engine.streams[1]?.push(done());
+    expect(await next).toMatchObject({ status: 'completed' });
+  });
+
   it('any event restarts the silence clock', async () => {
     const { port, stream } = setup();
     const p = port.run('x');

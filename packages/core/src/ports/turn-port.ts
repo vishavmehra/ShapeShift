@@ -42,9 +42,11 @@ export interface TurnPortDeps {
   readonly engine: RuntimeEngine;
   readonly gauge?: AskGauge;
   readonly spans?: Spans;
+  /** Called when a turn is abandoned (S3-15): close any dialog the stale turn left open. */
+  readonly onAbandon?: () => void;
 }
 
-export function createTurnPort({ engine, gauge, spans = NO_SPANS }: TurnPortDeps): TurnPort {
+export function createTurnPort({ engine, gauge, spans = NO_SPANS, onAbandon }: TurnPortDeps): TurnPort {
   let tail: Promise<void> = Promise.resolve();
   let generation = 0;
   let current: { readonly gen: number; readonly stream: RuntimeTurnStream } | null = null;
@@ -85,6 +87,11 @@ export function createTurnPort({ engine, gauge, spans = NO_SPANS }: TurnPortDeps
       abandonTimer = setTimeout(() => {
         if (gauge?.busy()) return arm(); // the visitor is deciding, not the peer stalling
         generation += 1; // from now on this turn is not current
+        try {
+          onAbandon?.();
+        } catch {
+          /* closing a dialog must not stop the abandon */
+        }
         settle({ status: 'abandoned' });
       }, PARTNER_ABANDON_MS);
     };

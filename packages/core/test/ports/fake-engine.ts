@@ -163,6 +163,7 @@ export class FakeEngine {
   onActionConfirm: RuntimeConfirmHandler = async () => false; // the runtime default fails closed
   onConsent: RuntimeConsentHandler | null = null;
   consentTail: Promise<unknown> = Promise.resolve();
+  readonly consent = new Map<string, string>(); // engine.js: "always" is remembered per peer origin
   readonly actions = new FakeRegistry();
   readonly streams: FakeStream[] = [];
   readonly streamCalls: { text: string; options: unknown }[] = [];
@@ -183,13 +184,22 @@ export class FakeEngine {
     return [];
   }
 
-  // engine.js:185: the runtime's own consent logic, which FAILS OPEN.
+  // engine.js:185-190: the runtime's own consent logic, which FAILS OPEN and remembers "always".
   async requestConsent(info: Parameters<RuntimeConsentHandler>[0]): Promise<string> {
     return this.askVisitor(async () => {
+      if (this.consent.get(info.peerOrigin) === 'always') return 'allow';
       if (typeof this.onConsent !== 'function') return 'allow';
       const decision = await this.onConsent(info);
+      if (decision === 'always') {
+        this.consent.set(info.peerOrigin, 'always');
+        return 'allow';
+      }
       return decision || 'allow';
     });
+  }
+
+  rememberedPeers(): string[] {
+    return [...this.consent.keys()];
   }
 
   streamTurn(text: string, options?: unknown): FakeStream {

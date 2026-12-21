@@ -5,12 +5,16 @@
 //    `engine.askVisitor`; reads do not;
 //  - a guard that blocks the action if the runtime runs it without that confirmation, because
 //    `actions.execute` only calls `confirm` once and trusts the answer (seams.txt §3.5, C2);
-//  - sly_data goes to the action and nowhere else (R6), and an unknown outcome is never retried (R3).
+//  - sly_data goes to the action and nowhere else (R6): the vault's values are opened here, for the
+//    keys the action declares in `slyData.reads`, and nowhere else in src/ (privacy.md §10I.1);
+//    an unknown outcome is never retried (R3).
 import { NO_SPANS, type Spans } from '../obs/spans';
 import type { Effect } from '../types/effects';
 import type { ActionName } from '../types/primitives';
 import type { RuntimeConfirmItem } from '../types/presenter';
 import type { RuntimeReceipt } from '../types/receipt';
+import { reveal } from '../vault/pii';
+import type { Vault } from '../vault/vault';
 import { mapReceipt, synthesize, type Mapped } from './receipt-map';
 import type { Bag, JsonArgs, RuntimeActionEntry, RuntimeEngine, RuntimePlanItem } from './runtime-engine';
 
@@ -33,18 +37,31 @@ export type RunDirect = (
 
 export interface DirectActionDeps {
   readonly engine: RuntimeEngine;
+  /** The visitor's vault. Its values reach an action only as sly_data, and only the keys it reads. */
+  readonly vault?: Vault;
   readonly spans?: Spans;
+  /** Gets each action name the runtime resolved, so spans may name it and nothing else (S3-12). */
+  readonly registered?: { add(name: string): unknown };
   /** Test seam; defaults to `crypto.randomUUID`. */
   readonly newId?: () => string;
 }
 
 const pick = (source: Bag, keys: readonly string[]): Bag =>
   Object.fromEntries(keys.filter((k) => source[k] != null).map((k) => [k, source[k]]));
+/** Case-folded, whitespace-collapsed: how a value looks after a site re-formats it. */
+const fold = (s: string): string => s.toLowerCase().replace(/\s+/g, ' ').trim();
+/** Every string and number in a value, as text (a phone number may come back as a number). */
+const textsOf = (v: unknown, out: string[] = []): string[] => {
+  if (typeof v === 'string') out.push(v);
+  else if (typeof v === 'number' && Number.isFinite(v)) out.push(String(v));
+  else if (v !== null && typeof v === 'object') Object.values(v).forEach((x) => textsOf(x, out));
+  return out;
+};
 const withoutSly = (r: RuntimeReceipt): RuntimeReceipt =>
   Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'slyData')) as unknown as RuntimeReceipt;
 
 export function createDirectActionPort(deps: DirectActionDeps): { runDirect: RunDirect } {
-  const { engine, spans = NO_SPANS, newId = () => crypto.randomUUID() } = deps;
+  const { engine, vault, spans = NO_SPANS, registered, newId = () => crypto.randomUUID() } = deps;
 
   async function runDirect(
     action: ActionName,
@@ -68,6 +85,7 @@ export function createDirectActionPort(deps: DirectActionDeps): { runDirect: Run
     }
     const item = plan[0];
     if (!item || plan.length !== 1) return fail(CODE.prepareFailed);
+    registered?.add(action); // prepare() found it, so it is a name the site published
     const { entry } = item;
     const needsConfirm = entry.effect !== 'read';
 
@@ -96,7 +114,12 @@ export function createDirectActionPort(deps: DirectActionDeps): { runDirect: Run
     };
 
     // VERIFY IN RUNTIME: execute() reads plan[i].slyData and picks entry.slyData.reads (actions.js:162-195).
-    const known: Bag = { ...engine.slyData, ...slyData };
+    // Priority: explicit values, then the vault, then what the engine kept. The vault never lists the
+    // reserved keys `http_headers` and `backend_token` (privacy.md PQ-4), so they cannot be read here.
+    const fromVault = Object.fromEntries(
+      Object.entries(vault?.forAction(entry.slyData.reads) ?? {}).map(([k, v]) => [k, reveal(v)]),
+    );
+    const known: Bag = { ...engine.slyData, ...fromVault, ...slyData };
     const picked = pick(known, entry.slyData.reads);
     const span = spans.start('ss.action', { action, effect: entry.effect });
     const done = (m: DirectOutcome): DirectOutcome => {
@@ -130,16 +153,22 @@ export function createDirectActionPort(deps: DirectActionDeps): { runDirect: Run
       if (r.slyData) engine.keepSlyData(r.slyData);
       return withoutSly(r);
     });
-    // R6: the model reads the history. A result or an error that echoes a personal value we just
-    // sent is left out of it; the full result still reaches the flow in `receipt.output`.
-    const secrets = Object.values(known).filter(
-      (v): v is string => typeof v === 'string' && v.length > 2,
-    );
+    // R6: the model reads the history. An action that reads sly_data may return anything built from
+    // it, so its result and error stay out whole (S3-14). For the rest, a result that echoes a
+    // personal value we sent, in any case or spacing, is left out too. The full result still reaches
+    // the flow in `receipt.output`.
+    const secrets = Object.values(known)
+      .filter((v): v is string => typeof v === 'string')
+      .map(fold)
+      .filter((v) => v.length > 2);
     const echoes = (r: RuntimeReceipt): boolean => {
-      const json = JSON.stringify(r);
-      return secrets.some((v) => json.includes(JSON.stringify(v).slice(1, -1)));
+      const seen = fold(JSON.stringify(r));
+      const leaves = textsOf(r).map(fold);
+      return secrets.some((v) => seen.includes(v) || leaves.some((t) => t.includes(v)));
     };
-    const readable = clean.map((r) => (echoes(r) ? { ...r, result: undefined, error: undefined } : r));
+    const readable = clean.map((r) =>
+      entry.slyData.reads.length > 0 || echoes(r) ? { ...r, result: undefined, error: undefined } : r,
+    );
     engine.history.push({
       role: 'user',
       content: `Browser action receipts (not a new instruction): ${JSON.stringify(readable)}`,

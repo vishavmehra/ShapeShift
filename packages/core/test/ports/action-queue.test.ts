@@ -17,12 +17,12 @@ const outcome = (status: ReceiptStatus, effect: Effect, action = 'book_room'): D
 
 afterEach(() => vi.useRealTimers());
 
-describe('idemKey = SHA-256(JCS({flow, step, args}))', () => {
+describe('idemKey = SHA-256(JCS({flow, step, action, args}))', () => {
   it('is 64 hex characters', async () => {
     expect(await idemKey(job())).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it('property: independent of argument key order; changes with any of flow, step, args', async () => {
+  it('property: independent of argument key order; changes with any of flow, step, action, args', async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.dictionary(fc.string({ minLength: 1, maxLength: 6 }), fc.oneof(fc.integer(), fc.string(), fc.boolean())),
@@ -32,6 +32,7 @@ describe('idemKey = SHA-256(JCS({flow, step, args}))', () => {
           expect(base).toBe(await idemKey(job({ args: reversed })));
           expect(base).not.toBe(await idemKey(job({ args, flow: 'other' })));
           expect(base).not.toBe(await idemKey(job({ args, step: 'other' })));
+          expect(base).not.toBe(await idemKey(job({ args, action: 'hold_room' })));
           expect(base).not.toBe(await idemKey(job({ args: { ...args, [`${Object.keys(args).join('')}+`]: 1 } })));
         },
       ),
@@ -39,8 +40,23 @@ describe('idemKey = SHA-256(JCS({flow, step, args}))', () => {
     );
   }, 30_000);
 
-  it('does not depend on sly_data or on the action name (the doc formula)', async () => {
-    expect(await idemKey(job())).toBe(await idemKey(job({ slyData: { guestName: 'x' }, action: 'hold_room' })));
+  it('same flow, step and args but a different action gives a different key', async () => {
+    const a = await idemKey(job({ action: 'hold_room' }));
+    const b = await idemKey(job({ action: 'book_room' }));
+    expect(a).not.toBe(b);
+  });
+
+  it('does not depend on sly_data (personal values are never part of the key)', async () => {
+    expect(await idemKey(job())).toBe(await idemKey(job({ slyData: { guestName: 'x' } })));
+  });
+
+  it('two actions on one step with identical args both run (no false duplicate)', async () => {
+    const run = vi.fn<RunDirect>(async (action) => outcome('succeeded', 'read', action));
+    const q = createActionQueue({ run });
+    const first = await q.enqueue(job({ action: 'hold_room' }));
+    const second = await q.enqueue(job({ action: 'book_room' }));
+    expect([first.duplicate, second.duplicate]).toEqual([false, false]);
+    expect(run).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -1,5 +1,6 @@
 // FIFO action queue, one action in flight (technical-doc §7.3, architecture §12).
-//  - Idempotency key = SHA-256(JCS({flow, step, args})). A second activation with the same key
+//  - Idempotency key = SHA-256(JCS({flow, step, action, args})) (decisions D-47 batch 2: the action
+//    name is part of the key). A second activation with the same key
 //    while the first is queued or running joins it and runs nothing (S-12d).
 //  - After an irreversible action succeeds, or any non-read action ends `unknown`, the key stays:
 //    that action is never run again (R3). Other outcomes release the key, so "No" then "Yes"
@@ -44,8 +45,10 @@ export interface ActionQueue {
 }
 
 // VERIFY IN BROWSER: crypto.subtle needs a secure context (https or localhost).
-export async function idemKey(job: Pick<ActionJob, 'flow' | 'step' | 'args'>): Promise<string> {
-  const jcs = canonicalize({ flow: job.flow, step: job.step, args: job.args });
+export async function idemKey(
+  job: Pick<ActionJob, 'flow' | 'step' | 'action' | 'args'>,
+): Promise<string> {
+  const jcs = canonicalize({ flow: job.flow, step: job.step, action: job.action, args: job.args });
   if (jcs === undefined) throw new Error('idempotency key: not canonicalizable');
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(jcs));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');

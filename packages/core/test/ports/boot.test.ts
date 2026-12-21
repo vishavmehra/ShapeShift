@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { attachRuntime } from '../../src/boot';
+import { PARTNER_ABANDON_MS } from '../../src/config/thresholds';
 import type {
   ConfirmPresenter,
   ConsentPresenter,
@@ -8,6 +9,7 @@ import type {
   RuntimeConsentInfo,
 } from '../../src/types/presenter';
 import { FakeEngine, FakeTrace } from './fake-engine';
+import { FakeHost } from './fake-dialog';
 
 const consentInfo: RuntimeConsentInfo = {
   kind: 'network', phase: 'call', peerLabel: 'Seabreeze', peerOrigin: 'seabreeze.test',
@@ -54,6 +56,55 @@ describe('attachRuntime', () => {
     ports.detach();
     expect(b.engine.onActionConfirm).toBe(b.runtimeConfirm);
     expect(b.engine.onConsent).toBe(b.runtimeConsent);
+  });
+
+  it('S3-2: detach with no runtime consent handler leaves a decline-all one, never none (the runtime allows with none)', async () => {
+    const b = booted();
+    b.engine.onConsent = null;
+    const ports = attachRuntime(b.handle, { consentPresenter: async () => true });
+    expect(await b.engine.requestConsent(consentInfo)).toBe('allow');
+    ports.detach();
+    expect(typeof b.engine.onConsent).toBe('function');
+    expect(await b.engine.requestConsent(consentInfo)).toBe('decline');
+    ports.detach(); // twice is harmless
+    expect(await b.engine.requestConsent(consentInfo)).toBe('decline');
+  });
+
+  it('S3-2: detach with a saved runtime handler still puts that one back', () => {
+    const b = booted();
+    const ports = attachRuntime(b.handle, { consentPresenter: async () => true });
+    ports.detach();
+    expect(b.engine.onConsent).toBe(b.runtimeConsent);
+  });
+
+  it('S3-15: an abandoned turn closes the open dialog', async () => {
+    vi.useFakeTimers();
+    try {
+      const b = booted();
+      const host = new FakeHost();
+      const ports = attachRuntime(b.handle, { dialogHost: () => host });
+      const p = ports.turn.run('slow peer');
+      await vi.advanceTimersByTimeAsync(PARTNER_ABANDON_MS);
+      expect(await p).toEqual({ status: 'abandoned' });
+      expect(host.dismissed).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('S3-12: the span for a direct action names only an action the runtime registered', async () => {
+    const b = booted();
+    b.engine.register({ name: 'search_rooms', effect: 'read', execute: () => ({ rooms: [] }) });
+    const ports = attachRuntime(b.handle);
+    ports.spans.note('ss.action', { action: 'Ada Lovelace' });
+    ports.spans.note('ss.action', { action: 'search_rooms' }); // not yet seen by the port
+    await ports.runDirect('search_rooms' as never, {});
+    await ports.runDirect('nobody' as never, {});
+    const named = b.trace.events.filter((e) => e['kind'] === 'ss.action').map((e) => e['action']);
+    expect(named).toContain('search_rooms');
+    expect(named).not.toContain('Ada Lovelace');
+    expect(named).not.toContain('nobody');
+    expect(JSON.stringify(b.trace.events)).not.toMatch(/Ada/);
   });
 
   it('threads the timeouts and vetRequest through to the handlers', async () => {

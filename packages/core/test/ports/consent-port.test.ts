@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAskGauge } from '../../src/ports/ask-guards';
-import { createConsentHandler } from '../../src/ports/consent-port';
+import { createConsentHandler, RUNTIME_CARD_CHARS } from '../../src/ports/consent-port';
 import type {
   ConsentPresenter,
   RuntimeConsentHandler,
@@ -63,7 +63,7 @@ describe('consent-port is fail-CLOSED', () => {
     const presenter: ConsentPresenter = async () => { throw new Error('boom'); };
     it.each([
       ['allow', 'allow'],
-      ['always', 'always'],
+      ['always', 'allow'],
       ['decline', 'decline'],
       [undefined, 'decline'],
       ['', 'decline'],
@@ -92,7 +92,43 @@ describe('consent-port is fail-CLOSED', () => {
     const fallback = vi.fn<RuntimeConsentHandler>(async () => undefined as never);
     expect(await make({ fallback })(info())).toBe('decline');
     fallback.mockResolvedValue('always');
-    expect(await make({ fallback })(info())).toBe('always');
+    expect(await make({ fallback })(info())).toBe('allow');
+  });
+
+  it('S2-1: never returns "always", so the runtime cannot remember the peer (engine.js:187,190)', async () => {
+    const engine = new FakeEngine();
+    engine.onConsent = make({ fallback: async () => 'always' });
+    for (let i = 0; i < 3; i++) expect(await engine.requestConsent(info())).toBe('allow');
+    expect(engine.rememberedPeers()).toEqual([]);
+  });
+
+  it('S2-1: the runtime card truncates at 140 chars, so a longer request is declined unseen', async () => {
+    const fallback = vi.fn<RuntimeConsentHandler>(async () => 'allow');
+    const edge = 'x'.repeat(RUNTIME_CARD_CHARS);
+    expect(await make({ fallback })(info(edge))).toBe('allow');
+    expect(await make({ fallback })(info(`${edge}y`))).toBe('decline');
+    expect(fallback).toHaveBeenCalledTimes(1);
+  });
+
+  it('S2-1: the length cap does not apply to our own presenter, which shows the full text', async () => {
+    const presenter = vi.fn<ConsentPresenter>(async () => true);
+    expect(await make({ presenter })(info('x'.repeat(RUNTIME_CARD_CHARS + 500)))).toBe('allow');
+  });
+
+  it.each([
+    ['undefined', undefined],
+    ['null', null],
+    ['a number', 12345],
+    ['an object', { toString: () => 'ok' }],
+    ['an array', ['ok']],
+    ['empty', ''],
+  ])('S3-3: requestText that is %s declines before any card (presenter and fallback)', async (_l, bad) => {
+    const presenter = vi.fn<ConsentPresenter>(async () => true);
+    const fallback = vi.fn<RuntimeConsentHandler>(async () => 'allow');
+    const handler = make({ presenter, fallback });
+    expect(await handler({ ...info(), requestText: bad } as never)).toBe('decline');
+    expect(presenter).not.toHaveBeenCalled();
+    expect(fallback).not.toHaveBeenCalled();
   });
 
   it('does not reopen the runtime card after the visitor said No', async () => {

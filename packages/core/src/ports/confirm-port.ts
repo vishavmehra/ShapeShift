@@ -10,7 +10,7 @@ import type {
   RuntimeConfirmHandler,
   RuntimeConfirmItem,
 } from '../types/presenter';
-import { type AskGauge, withTimeout } from './ask-guards';
+import { type AskGauge, TIMED_OUT, withTimeout } from './ask-guards';
 
 export interface ConfirmPortOptions {
   readonly presenter: ConfirmPresenter;
@@ -24,6 +24,8 @@ export interface ConfirmPortOptions {
   readonly fallback: RuntimeConfirmHandler;
   /** Unset means no timer (WCAG 2.2.1). */
   readonly timeoutMs?: number;
+  /** Called when the timer fires, so the open dialog can be closed (`dismiss()` of the host). */
+  readonly onTimeout?: () => void;
   readonly gauge?: AskGauge;
   readonly spans?: Spans;
 }
@@ -40,7 +42,9 @@ export function createConfirmHandler(o: ConfirmPortOptions): RuntimeConfirmHandl
         reviewDetails: o.reviewDetails(item),
       }));
       try {
-        return (await withTimeout(o.presenter(requests), o.timeoutMs)) === true;
+        const answer = await withTimeout(o.presenter(requests), o.timeoutMs);
+        if (answer === TIMED_OUT) o.onTimeout?.();
+        return answer === true;
       } catch {
         spans.note('ss.fallback', { tier: 'runtime-default', reason: 'confirm_presenter_error' });
         return (await o.fallback(items)) === true;

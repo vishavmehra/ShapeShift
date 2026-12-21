@@ -13,7 +13,7 @@ import type {
   RuntimeConsentDecision,
   RuntimeConsentHandler,
 } from '../types/presenter';
-import { type AskGauge, withTimeout } from './ask-guards';
+import { type AskGauge, TIMED_OUT, withTimeout } from './ask-guards';
 
 export interface ConsentPortOptions {
   /** Ours. When it is missing or throws, the runtime's handler (below) is asked instead. */
@@ -23,11 +23,17 @@ export interface ConsentPortOptions {
   readonly vetRequest?: (requestText: string) => boolean;
   /** Unset means no timer (WCAG 2.2.1). */
   readonly timeoutMs?: number;
+  /** Called when the timer fires, so the open dialog can be closed (`dismiss()` of the host). */
+  readonly onTimeout?: () => void;
   readonly gauge?: AskGauge;
   readonly spans?: Spans;
 }
 
 const DECLINE: RuntimeConsentDecision = 'decline';
+
+// A fact about the pinned runtime's own card, not a tunable (so not in thresholds.ts).
+// VERIFY IN RUNTIME: ui.js:979 cuts requestText at 140 chars on the default consent card.
+export const RUNTIME_CARD_CHARS = 140;
 
 export function createConsentHandler(o: ConsentPortOptions): RuntimeConsentHandler {
   const spans = o.spans ?? NO_SPANS;
@@ -36,7 +42,9 @@ export function createConsentHandler(o: ConsentPortOptions): RuntimeConsentHandl
   return (info) =>
     track(async (): Promise<RuntimeConsentDecision> => {
       try {
-        const requestText = typeof info.requestText === 'string' ? info.requestText : '';
+        // S3-3: no text to show means nothing to consent to.
+        const requestText = info.requestText;
+        if (typeof requestText !== 'string' || requestText === '') return DECLINE;
         if (o.vetRequest && !o.vetRequest(requestText)) {
           spans.note('ss.fallback', { tier: 'consent', reason: 'request_vetoed' });
           return DECLINE;
@@ -51,14 +59,22 @@ export function createConsentHandler(o: ConsentPortOptions): RuntimeConsentHandl
               }),
               o.timeoutMs,
             );
+            if (yes === TIMED_OUT) o.onTimeout?.();
             return yes === true ? 'allow' : DECLINE;
           } catch {
             spans.note('ss.fallback', { tier: 'runtime-default', reason: 'consent_presenter_error' });
           }
         }
         if (!o.fallback) return DECLINE;
+        // S2-1: the runtime card truncates, so the visitor could not read what they would allow.
+        if (requestText.length > RUNTIME_CARD_CHARS) {
+          spans.note('ss.fallback', { tier: 'runtime-default', reason: 'request_too_long' });
+          return DECLINE;
+        }
         const decision = await withTimeout(o.fallback(info), o.timeoutMs);
-        return decision === 'allow' || decision === 'always' ? decision : DECLINE;
+        if (decision === TIMED_OUT) o.onTimeout?.();
+        // S2-1: never pass "always" on; the runtime would skip every later check (engine.js:187,190).
+        return decision === 'allow' || decision === 'always' ? 'allow' : DECLINE;
       } catch {
         return DECLINE;
       }

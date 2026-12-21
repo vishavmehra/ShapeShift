@@ -4,5 +4,21 @@
   "field.date.month": { "text": "Month" },
   "field.date.year": { "text": "Year" },
   "field.stepper.decrease": { "text": "Decrease" },
-  "field.stepper.increase": { "text": "Increase" }
+  "field.stepper.increase": { "text": "Increase" },
+  "field.stepper.decrease.label": { "text": "Decrease ⟦P1⟧", "params": ["label"] },
+  "field.stepper.increase.label": { "text": "Increase ⟦P1⟧", "params": ["label"] },
+  "field.stepper.atMin": { "text": "This is the lowest value." },
+  "field.stepper.atMax": { "text": "This is the highest value." },
+  "field.optional": { "text": "(optional)" },
+  "field.error.prefix": { "text": "Error:" },
+  "confirm.heading.write": { "text": "Make this change?" },
+  "confirm.heading.irreversible": { "text": "Confirm this action?" },
+  "confirm.body.irreversible": { "text": "It cannot be undone from here." },
+  "confirm.accept": { "text": "Yes, go ahead" },
+  "confirm.decline": { "text": "No, go back" },
+  "consent.heading": { "text": "Send your request to ⟦P1⟧?", "params": ["peer"] },
+  "consent.body": { "text": "⟦P1⟧ will receive exactly this text from you:", "params": ["peer"] },
+  "consent.origin": { "text": "Site: ⟦P1⟧", "params": ["origin"] },
+  "consent.accept": { "text": "Allow" },
+  "consent.decline": { "text": "Don't allow" }
 }

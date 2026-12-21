@@ -1,7 +1,13 @@
-// Trace spans on the runtime bus (architecture.md §13). Names and timings only: each span has a
-// fixed allow-list of attribute names, and a value survives only if it is a finite number, a
-// boolean or an identifier-shaped string. Text, profile and ability values cannot pass (R6).
+// Trace spans on the runtime bus (architecture.md §13). Names and timings only (R6). Each span has
+// a fixed allow-list of attribute names, and every value is checked against a CLOSED set for that
+// attribute: class ids, plan sources, effects, outcomes, tiers and reasons are enumerated below,
+// `action` must be a name the runtime registered, `step` a step the flow knows, `planHash` a full
+// 64-digit hash, counts non-negative integers. Anything else is dropped, so a preset id, a phone
+// number, a name or a sentence cannot reach the bus, even if it looks like an identifier (S3-12).
 // The bus adds `durationMs` itself on end(); nothing here reads a clock.
+import { CLASS_IDS } from '../types/derived';
+import { EFFECT_LEVELS } from '../types/effects';
+import { PLAN_SOURCES } from '../types/screen-plan';
 
 // VERIFY IN RUNTIME: TraceBus start(kind, fields) -> id, end(id, fields), note(kind, fields)
 // (trace.js:21-47, unchanged A to H; seams.txt §3.12). start/end/note accept any kind string.
@@ -33,18 +39,58 @@ export interface Spans {
   note<N extends SpanName>(name: N, attrs?: SpanAttrs<N>): void;
 }
 
-/** Identifier-shaped: no spaces, no `@`, at most 64 characters. A sentence cannot pass. */
-const SAFE_STRING = /^[\w.:-]{1,64}$/;
+/** The closed value sets. Keep in step with the ports (a test checks the outcome list). */
+export const SPAN_VALUES = {
+  class: CLASS_IDS as readonly string[],
+  source: PLAN_SOURCES as readonly string[],
+  effect: EFFECT_LEVELS as readonly string[],
+  // receipt statuses, then the port's receipt codes (ports/direct-action-port.ts), then turn outcomes
+  outcome: [
+    'succeeded', 'unknown', 'not_started', 'cancelled', 'error',
+    'NOT_READY', 'PREPARE_FAILED', 'CONFIRM_FAILED', 'CONFIRM_BYPASSED', 'EXECUTE_FAILED',
+    'completed', 'failed', 'abandoned',
+  ] as readonly string[],
+  alias: ['ss-concierge', 'ss-writer', 'ss-planner'] as readonly string[], // proxy ALIAS_NAMES
+  // `runtime-default`, `consent` and `guard` are the ports' tiers; the rest are architecture §11.
+  tier: [
+    'runtime-default', 'consent', 'guard',
+    'T-full', 'T-no-models', 'T-no-signatures', 'T-no-webgpu', 'T-no-peer', 'T-engine-error',
+  ] as readonly string[],
+  reason: [
+    'confirm_presenter_error', 'consent_presenter_error', 'request_vetoed', 'request_too_long',
+    'confirm_bypassed',
+  ] as readonly string[],
+};
 
-function clean(name: SpanName, attrs: Readonly<Record<string, unknown>>): Record<string, unknown> {
+/** Registries the caller owns. Without one, `action` / `step` are dropped (fail closed). */
+export interface SpanRegistry {
+  readonly actions?: { has(name: string): boolean };
+  readonly steps?: { has(name: string): boolean };
+}
+
+const HASH = /^[0-9a-f]{64}$/;
+const COUNT = new Set(['violations', 'tokensIn', 'tokensOut']);
+
+function allowed(key: string, v: unknown, known: SpanRegistry): boolean {
+  if (COUNT.has(key)) return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+  if (typeof v !== 'string') return false; // no other attribute is a number or a boolean
+  switch (key) {
+    case 'action': return known.actions?.has(v) === true;
+    case 'step': return known.steps?.has(v) === true;
+    case 'planHash': return HASH.test(v);
+    default: return (SPAN_VALUES as Record<string, readonly string[]>)[key]?.includes(v) === true;
+  }
+}
+
+function clean(
+  name: SpanName,
+  attrs: Readonly<Record<string, unknown>>,
+  known: SpanRegistry,
+): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const key of SPAN_ATTRS[name]) {
     const v = attrs[key];
-    const ok =
-      (typeof v === 'number' && Number.isFinite(v)) ||
-      typeof v === 'boolean' ||
-      (typeof v === 'string' && SAFE_STRING.test(v));
-    if (ok) out[key] = v;
+    if (allowed(key, v, known)) out[key] = v;
   }
   return out;
 }
@@ -63,7 +109,7 @@ export const NO_SPANS: Spans = {
 };
 
 /** `trace` is `boot().trace`. Anything without start/end/note gives the no-op. */
-export function createSpans(trace: unknown): Spans {
+export function createSpans(trace: unknown, known: SpanRegistry = {}): Spans {
   const t = trace as Partial<RuntimeTrace> | null | undefined;
   if (!t || typeof t.start !== 'function' || typeof t.end !== 'function') return NO_SPANS;
   const bus = t as RuntimeTrace;
@@ -71,18 +117,18 @@ export function createSpans(trace: unknown): Spans {
     start(name, attrs = {}) {
       let id: string | undefined;
       quiet(() => {
-        id = bus.start(name, clean(name, attrs));
+        id = bus.start(name, clean(name, attrs, known));
       });
       return {
         end(endAttrs = {}) {
           quiet(() => {
-            if (id !== undefined) bus.end(id, clean(name, endAttrs));
+            if (id !== undefined) bus.end(id, clean(name, endAttrs, known));
           });
         },
       };
     },
     note(name, attrs = {}) {
-      quiet(() => bus.note(name, clean(name, attrs)));
+      quiet(() => bus.note(name, clean(name, attrs, known)));
     },
   };
 }
