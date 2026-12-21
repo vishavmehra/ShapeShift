@@ -31,7 +31,7 @@ function fake(over: Partial<SandboxPort> = {}) {
 }
 const req = (over: Partial<SandboxRequest> = {}): SandboxRequest => ({
   lang: 'en-IN', dir: 'ltr', viewport: { width: 390, height: 844 },
-  populate: () => undefined, timeoutMs: 1_000, minTargetPx: 64, ...over,
+  tokens: () => undefined, populate: () => undefined, timeoutMs: 1_000, minTargetPx: 64, ...over,
 });
 
 describe('auditInSandbox', () => {
@@ -42,6 +42,30 @@ describe('auditInSandbox', () => {
     expect(o.checks).toEqual({ axe: { violations: 0, incomplete: 0, rulesVersion: '4.14.1' }, analytic: 'pass' });
     expect(log).toEqual({ opened: 1, destroyed: 1 });
     expect(o.overBudget).toBe(o.elapsedMs > AUDIT_BUDGET_MS);
+  });
+
+  it('puts the visitor\'s tokens on the frame root before the screen is drawn (a11y S2)', async () => {
+    const { port } = fake();
+    const order: string[] = [];
+    const root = {} as HTMLElement;
+    const withRoot = { ...port, open: async () => ({ document: {} as Document, root, destroy: () => undefined }) satisfies AuditFrame };
+    const o = await auditInSandbox(withRoot, req({
+      tokens: (r) => order.push(r === root ? 'tokens' : 'wrong root'),
+      populate: () => void order.push('populate'),
+    }));
+    expect(order).toEqual(['tokens', 'populate']);
+    expect(o.result).toBe('pass');
+  });
+
+  it('fails closed, destroying the frame, when the tokens cannot be applied', async () => {
+    const { port, log } = fake();
+    const populate = vi.fn();
+    const o = await auditInSandbox(port, req({ tokens: () => { throw new Error('no tokens: SECRET'); }, populate }));
+    expect(o.result).toBe('fail');
+    expect(o.rules).toEqual(['error']);
+    expect(JSON.stringify(o)).not.toContain('SECRET');
+    expect(populate).not.toHaveBeenCalled();
+    expect(log.destroyed).toBe(1);
   });
 
   it('fails on an axe violation and names the rule', async () => {

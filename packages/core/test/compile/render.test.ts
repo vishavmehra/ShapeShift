@@ -410,3 +410,47 @@ describe('render: booleans, missing values and lists (D-99)', () => {
     );
   });
 });
+
+// S3 (latent, steward): a bound string is shown as written, so nothing in it may be invisible. A
+// bidi override or a zero-width character is shown by its code (text/visible.ts), in every slot.
+describe('render: nothing a data string sends is invisible (S3)', () => {
+  const HIDDEN = /(?![\n\t])[\p{Cc}\p{Cf}]/u;
+  const tricky = 'Free\u202E 123\u200B cancel\u{E0041}';
+  const shownTricky = 'Free[U+202E] 123[U+200B] cancel[U+E0041]';
+  const detailsNode = node({ c: 'ss-more-details', text: 'step.details.more', count: '$hidden.count', params: { N1: '$hidden.count' } });
+  const slots = (note: string, name: string) =>
+    render(
+      planOf(
+        [
+          node({ c: 'ss-heading', level: 1, text: 'review.title' }),
+          node({ c: 'ss-text-block', text: '$data.q.note' }),
+          node({ c: 'ss-review', groups: [{ id: 'g', lines: [{ term: 'review.room', value: '$data.q.note' }] }] }),
+          cards(),
+          detailsNode,
+        ],
+        { moreDetails: ['q.note'] },
+      ),
+      envWith({ q: { note }, search_rooms: { count: 1, rooms: [{ id: 'r1', name, pricePerNight: 100 }] } }),
+    );
+  const items = (t: Tree) => (tags(t, 'ss-choice-cards')[0]?.props?.['items'] ?? []) as { title: string }[];
+
+  it('shows a control or format character by its code in a text block, a review value, a card title and More details', () => {
+    const tree = slots(tricky, tricky);
+    expect(blocksOf(tree)).toEqual([shownTricky, shownTricky]); // the text block, then the one under More details
+    expect(lineRows(tree)[0]?.value).toBe(shownTricky);
+    expect(items(tree)[0]?.title).toBe(shownTricky);
+    expect(shown(tree).filter((x) => HIDDEN.test(x))).toEqual([]);
+  });
+
+  it('property: whatever string the data holds, no slot draws a hidden character, and plain text is untouched', () => {
+    fc.assert(
+      fc.property(fc.string({ unit: 'binary' }), (text) => {
+        const tree = slots(text, text);
+        const out = [...blocksOf(tree), lineRows(tree)[0]?.value ?? '', items(tree)[0]?.title ?? ''];
+        return out.every((x) => !HIDDEN.test(x)) && (HIDDEN.test(text) || out.every((x) => x === text));
+      }),
+      { numRuns: 300 },
+    );
+  });
+});
+const blocksOf = (t: Tree): string[] => all(t).filter((x) => x.tag === 'ss-text-block').map((x) => x.attrs['text'] ?? '');

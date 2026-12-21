@@ -2,7 +2,7 @@
 // the viewport (same origin, security.md §4 "Sandbox iframe"). axe-core is self-hosted: its
 // script is loaded into the frame on first use, never from a CDN. It must run inside the frame's
 // own realm, because axe rejects a Document from another realm (`instanceof Node` fails).
-import { isAxeScriptUrl } from './axe-url';
+import { isAxeScriptUrl, isCatalogScriptUrl } from './axe-url';
 import { AXE_TAGS } from './axe-runner';
 import type { AxeResultsLike } from './axe-runner';
 import { collectFacts } from './collect-facts';
@@ -32,27 +32,8 @@ export interface DomSandboxDeps {
   readonly catalogUrl?: string;
 }
 
-/** Fixed file name of the engine bundle, as `build-core` writes it. */
-export const CATALOG_FILE = 'shapeshift.js';
-
-/** Same rules as `isAxeScriptUrl`, for the engine bundle: this origin, no credentials, query or fragment. */
-export function isCatalogScriptUrl(raw: string, origin: string): boolean {
-  let url: URL;
-  try {
-    url = new URL(raw, origin);
-  } catch {
-    return false;
-  }
-  return (
-    url.origin === origin &&
-    (url.protocol === 'https:' || url.protocol === 'http:') &&
-    url.username === '' &&
-    url.password === '' &&
-    url.search === '' &&
-    url.hash === '' &&
-    url.pathname.split('/').pop() === CATALOG_FILE
-  );
-}
+// The URL rules live in axe-url.ts; re-exported so a caller has one import for the sandbox port.
+export { CATALOG_FILE, isCatalogScriptUrl } from './axe-url';
 
 /** Identifier for the frame's `<title>` (axe `document-title`); never shown, the frame is hidden. */
 const FRAME_TITLE = 'ss-audit';
@@ -113,10 +94,10 @@ async function loadCatalog(iframe: HTMLIFrameElement, doc: Document, url: string
   win.__ssAuditFrame = true;
   const script = doc.createElement('script');
   script.type = 'module';
-  // VERIFY IN BROWSER: a module script in an about:blank same-origin frame loads under script-src 'self' and the
-  // ss-audit-axe Trusted Types policy, and its `load` event fires after the module ran. Seen once by hand on
-  // 2026-12-21 in Chromium, Firefox and WebKit under the hotel CSP (the frame had ss-button and ss-dialog-presenter
-  // defined, the page did not); a durable case belongs in test/audit/sandbox.pw.ts.
+  // Proven in test/audit/sandbox.pw.ts under the hotel CSP (Trusted Types required) in Chromium, Firefox and
+  // WebKit: a module script in an about:blank same-origin frame loads through the ss-audit-axe policy, its `load`
+  // event fires after the module ran, and the frame has ss-button and ss-dialog-presenter defined while the page
+  // (and a port built without catalogUrl) does not.
   script.src = scriptUrl(url);
   await loaded(script, () => doc.head.append(script));
 }

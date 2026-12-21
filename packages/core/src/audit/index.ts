@@ -4,5 +4,6 @@ export * from './analytic';
 export * from './attest';
 export * from './axe-runner';
 export * from './checks';
+export * from './frame-tokens';
 export * from './gate';
 export * from './sandbox';

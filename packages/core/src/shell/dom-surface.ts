@@ -6,6 +6,7 @@
 //   listen   taps on the shown screen go to the shell (intents.ts)
 // A screen that cannot be shown rejects, and the shell fails open to the original page. Every
 // screen carries a generation, so a slow audit never replaces a newer screen (CB-02, CB-03).
+import { copyTokens } from '../audit/frame-tokens';
 import { auditGate } from '../audit/gate';
 import type { PublicKeys } from '../audit/attest';
 import { auditInSandbox, type SandboxPort } from '../audit/sandbox';
@@ -83,6 +84,8 @@ export function createDomSurface(d: DomSurfaceDeps): Surface {
               viewport: viewport(),
               timeoutMs: AUDIT_TIMEOUT_MS,
               minTargetPx: io.derived.tokens.targetPx,
+              // The mode, theme and text scale on the live root, so the audit frame is laid out as the visitor's screen is.
+              tokens: (frameRoot) => copyTokens(d.root, frameRoot),
               // The catalog is defined in the frame's own window (audit/dom-sandbox.ts); the same
               // tree is made there, so the audit sees what the visitor will see.
               populate: (frame) => {

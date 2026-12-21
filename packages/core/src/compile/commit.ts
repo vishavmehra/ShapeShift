@@ -52,8 +52,8 @@ export function createCommitter(t: CommitTargets): Committer {
       latest = generation;
       t.root.hidden = false;
       t.original.hidden = true;
-      // VERIFY IN BROWSER: focusing the h1 of a freshly connected ss-heading (tabindex -1) works in
-      // Chromium, Firefox and WebKit (test/compile/render.pw.ts).
+      // Proven in test/compile/render.pw.ts (Chromium, Firefox, WebKit): the h1 of a freshly connected
+      // ss-heading (tabindex -1) takes focus when its screen is swapped in.
       focusHeading(h1[0] ?? null);
       return 'committed';
     },

@@ -37,6 +37,12 @@ export interface SandboxPort {
 }
 
 export interface SandboxRequest extends FrameSpec {
+  /**
+   * Puts the visitor's presentation tokens (mode, theme, text scale, target size) on the frame's
+   * root before the screen is drawn. Required: the target-size floor (I5) comes from the mode, so
+   * a frame without them would judge a screen the visitor never sees (see `copyTokens`).
+   */
+  readonly tokens: (root: HTMLElement) => void;
   /** Renders the screen into `frame.root` (the catalog must be defined in the frame's realm). */
   readonly populate: (frame: AuditFrame) => void | Promise<void>;
   /** Hard stop for populate + axe. Required: a hung audit must fail, not wait. */
@@ -84,6 +90,7 @@ export async function auditInSandbox(port: SandboxPort, req: SandboxRequest): Pr
       throw e;
     });
     frame = opened;
+    req.tokens(opened.root);
     await within(Promise.resolve(req.populate(opened)), req.timeoutMs);
     const analytic: AnalyticRule[] = analyticFailures(port.facts(opened), {
       minTargetPx: req.minTargetPx,

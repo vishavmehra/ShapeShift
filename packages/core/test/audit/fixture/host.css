@@ -1,0 +1,5 @@
+/* The test host's own paint behind a screen: what a site must do for the catalog's theme pairs to hold. */
+main {
+  background: var(--ss-bg);
+  color: var(--ss-fg);
+}

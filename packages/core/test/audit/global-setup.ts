@@ -13,7 +13,7 @@
  * trusted-types agentify-website ss-audit-axe. The origin reaches the specs as SS_AUDIT_ORIGIN.
  */
 import type { FullConfig } from '@playwright/test';
-import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { build } from 'esbuild';
 import { startServer } from './serve.mjs';
 
@@ -25,12 +25,28 @@ export default async function globalSetup(config: FullConfig): Promise<() => Pro
   // The self-hosted axe script the frame loads: the file the site ships as audit-axe.js (D-77).
   mkdirSync(`${dir}/fixture/dist`, { recursive: true });
   copyFileSync(`${root}/node_modules/axe-core/axe.min.js`, `${dir}/fixture/dist/audit-axe.js`);
+  // The real catalog stylesheets (catalog.css @imports the rest), for the frame to link as the page does.
+  mkdirSync(`${dir}/fixture/dist/css`, { recursive: true });
+  for (const f of readdirSync(`${dir}/../../src/catalog`).filter((n) => n.endsWith('.css'))) {
+    copyFileSync(`${dir}/../../src/catalog/${f}`, `${dir}/fixture/dist/css/${f}`);
+  }
   await build({
     entryPoints: [`${dir}/fixture/entry.ts`],
     bundle: true,
     format: 'iife',
     target: 'es2022',
     outfile: `${dir}/fixture/dist/audit.js`,
+    logLevel: 'warning',
+  });
+  // The engine bundle the frame runs to define the catalog in its own realm (D-77, dom-sandbox
+  // `catalogUrl`): the real src/index.ts, as tools/build-core.mjs builds it, but not minified.
+  await build({
+    entryPoints: [`${dir}/../../src/index.ts`],
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    target: 'es2022',
+    outfile: `${dir}/fixture/dist/shapeshift.js`,
     logLevel: 'warning',
   });
   const server = await startServer({ base: `${dir}/fixture`, headersFile: `${root}/sites/hotel/_headers` });

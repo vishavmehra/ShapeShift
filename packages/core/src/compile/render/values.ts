@@ -2,6 +2,7 @@
 // are $data, $flow, $item, $hidden). PURE. Faults name a rule or a field, never a value (R6).
 import type { BindingPath, Glossary, JsonValue, PlaceholderKind, SsError } from '../../types';
 import { formatValue } from '../../text/format';
+import { visible } from '../../text/visible';
 import type { ParamValue } from '../../text/format';
 
 /** The slice of DataStore the renderer reads. */
@@ -82,7 +83,8 @@ export interface DisplayEnv {
 }
 
 /**
- * A bound value as one line of text (D-99). Strings are shown as written, except a locked-term id
+ * A bound value as one line of text (D-99). Strings are shown as written (a control or format
+ * character is shown by its code, never hidden), except a locked-term id
  * (shown from the glossary only, I4) and an ISO date (formatted for the locale). A boolean is
  * Yes or No, an absent or null value is "Not stated", and a price needs a number and its
  * currency. Any other shape (an object, a list) is a fault that names the field.
@@ -94,7 +96,7 @@ export function displayOf(v: JsonValue | undefined, leaf: string, env: DisplayEn
       return formatValue('T', v, env.locale, env.glossary) ?? fault(`no glossary text for ${leaf}`);
     }
     if (ISO_DATE.test(v)) return formatValue('D', { date: v }, env.locale, env.glossary) ?? fault(`bad date at ${leaf}`);
-    return v;
+    return visible(v); // shown as written, so nothing in it may be invisible (S3, D-78)
   }
   if (typeof v === 'number') {
     const currency = env.currencyOf(leaf);

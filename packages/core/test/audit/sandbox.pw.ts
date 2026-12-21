@@ -152,3 +152,78 @@ test('the sandbox port refuses any axeUrl that is not the same-origin audit-axe.
   expect(results.good).toBe('ok');
   expect(results.bad.every((m) => m === 'axeUrl must be the same-origin audit-axe.js')).toBe(true);
 });
+
+// a11y S2: the frame is laid out with the visitor's tokens, so the target-size floor (I5) is judged
+// on the screen the visitor sees. The real catalog stylesheet is linked, as on the page. The
+// catalog's elements are not defined in the frame's realm yet, so a screen is the same light DOM
+// they draw (`ss-button > button`), which is what the catalog CSS styles. host.css stands for the
+// site's own paint behind the screen: the catalog does not paint a page background, and every
+// contrast pair in tokens.css is measured against --ss-bg, so a host must paint it (see report).
+const catalogScreen: NodeSpec[] = [
+  h1,
+  { tag: 'p', text: 'Three rooms are free.' },
+  { tag: 'ss-button', attrs: { variant: 'primary' }, children: [{ tag: 'button', attrs: { type: 'button' }, text: 'Choose Garden room' }] },
+  { tag: 'ss-button', children: [{ tag: 'button', attrs: { type: 'button' }, text: 'Back' }] },
+];
+const withCatalog = (over: Partial<RunSpec>): RunSpec => ({ nodes: catalogScreen, stylesheets: ['./dist/css/catalog.css', './host.css'], ...over });
+const MODES = [['lean', 44], ['large-simple', 64], ['one-step', 64]] as const;
+const THEMES = [['light', false], ['dark', false], ['high-contrast', true]] as const;
+
+for (const [mode, floor] of MODES) {
+  for (const [theme, highContrast] of THEMES) {
+    test(`audit frame carries the ${mode} tokens in the ${theme} theme: buttons are at least ${floor}px and the screen passes`, async ({ page }, info) => {
+      await page.emulateMedia({ colorScheme: theme === 'dark' ? 'dark' : 'light' });
+      const r = await run(page, info, withCatalog({ mode, highContrast }));
+      expect(r.during?.buttonHeights.length).toBe(2);
+      for (const h of r.during?.buttonHeights ?? []) expect(h).toBeGreaterThanOrEqual(floor);
+      expect(r.outcome.rules).toEqual([]);
+      expect(r.outcome.result).toBe('pass');
+    });
+  }
+}
+
+test('without the tokens the large-simple floor is judged against a lean-sized frame (the S2 false fail)', async ({ page }, info) => {
+  const r = await run(page, info, withCatalog({ mode: 'large-simple', skipTokens: true }));
+  expect(Math.min(...(r.during?.buttonHeights ?? [0]))).toBeLessThan(64);
+  expect(r.outcome.rules).toContain('target-size');
+  expect(r.outcome.result).toBe('fail');
+});
+
+// D-77: the frame may run the engine bundle (and only it, besides audit-axe.js) so the catalog is
+// defined in the frame's own window. Under the hotel CSP (script-src 'self', Trusted Types required)
+// the module script goes through the ss-audit-axe policy; the console-error guard above is where a
+// refusal would show. The host page never defines the catalog here.
+test('with catalogUrl the frame runs the engine bundle: the catalog is defined in the frame and not in the host', async ({ page }, info) => {
+  const r = await run(page, info, { ...clean, catalog: true });
+  expect(r.during?.definedInFrame).toEqual(['ss-button', 'ss-dialog-presenter']);
+  expect(r.during?.definedInHost).toEqual([]);
+  expect(r.during?.probeUpgraded).toBe(true); // a real ss-button drew its native button in the frame
+  expect(r.outcome.result).toBe('pass');
+  expect(r.framesAfter).toBe(0);
+});
+
+test('a port built without catalogUrl leaves the frame without the catalog', async ({ page }, info) => {
+  const r = await run(page, info, clean);
+  expect(r.during?.definedInFrame).toEqual([]);
+  expect(r.during?.definedInHost).toEqual([]);
+  expect(r.during?.probeUpgraded).toBe(false);
+});
+
+test('the port refuses a catalogUrl that is not the same-origin shapeshift.js', async ({ page }) => {
+  await page.goto(url());
+  const r = await page.evaluate(
+    ({ origin }) => ({
+      good: window.ssAudit.tryPort('./dist/audit-axe.js', './dist/shapeshift.js'),
+      bad: [
+        'https://evil.example/shapeshift.js',
+        `${origin}/dist/shapeshift.js?x=1`,
+        `${origin}/dist/audit-axe.js`,
+        `${origin}/dist/other.js`,
+        'javascript:alert(1)',
+      ].map((u) => window.ssAudit.tryPort('./dist/audit-axe.js', u)),
+    }),
+    { origin: process.env['SS_AUDIT_ORIGIN'] ?? '' },
+  );
+  expect(r.good).toBe('ok');
+  expect(r.bad).toEqual(Array(5).fill('catalogUrl must be the same-origin shapeshift.js'));
+});
