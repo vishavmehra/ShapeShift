@@ -3,7 +3,7 @@
 //  - describes each action to the model (descriptions are for the model, never shown to a visitor),
 //  - turns a TaxiError into the skill's refusal shape {ok:false, reason, field, code},
 //  - asks the visitor before a write runs on the model-tool path (decisions D-34).
-// Effect levels come from the contracts: cancel_booking is write, book_ride is irreversible and reads
+// Effect levels come from the contracts: book_ride and cancel_booking are irreversible (D-120), and book_ride reads
 // the passenger's name and phone only from slyData.
 import { TaxiError } from "./taxi-backend.js";
 
@@ -190,10 +190,10 @@ export function buildActions(site, { origin, ledger, askWrite, pageBase }) {
   return [
     define("get_service_info", "Read today's date in the service's time zone, the last day a ride can be booked, the rates, the places a ride can start or end at (with the ids the other tools take), the notice a wheelchair-accessible vehicle needs and the cancellation term. Call it before you pick or suggest a date or a place. Changes nothing.", []),
     define("get_ride_quote", "Read the fare for a ride between two places: base fare, distance fare, total and currency, the vehicle, the cancellation term and, for a wheelchair-accessible vehicle, the notice it needs. Use these figures; never add them up yourself. The result has a quoteId, which a booking needs, and a bookingPage link to finish on the site. Refuses a pickup that is too soon or out of range. Changes nothing and holds no ride.", ride),
-    define("get_booking", "Read a booking by bookingId (for example HT-3150), or by the quoteId it was booked from. Use it after an unknown outcome of book_ride, with the quoteId, and never book again before you have. Returns found, and the ride, total, status and whether it can still be cancelled for free when found. Pass exactly one of bookingId and quoteId. Changes nothing.", ["bookingId", "quoteId"]),
+    define("get_booking", "Read a booking by bookingId (for example HT-3150), or by the quoteId it was booked from. Use it after an unknown outcome of book_ride, with the quoteId, and never book again before you have; after an unknown outcome of cancel_booking, with the bookingId. Returns found, and the ride, total, status and whether it can still be cancelled for free when found. Pass exactly one of bookingId and quoteId. Changes nothing.", ["bookingId", "quoteId"]),
     define("book_ride", "Book a ride. Call it only when the visitor asks to book, with the quoteId and the same ride details as the quote you showed. The passenger's name and phone number are private: never ask for them in the chat and never put them in arguments. The browser shows the visitor the ride, the fare lines, the total and the cancellation term and asks them to confirm. If the result is unknown, call get_booking with the quoteId and never book again. Returns bookingId, total and status.", ["quoteId", ...ride], {
       slyData: { reads: backend.contracts.book_ride.slyReads },
     }),
-    define("cancel_booking", "Cancel a booking. Call it only when the visitor asks to cancel. The browser asks the visitor first. Refuses once less than an hour remains before pickup. Returns the bookingId and status cancelled.", ["bookingId"]),
+    define("cancel_booking", "Cancel a booking. Call it only when the visitor asks to cancel. The browser asks the visitor first. It cannot be undone: the ride can only be booked again as a new booking. Refuses once less than an hour remains before pickup. If the result is unknown, call get_booking with the bookingId and never cancel again. Returns the bookingId and status cancelled.", ["bookingId"]),
   ];
 }

@@ -74,7 +74,7 @@ export const contracts = {
     reviewDetails: ["pickup", "dropoff", "pickupAt", "passengers", "vehicle", "baseFare", "distanceFare", "total", "cancellation"],
   },
   get_booking: {
-    effect: "read", // reconcile_with target of book_ride: ask by quoteId after an unknown outcome
+    effect: "read", // the reconcile read: by quoteId after an unknown book_ride, by bookingId after an unknown cancel_booking
     inputSchema: object({ bookingId, quoteId }, []),
     outputSchema: object({
       found: { type: "boolean" },
@@ -88,7 +88,7 @@ export const contracts = {
     }, ["found"]),
   },
   cancel_booking: {
-    effect: "write", // the ride can be booked again, but this booking cannot be restored
+    effect: "irreversible", // D-120: a cancelled booking cannot be restored (the ride can be booked again, as a new booking)
     inputSchema: object({ bookingId }),
     outputSchema: object({ bookingId, status: { type: "string", enum: ["cancelled"] } }),
     reviewDetails: ["bookingId", "pickup", "dropoff", "pickupAt", "cancellation"],

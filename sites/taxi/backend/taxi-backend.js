@@ -1,7 +1,6 @@
 // Demo backend for Harbour Taxis: pure functions over the demo data plus an injected store.
 // No runtime imports. runtime-actions.js wraps these actions for the runtime.
-// Effect levels: read (get_service_info, get_ride_quote, get_booking), write (cancel_booking),
-// irreversible (book_ride).
+// Effect levels: read (get_service_info, get_ride_quote, get_booking), irreversible (book_ride, cancel_booking, D-120).
 // PII (passengerName, passengerPhone) arrives only as the second argument of book_ride, is validated,
 // and is dropped. It is never stored, returned or put in an error.
 // A fare is base fare plus whole kilometres times the rate (content.md §7). Nothing here is random.

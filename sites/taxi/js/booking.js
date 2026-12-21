@@ -1,5 +1,5 @@
 // Booking page: look up a booking by its reference, show its status and let the visitor cancel it.
-// cancel_booking is a write, so it is only called after the visitor says yes in the dialog.
+// cancel_booking is irreversible (D-120), so it is only called after the visitor says yes in the dialog.
 import { loadSite } from "./site.js";
 import { $, clearErrors, showErrors } from "./ui.js";
 import { ask } from "./ask.js";

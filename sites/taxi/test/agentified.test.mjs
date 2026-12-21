@@ -43,7 +43,7 @@ test("agentTools are registered local-only actions with the contract's effect, a
   const registered = new Map(actions.catalog(scope()).map((entry) => [entry.name, entry]));
   assert.deepEqual([...registered.keys()].sort(), [...loaded.manifest.actions.agentTools].sort());
   const effects = Object.fromEntries([...registered].map(([name, entry]) => [name, entry.effect]));
-  assert.deepEqual(effects, { get_service_info: "read", get_ride_quote: "read", get_booking: "read", book_ride: "irreversible", cancel_booking: "write" });
+  assert.deepEqual(effects, { get_service_info: "read", get_ride_quote: "read", get_booking: "read", book_ride: "irreversible", cancel_booking: "irreversible" });
   for (const [name, entry] of registered) {
     assert.ok(!JSON.stringify([entry.description, entry.inputSchema]).includes("TODO"), `${name} has a TODO`);
     assert.equal(entry.availability, "local-only");
@@ -51,6 +51,9 @@ test("agentTools are registered local-only actions with the contract's effect, a
     // A write or irreversible call is shown to the visitor first, and only on the visitor's request.
     if (entry.effect !== "read") assert.ok(entry.description.includes("only when the visitor asks"), name);
   }
+  // D-120: a cancelled booking cannot be restored, so both writes of the site are irreversible and the runtime confirms them.
+  assert.deepEqual(Object.keys(effects).filter((name) => effects[name] === "irreversible").sort(), ["book_ride", "cancel_booking"]);
+  assert.equal(Object.values(effects).includes("write"), false);
   // The passenger's name and phone reach book_ride as sly_data only, never as arguments.
   assert.deepEqual(actions.entries.get(registered.get("book_ride").ref).slyData.reads, ["passengerName", "passengerPhone"]);
   assert.deepEqual(Object.keys(registered.get("book_ride").inputSchema.properties).sort(), ["dropoff", "passengers", "pickup", "pickupDate", "pickupTime", "quoteId", "stepFree"]);

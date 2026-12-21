@@ -1,5 +1,5 @@
 // Checks for the actions that need the visitor's answer: the booking (irreversible), the cancellation
-// (write) and their dialogs (skill templates/tests/agentified.test.mjs, shaped for this site).
+// (both irreversible, D-120) and their dialogs (skill templates/tests/agentified.test.mjs, shaped for this site).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { dialogContent } from "../js/assistant-review.js";
@@ -121,33 +121,44 @@ test("a booking the site would refuse opens no dialog and gives the same reason 
   assert.equal(storedState(), null, "a refusal stored something");
 });
 
-test("cancelling is a write the site asks about itself, once, and a decline cancels nothing", async () => {
+test("cancelling is irreversible (D-120): hidden without a confirmation handler, a decline cancels nothing, only the confirm button cancels", async () => {
   const site = await resetTab();
   const loaded = await load();
   const actions = await registry();
   const bookingId = await booked(actions);
-  // As a model tool the runtime does not confirm a write: the site's own gate asks (D-34).
-  let asked = 0;
-  gate.askWrite = async (asking) => {
-    asked += 1;
-    assert.equal(asking.action, "cancel_booking");
-    assert.equal(asking.effect, "write");
-    return false;
-  };
-  const declined = await asTool(loaded, actions, "cancel_booking", { bookingId }, { confirm: decline });
-  assert.equal(declined.result.ok, false);
-  assert.equal(declined.result.code, "DECLINED");
+  const hidden = context(loaded, actions, new ScriptedModel([]), undefined);
+  assert.equal(await tool(loaded, hidden, "cancel_booking"), undefined);
+  const args = { bookingId };
+  const label = site.t("assistant.dialog.cancel_booking.decline");
+  for (const answer of [null, label]) {
+    chatInput.focused = false;
+    const running = asTool(loaded, actions, "cancel_booking", args, review);
+    const dialog = await nextDialog();
+    assert.equal(dialog.children[0].textContent, site.t("assistant.dialog.cancel_booking.title"));
+    assert.equal(dialog.children[3].children[1].textContent, `cancel_booking on ${BASE} (irreversible)\n${JSON.stringify(args, null, 2)}`);
+    press(dialog, answer);
+    assert.equal((await running).status, "cancelled");
+    assert.equal(chatInput.focused, true, "focus did not return to the chat input");
+    assert.equal((await call(actions, "get_booking", { bookingId })).result.status, "confirmed");
+  }
+  // An approval from the runtime alone is not enough off the top page: with no dialog answered, the site's own gate declines.
+  const unasked = await asTool(loaded, actions, "cancel_booking", args, { confirm: approve });
+  assert.equal(unasked.result.code, "DECLINED");
   assert.equal((await call(actions, "get_booking", { bookingId })).result.status, "confirmed");
-  gate.askWrite = approve;
-  const done = await asTool(loaded, actions, "cancel_booking", { bookingId }, { confirm: decline });
+  const running = asTool(loaded, actions, "cancel_booking", args, review);
+  press(await nextDialog(), site.t("assistant.dialog.cancel_booking.confirm"));
+  const done = await running;
   assert.deepEqual(done.result, { bookingId, status: "cancelled" });
-  assert.equal(asked, 1);
-  // A refusal the visitor can do nothing about needs no question.
-  gate.askWrite = async () => assert.fail("the site asked about a call it would refuse");
-  const again = await asTool(loaded, actions, "cancel_booking", { bookingId }, { confirm: decline });
-  assert.equal(again.result.code, "ALREADY_CANCELLED");
-  const unknown = await asTool(loaded, actions, "cancel_booking", { bookingId: "HT-9999" }, { confirm: decline });
-  assert.equal(unknown.result.reason, site.t("reason.BOOKING_UNKNOWN"));
+  assert.equal(openDialogs().length, 0, "the site asked a second time after the runtime's dialog");
+  // The reconcile read after an unknown outcome: by bookingId it shows the status.
+  assert.equal((await call(actions, "get_booking", { bookingId })).result.status, "cancelled");
+  // A refusal the visitor can do nothing about opens no dialog and gives the site's reason.
+  for (const [code, refused] of [["ALREADY_CANCELLED", args], ["BOOKING_UNKNOWN", { bookingId: "HT-9999" }]]) {
+    const direct = await asTool(loaded, actions, "cancel_booking", refused, { confirm: approve });
+    assert.equal(direct.result.code, code);
+    await assert.rejects(asTool(loaded, actions, "cancel_booking", refused, review), { message: direct.result.reason });
+    assert.equal(openDialogs().length, 0, `A dialog opened for ${code}`);
+  }
 });
 
 test("each dialog action has its own words, and shows the details its contract lists", async () => {
@@ -159,7 +170,7 @@ test("each dialog action has its own words, and shows the details its contract l
   const fresh = { ...RIDE, pickupTime: "16:00" };
   const cases = [
     ["book_ride", "irreversible", await bookArgs(actions, fresh)],
-    ["cancel_booking", "write", { bookingId }],
+    ["cancel_booking", "irreversible", { bookingId }],
   ];
   const words = new Set();
   for (const [action, effect, args] of cases) {
@@ -173,7 +184,7 @@ test("each dialog action has its own words, and shows the details its contract l
     words.add(content.title);
   }
   assert.equal(words.size, cases.length, "two actions share a title");
-  assert.deepEqual(dialogContent(site, item("cancel_booking", "write", { bookingId })).details, [
+  assert.deepEqual(dialogContent(site, item("cancel_booking", "irreversible", { bookingId })).details, [
     [label("bookingId"), bookingId],
     [label("pickup"), "Harbour Airport"],
     [label("dropoff"), "Seabreeze Hotel"],
