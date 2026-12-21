@@ -2,7 +2,7 @@
 // Generates the standalone Ajv validators the browser loads (the page CSP has no 'unsafe-eval', so
 // Ajv must not compile schemas at run time). Reads packages/core/schemas/*.schema.json, including
 // the REAL catalog.schema.json, and writes into packages/core/src/compile/generated/:
-//   validators.generated.js    ES module exporting plan, copyTable, glossary, auditRecord
+//   validators.generated.js    ES module exporting plan, copyTable, glossary, auditRecord, flowGraph, siteSpec
 //   validators.generated.d.ts  its types (the validators fit `Validators` in compile/validate.ts)
 // Usage: node tools/build-validators.mjs [--check]
 //   --check  writes nothing; exits 1 if the files on disk differ from a fresh build (for CI), so a
@@ -27,6 +27,8 @@ export declare const plan: ValidateFn;
 export declare const copyTable: ValidateFn;
 export declare const glossary: ValidateFn;
 export declare const auditRecord: ValidateFn;
+export declare const flowGraph: ValidateFn;
+export declare const siteSpec: ValidateFn;
 `;
 
 const schema = (name) => JSON.parse(readFileSync(join(core, 'schemas', `${name}.schema.json`), 'utf8'));
@@ -36,6 +38,8 @@ const set = {
   copyTable: schema('copy-table'),
   glossary: schema('glossary'),
   auditRecord: schema('audit-record'),
+  flowGraph: schema('flow-graph'),
+  siteSpec: schema('site-spec'),
 };
 
 // Bundle the TS generator into a temp dir inside packages/core (.cache is git-ignored), because

@@ -1,9 +1,11 @@
 // The committed generated validators (tools/build-validators.mjs) are what browsers load. They are
 // checked here for behaviour only; that they match the current schemas is `build-validators --check`.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as generated from '../../src/compile/generated/validators.generated';
 import type { Validators } from '../../src/compile/validate';
 import { validatePlan } from '../../src/compile/validate';
+import { hotelJson } from '../flow/hotel';
 
 const shipped: Validators = generated;
 const plan = {
@@ -45,5 +47,15 @@ describe('shipped (generated) validators', () => {
     expect(shipped.glossary({ ...glossary, locked: { nope: { en: 'A', hi: 'B' } } })).toBe(false);
     expect(shipped.auditRecord(record)).toBe(true);
     expect(shipped.auditRecord({ ...record, sig: 'short' })).toBe(false);
+  });
+
+  it('accept the hotel flow and site spec that flow/load.ts and flow/site-spec.ts load, and reject broken ones', () => {
+    const spec: unknown = JSON.parse(readFileSync(new URL('../../../../sites/hotel/shapeshift-spec.json', import.meta.url), 'utf8'));
+    expect(shipped.flowGraph(hotelJson)).toBe(true);
+    expect(shipped.flowGraph({ ...(hotelJson as object), steps: [] })).toBe(false);
+    expect(shipped.flowGraph({ ...(hotelJson as object), extra: 1 })).toBe(false);
+    expect(shipped.siteSpec(spec)).toBe(true);
+    expect(shipped.siteSpec({ ...(spec as object), version: 2 })).toBe(false);
+    expect(shipped.siteSpec({ ...(spec as object), extra: 1 })).toBe(false);
   });
 });

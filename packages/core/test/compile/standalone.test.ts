@@ -2,13 +2,15 @@
  * The shipped validators are generated source (no `new Function`, CSP-safe). This proves the
  * generated code and the runtime-compiled Ajv validators give the same verdict.
  */
+import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { ValidateFn } from '../../src/compile/validate';
-import { generateValidatorSource } from '../../src/compile/validators-build';
+import { EQUAL_SOURCE, generateValidatorSource } from '../../src/compile/validators-build';
 import { schemaSet, validators } from './schemas';
 
-type Exported = Record<'plan' | 'copyTable' | 'glossary' | 'auditRecord', ValidateFn>;
+type Exported = Record<'plan' | 'copyTable' | 'glossary' | 'auditRecord' | 'flowGraph' | 'siteSpec', ValidateFn>;
+const hotelFile = (name: string): unknown => JSON.parse(readFileSync(new URL(`../../../../sites/hotel/${name}`, import.meta.url), 'utf8'));
 
 const cjs = generateValidatorSource(schemaSet, false);
 const esm = generateValidatorSource(schemaSet, true);
@@ -29,7 +31,8 @@ const record = {
   checks: { axe: { violations: 2, incomplete: 1, rulesVersion: '4' }, analytic: 'fail' },
   ts: '2027-01-04T10:12:00Z', keyId: 'k1', sig: `${'Q'.repeat(86)}==`,
 };
-const docs = { plan, copyTable: table, glossary, auditRecord: record } as const;
+// The hotel's own files: the FlowGraph and the site spec that flow/load.ts and flow/site-spec.ts check.
+const docs = { plan, copyTable: table, glossary, auditRecord: record, flowGraph: hotelFile('shapeshift-flows.json'), siteSpec: hotelFile('shapeshift-spec.json') } as const;
 
 // Replace one value somewhere inside a valid document with junk, or delete it.
 function mutate(doc: unknown, pick: number, junk: unknown, del: boolean): unknown {
@@ -54,6 +57,7 @@ describe('generated standalone validators', () => {
   it('contain no eval, Function or require', () => {
     for (const src of [cjs, esm]) {
       expect(src).not.toMatch(/new Function|\beval\(|\brequire\(/);
+      expect(src).not.toContain('ajv/dist/runtime'); // no helper import either: the page loads this file as it is
     }
     expect(esm).toMatch(/^"use strict";export const /);
   });
@@ -75,5 +79,31 @@ describe('generated standalone validators', () => {
 
   it('rejects arbitrary JSON', () => {
     fc.assert(fc.property(fc.jsonValue(), (v) => !generated.plan(v) && !generated.auditRecord(v)));
+  });
+});
+
+describe('the inlined equality test (uniqueItems, const, enum)', () => {
+  const inlined = new Function(`return (${EQUAL_SOURCE})`)() as (a: unknown, b: unknown) => boolean;
+  // An independent oracle: two JSON values are equal when their key-sorted text is.
+  const canon = (v: unknown): string =>
+    JSON.stringify(v, (_k, x: unknown) =>
+      x !== null && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0))) : x,
+    );
+  const oracle = (a: unknown, b: unknown): boolean => canon(a) === canon(b);
+
+  it('agrees with an independent key-sorted comparison on JSON values, and on a copy of the same value', () => {
+    fc.assert(
+      fc.property(fc.jsonValue(), fc.jsonValue(), (a, b) => inlined(a, b) === oracle(a, b) && inlined(a, structuredClone(a)) && inlined(b, structuredClone(b))),
+      { numRuns: 500 },
+    );
+  });
+
+  it('tells apart what a unique list must tell apart', () => {
+    expect(inlined([1, '1'], [1, 1])).toBe(false);
+    expect(inlined({ a: 1, b: 2 }, { b: 2, a: 1 })).toBe(true);
+    expect(inlined({ a: 1 }, { a: 1, b: undefined })).toBe(false);
+    expect(inlined([], {})).toBe(false);
+    expect(inlined(null, {})).toBe(false);
+    expect(inlined({ a: undefined }, { b: undefined })).toBe(false);
   });
 });

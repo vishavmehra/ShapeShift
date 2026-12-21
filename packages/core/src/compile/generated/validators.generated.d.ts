@@ -4,3 +4,5 @@ export declare const plan: ValidateFn;
 export declare const copyTable: ValidateFn;
 export declare const glossary: ValidateFn;
 export declare const auditRecord: ValidateFn;
+export declare const flowGraph: ValidateFn;
+export declare const siteSpec: ValidateFn;

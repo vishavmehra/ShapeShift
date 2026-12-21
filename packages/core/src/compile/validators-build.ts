@@ -60,9 +60,34 @@ export function buildValidators(s: SchemaSet): Validators {
   };
 }
 
-/** Source of a module exporting the `SCHEMA_IDS` validators (`plan`, `copyTable`, `glossary`, `auditRecord`, `flowGraph`, `siteSpec`). */
+/**
+ * Ajv's own `equal` (fast-deep-equal), as a function expression. Standalone output asks for it with
+ * a `require(...)` even in ES module form, which a page cannot run; for JSON data (all a validator
+ * ever sees) this is the same test. Used by `uniqueItems`, `const` and `enum`.
+ */
+export const EQUAL_SOURCE = `function equal(a, b) {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return a !== a && b !== b;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!equal(a[i], b[i])) return false;
+    return true;
+  }
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  for (const k of keys) if (!Object.hasOwn(b, k) || !equal(a[k], b[k])) return false;
+  return true;
+}`;
+const EQUAL_REQUIRE = 'require("ajv/dist/runtime/equal").default';
+
+/**
+ * Source of a module exporting the `SCHEMA_IDS` validators (`plan`, `copyTable`, `glossary`,
+ * `auditRecord`, `flowGraph`, `siteSpec`). Any other `require(` left in it is a helper this file
+ * does not know; tools/build-validators.mjs refuses it.
+ */
 export function generateValidatorSource(s: SchemaSet, esm: boolean): string {
-  // VERIFY IN BUILD: esbuild bundles the `require("ajv/dist/runtime/...")` calls that ajv
-  // emits even in ESM output, and the bundle then passes the page CSP (no eval).
-  return standaloneCode(makeAjv(s, { esm }), SCHEMA_IDS);
+  // Proven in test/compile/standalone.test.ts: no `require`, `eval` or `Function`, and the same
+  // verdicts as the runtime-compiled validators. The page CSP has no 'unsafe-eval'.
+  return standaloneCode(makeAjv(s, { esm }), SCHEMA_IDS).replaceAll(EQUAL_REQUIRE, `(${EQUAL_SOURCE})`);
 }

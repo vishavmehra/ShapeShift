@@ -3,12 +3,10 @@
 // (Ajv strict), then, when the flow and contracts are given, check the file against them and build
 // every form step so an incomplete spec fails here and not on a visitor's screen. Pure, synchronous.
 //
-// VERIFY IN BROWSER: as in load.ts, Ajv's runtime compile() needs `new Function`, which the sites'
-// CSP forbids. The default validator is for Node, the CLI and tests; a browser bundle passes a
-// precompiled one (test/flow/site-spec.test.ts proves the schema precompiles and agrees).
-import Ajv2020 from 'ajv/dist/2020';
-import type { ErrorObject } from 'ajv/dist/2020';
-import schema from '../../schemas/site-spec.schema.json';
+// The default validator is the one generated at build time (compile/generated, standalone Ajv code).
+// This file never imports Ajv: its runtime compile() needs `new Function`, which the sites' CSP
+// forbids (test/flow/site-spec.test.ts proves the generated validator and a fresh one agree).
+import { siteSpec as generated } from '../compile/generated/validators.generated';
 import { migrate, SITE_SPEC_CONTRACT } from '../migrate';
 import type { ActionContract, CopyKey, FlowGraph, SsError } from '../types';
 import { buildStepSpec } from './step-spec';
@@ -21,7 +19,7 @@ export interface SiteSpec extends SpecCopy {
 
 export interface SpecValidator {
   (data: unknown): boolean;
-  errors?: readonly Pick<ErrorObject, 'instancePath' | 'message'>[] | null;
+  errors?: readonly { readonly instancePath: string; readonly message?: string }[] | null;
 }
 
 /** What the file is checked against. `hasCopy` omitted: copy keys are trusted. */
@@ -34,12 +32,6 @@ export interface SiteSpecContext {
 export type SiteSpecResult =
   | { readonly ok: true; readonly spec: SiteSpec }
   | { readonly ok: false; readonly errors: readonly SsError[] };
-
-let runtime: SpecValidator | undefined;
-function runtimeValidator(): SpecValidator {
-  runtime ??= new Ajv2020({ strict: true, allErrors: true }).compile(schema);
-  return runtime;
-}
 
 const err = (detail: string): SsError => ({ code: 'VALIDATION', detail, at: 'flow.site-spec' });
 
@@ -89,7 +81,7 @@ function lintSiteSpec(spec: SiteSpec, ctx: SiteSpecContext): string[] {
   return [...new Set(out)];
 }
 
-export function loadSiteSpec(input: unknown, ctx?: SiteSpecContext, validate: SpecValidator = runtimeValidator()): SiteSpecResult {
+export function loadSiteSpec(input: unknown, ctx?: SiteSpecContext, validate: SpecValidator = generated): SiteSpecResult {
   const migrated = migrate(SITE_SPEC_CONTRACT, input);
   if (!migrated.ok) return { ok: false, errors: [{ ...migrated.error, at: 'flow.site-spec' }] };
   if (!validate(migrated.value)) {

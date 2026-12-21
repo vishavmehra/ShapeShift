@@ -139,7 +139,9 @@ describe('copy table, glossary and audit record schemas', () => {
 
 describe('schema set', () => {
   it('compiles in strict mode with the catalog under its alias', () => {
-    expect(Object.keys(schemaSet)).toHaveLength(5);
+    expect(Object.keys(schemaSet).sort()).toEqual(['auditRecord', 'catalog', 'copyTable', 'flowGraph', 'glossary', 'plan', 'siteSpec']);
+    expect(typeof validators.flowGraph).toBe('function');
+    expect(typeof validators.siteSpec).toBe('function');
     expect(typeof validators.plan).toBe('function');
   });
 });
