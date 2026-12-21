@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { handleHealth } from '../src/health';
+import { buildProviders } from '../src/providers';
+import { KEY, okProvider, rig, testConfig } from './helpers';
+
+const get = async (r: ReturnType<typeof rig>) => {
+  const res = await handleHealth(r.deps.cfg, r.deps.providers, r.deps.limiter);
+  return { status: res.status, text: await res.text(), headers: res.headers };
+};
+
+describe('GET /llm/health (env.template.md §10B)', () => {
+  it('reports env, per-provider config, breaker and cap, in the documented shape', async () => {
+    const r = rig({ gemini: okProvider().call, 'workers-ai': okProvider().call });
+    const out = await get(r);
+    expect(out.status).toBe(200);
+    expect(out.headers.get('Cache-Control')).toBe('no-store');
+    expect(JSON.parse(out.text)).toEqual({
+      ok: true,
+      env: 'local',
+      providers: { gemini: 'ok', 'workers-ai': 'ok', nebius: 'unconfigured', nvidia: 'unconfigured' },
+      breaker: { gemini: 'closed', 'workers-ai': 'closed' },
+      capRemainingPct: 100,
+    });
+  });
+
+  it('never includes keys, key prefixes or account ids', async () => {
+    const cfg = testConfig();
+    const r = rig(buildProviders(cfg));
+    const { text } = await get(r);
+    for (const secret of [KEY, KEY.slice(0, 6), 'cf-token', 'acct']) expect(text).not.toContain(secret);
+  });
+
+  it('shows an open breaker and the remaining cap as a percentage only', async () => {
+    const r = rig({ gemini: okProvider().call, 'workers-ai': okProvider().call }, { SS_GLOBAL_DAILY_CAP: '10' });
+    const limits = r.deps.cfg.limits;
+    await r.core.begin({ visitor: 'a'.repeat(16), ip: 'b'.repeat(16), limits });
+    await r.core.begin({ visitor: 'c'.repeat(16), ip: 'd'.repeat(16), limits });
+    for (let i = 0; i < 3; i++) await r.core.report({ provider: 'gemini', ok: false, limits });
+    const body = JSON.parse((await get(r)).text) as { breaker: Record<string, string>; capRemainingPct: number };
+    expect(body.breaker['gemini']).toBe('open');
+    expect(body.breaker['workers-ai']).toBe('closed');
+    expect(body.capRemainingPct).toBe(80);
+  });
+
+  it('mock mode lists the mock provider only', async () => {
+    const cfg = testConfig({ SS_MOCK_PROVIDER: 'true' });
+    const r = rig(buildProviders(cfg));
+    r.deps.cfg = cfg;
+    expect(JSON.parse((await get(r)).text)).toMatchObject({ ok: true, providers: { mock: 'ok' }, breaker: { mock: 'closed' } });
+  });
+
+  it('503 and ok:false when an alias has no configured provider or the limiter is unreachable', async () => {
+    const noKeys = await get(rig({}));
+    expect(noKeys.status).toBe(503);
+    expect(JSON.parse(noKeys.text)).toMatchObject({ ok: false });
+    const r = rig({ gemini: okProvider().call });
+    r.deps.limiter = { ...r.deps.limiter, health: () => Promise.reject(new Error('down')) };
+    const down = JSON.parse((await get(r)).text) as { ok: boolean; capRemainingPct: number | null };
+    expect(down).toMatchObject({ ok: false, capRemainingPct: null });
+  });
+});

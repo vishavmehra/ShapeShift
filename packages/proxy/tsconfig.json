@@ -1,6 +1,9 @@
 {
-  // VERIFY IN CLOUDFLARE: add "types": ["@cloudflare/workers-types"] (approved dev dep,
-  // docs/dependencies.md §5) when the first Pages Function is written.
+  // lib DOM supplies fetch/Request/Response/ReadableStream/crypto.subtle (Workers share these) with
+  // no Node types and no new dependency. Cloudflare-only shapes live in src/cf-types.ts.
+  // VERIFY IN CLOUDFLARE: if @cloudflare/workers-types is ever approved (docs/dependencies.md §5),
+  // add it under "types" and drop src/cf-types.ts.
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2022", "DOM", "DOM.Iterable"] },
   "include": ["src", "test", "functions"]
 }

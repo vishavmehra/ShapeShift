@@ -1,0 +1,51 @@
+// Proxy constants (R9). packages/core/src/config/thresholds.ts does not exist yet; when it does,
+// import these from there. Source rows: docs/config-and-thresholds.md §7 unless marked PROPOSED.
+import type { AliasEntry } from './types';
+
+export const MINUTE_MS = 60_000;
+export const DAY_MS = 86_400_000;
+export const COOKIE_NAME = 'ss_sid';
+
+// §7 defaults. Env name in the comment; each may be overridden by that variable.
+export const DEFAULTS = {
+  perVisitorMin: 6, // SS_PER_VISITOR_MIN
+  perVisitorDay: 60, // SS_PER_VISITOR_DAY
+  globalDailyCap: 800, // SS_GLOBAL_DAILY_CAP
+  queueMs: 8_000, // SS_QUEUE_MS
+  breakerMs: 60_000, // SS_BREAKER_MS
+  breakerFails: 3, // SS_BREAKER_FAILS
+  maxBodyKb: 64, // SS_MAX_BODY_KB
+  sidTtlS: 86_400, // ss_sid lifetime 24 h
+} as const;
+
+// §7 "Range" column. Enforced outside SS_ENV=local; local relaxes the floor to 1 so limits can be
+// tested (env.template.md §10C sets SS_PER_VISITOR_MIN=1).
+export const RANGES = {
+  perVisitorMin: [3, 10],
+  perVisitorDay: [30, 120],
+  queueMs: [4_000, 10_000],
+  breakerMs: [30_000, 120_000],
+  breakerFails: [2, 5],
+  maxBodyKb: [32, 128],
+} as const;
+
+// Decided by the orchestrator 2026-12-21 (D-41); docs/config-and-thresholds.md §7 rows to follow.
+// The doc names a provider "slot" (technical-doc §12)
+// and a per-IP limit (security.md TB-4) but gave no numbers.
+export const PROPOSED = {
+  providerRpm: 10, // SS_PROVIDER_RPM: provider starts per minute (the "slot"); VERIFY IN PROVIDER free-tier RPM
+  ipMult: 3, // SS_PER_IP_MULT: per-IP limits = this x the per-visitor limits (shared Wi-Fi fairness)
+  firstByteMs: 30_000, // SS_FIRST_BYTE_MS: provider silence before failover; 30 s allows thinking models (revisit after U-10)
+} as const;
+
+// docs/api-contracts.md §8.1 / §10L: only these names are ever accepted from a client.
+export const ALIAS_NAMES = ['ss-concierge', 'ss-writer', 'ss-planner'] as const;
+export const REAL_PROVIDERS = ['gemini', 'workers-ai', 'nebius', 'nvidia'] as const;
+export const MAX_TOKENS_RANGE = [64, 2048] as const; // §10L
+
+// Mock mode serves these when SS_ALIAS_MAP is absent. Caps from docs/models.md §2.2.
+export const MOCK_ALIAS_MAP: ReadonlyMap<string, AliasEntry> = new Map([
+  ['ss-concierge', { provider: 'gemini', model: 'mock', maxTokens: 600, temperature: 0.3 }],
+  ['ss-writer', { provider: 'gemini', model: 'mock', maxTokens: 800, temperature: 0.2 }],
+  ['ss-planner', { provider: 'gemini', model: 'mock', maxTokens: 400, temperature: 0 }],
+]);

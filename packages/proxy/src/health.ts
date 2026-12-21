@@ -1,0 +1,30 @@
+// GET /llm/health: docs/env.template.md §10B. Configuration health only: no keys, no key
+// prefixes, no account ids, no per-visitor counts. A provider is "ok" when it is configured;
+// we never spend quota probing it.
+import type { Config } from './config-parse';
+import { json } from './respond';
+import { REAL_IDS } from './providers';
+import type { BreakerView, LimiterHealth, LimiterPort, ProviderId, ProviderTable } from './types';
+
+export async function handleHealth(cfg: Config, providers: ProviderTable, limiter: LimiterPort): Promise<Response> {
+  const ids: readonly ProviderId[] = cfg.mock ? ['mock'] : REAL_IDS;
+  const status: Record<string, 'ok' | 'unconfigured'> = {};
+  for (const id of ids) status[id] = providers[id] ? 'ok' : 'unconfigured';
+
+  let lim: LimiterHealth | null = null;
+  try {
+    lim = await limiter.health();
+  } catch {
+    lim = null;
+  }
+  const breaker: Record<string, BreakerView> = {};
+  for (const id of ids) if (providers[id]) breaker[id] = lim?.breaker[id] ?? 'closed';
+
+  // Every alias must have at least one configured provider in its chain.
+  const served = [...cfg.aliases.values()].every(
+    (e) => cfg.mock || providers[e.provider] !== undefined || (e.fallback !== undefined && providers[e.fallback.provider] !== undefined),
+  );
+  const ok = lim !== null && served;
+  const capRemainingPct = lim ? Math.max(0, Math.round((100 * (cfg.limits.cap - lim.capUsed)) / cfg.limits.cap)) : null;
+  return json(ok ? 200 : 503, { ok, env: cfg.env, providers: status, breaker, capRemainingPct });
+}

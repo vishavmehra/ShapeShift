@@ -1,0 +1,112 @@
+// POST /llm/v1/chat/completions. Admission order is docs/flow.md §2.4:
+// Origin -> cookie -> body -> rate -> queue -> provider A -> (before first byte only) provider B -> 503.
+// Pure orchestration over injected dependencies; nothing here touches Cloudflare directly.
+import type { Config } from './config-parse';
+import { COPY } from './copy';
+import { hashId } from './crypto';
+import { corsHeaders, plain, sse } from './respond';
+import { parseChatBody, readBody } from './request';
+import { readCookie, verifySession } from './session';
+import { commitStream, openFirstByte } from './stream';
+import type { AliasEntry, LimiterPort, LogEntry, ProviderId, ProviderTable, SlotResult, UpstreamReq } from './types';
+
+export interface Deps {
+  cfg: Config;
+  limiter: LimiterPort;
+  providers: ProviderTable;
+  log: (e: LogEntry) => void;
+  now: () => number;
+  waitUntil?: (p: Promise<unknown>) => void;
+}
+
+// Primary, then the one fallback. Mock mode replaces the whole chain with the mock provider.
+function chain(cfg: Config, e: AliasEntry): { provider: ProviderId; model: string }[] {
+  if (cfg.mock) return [{ provider: 'mock', model: e.model }];
+  return [{ provider: e.provider, model: e.model }, ...(e.fallback ? [e.fallback] : [])];
+}
+
+export function handlePreflight(request: Request, cfg: Config): Response {
+  const origin = request.headers.get('Origin');
+  if (origin === null || !cfg.origins.has(origin)) return plain(403, COPY.origin);
+  const h = corsHeaders(origin);
+  h.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  h.set('Access-Control-Allow-Headers', 'Content-Type');
+  return new Response(null, { status: 204, headers: h });
+}
+
+export async function handleChat(request: Request, d: Deps): Promise<Response> {
+  const { cfg } = d;
+  const t0 = d.now();
+  const origin = request.headers.get('Origin');
+  const cors = origin !== null && cfg.origins.has(origin) ? corsHeaders(origin) : null;
+  const log = (status: number, extra: Partial<LogEntry>) =>
+    d.log({ event: 'chat', ts: t0, status, latencyMs: d.now() - t0, ...extra });
+  const reject = (status: number, text: string, reason: string, extra: Partial<LogEntry> = {}): Response => {
+    log(status, { reason, ...extra });
+    return plain(status, text, cors);
+  };
+  // Reports must never block or fail the response. waitUntil keeps the isolate alive for them.
+  const fire = (p: Promise<unknown>) => {
+    const safe = p.catch(() => undefined);
+    if (d.waitUntil) d.waitUntil(safe);
+  };
+
+  if (!cors) return reject(403, COPY.origin, 'origin');
+  const sid = await verifySession(readCookie(request.headers.get('Cookie')), cfg.sidSecret, d.now(), cfg.sidTtlS);
+  if (!sid) return reject(401, COPY.session, 'cookie');
+  const raw = await readBody(request, cfg.maxBodyBytes);
+  if (raw === null) return reject(413, COPY.tooLarge, 'size');
+  const p = parseChatBody(raw, cfg.aliases);
+  if (!p.ok) return reject(400, COPY.badRequest, p.reason);
+
+  // From here on a visitor and an IP exist only as salted hashes.
+  const visitor = await hashId(cfg.ipSalt, sid);
+  const ip = await hashId(cfg.ipSalt, `ip:${request.headers.get('CF-Connecting-IP') ?? 'unknown'}`);
+  const who = { alias: p.alias, visitor };
+
+  try {
+    const adm = await d.limiter.begin({ visitor, ip });
+    if (!adm.ok) return reject(429, COPY.busy, adm.reason, who);
+  } catch {
+    return reject(503, COPY.unavailable, 'limiter', who); // fail closed: no counters, no provider spend
+  }
+
+  let attempts = 0;
+  let providerStatus: number | null = null;
+  for (const link of chain(cfg, p.entry)) {
+    const call = d.providers[link.provider];
+    if (!call || request.signal.aborted) continue; // unconfigured provider, or the client left
+    let slot: SlotResult;
+    try {
+      slot = await d.limiter.slot(link.provider, cfg.queueMs);
+    } catch {
+      return reject(503, COPY.unavailable, 'limiter', who);
+    }
+    if (slot === 'open') continue; // breaker open: skip, not an attempt
+    if (slot === 'busy') return reject(429, COPY.busy, 'queue', { ...who, provider: link.provider });
+
+    attempts += 1;
+    const up: UpstreamReq = {
+      model: link.model,
+      maxTokens: p.entry.maxTokens,
+      temperature: p.entry.temperature,
+      messages: p.messages,
+      ...(p.tools ? { tools: p.tools } : {}),
+      ...(p.toolChoice ? { toolChoice: p.toolChoice } : {}),
+      ...(p.entry.responseFormat ? { responseFormat: p.entry.responseFormat } : {}),
+    };
+    const r = await openFirstByte(call, up, request.signal, cfg.firstByteMs);
+    if (r.ok) {
+      fire(d.limiter.report(link.provider, true));
+      const stream = commitStream(r, (f) => {
+        if (f.outcome === 'stream_error') fire(d.limiter.report(link.provider, false));
+        log(200, { ...who, provider: link.provider, attempts, outcome: f.outcome, tokensIn: f.tokensIn, tokensOut: f.tokensOut });
+      });
+      return sse(stream, cors, link.provider === 'mock');
+    }
+    providerStatus = r.status;
+    if (r.fault) await d.limiter.report(link.provider, false).catch(() => undefined);
+    // Falls through to the fallback: this is "failover once, before the first byte".
+  }
+  return reject(503, COPY.unavailable, 'providers', { ...who, attempts, providerStatus });
+}
