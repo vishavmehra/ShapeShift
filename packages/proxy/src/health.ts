@@ -6,7 +6,12 @@ import { json } from './respond';
 import { REAL_IDS } from './providers';
 import type { BreakerView, LimiterHealth, LimiterPort, ProviderId, ProviderTable } from './types';
 
-export async function handleHealth(cfg: Config, providers: ProviderTable, limiter: LimiterPort): Promise<Response> {
+export interface HealthResult {
+  status: number;
+  body: unknown;
+}
+
+export async function computeHealth(cfg: Config, providers: ProviderTable, limiter: LimiterPort): Promise<HealthResult> {
   const ids: readonly ProviderId[] = cfg.mock ? ['mock'] : REAL_IDS;
   const status: Record<string, 'ok' | 'unconfigured'> = {};
   for (const id of ids) status[id] = providers[id] ? 'ok' : 'unconfigured';
@@ -26,5 +31,10 @@ export async function handleHealth(cfg: Config, providers: ProviderTable, limite
   );
   const ok = lim !== null && served;
   const capRemainingPct = lim ? Math.max(0, Math.round((100 * (cfg.limits.cap - lim.capUsed)) / cfg.limits.cap)) : null;
-  return json(ok ? 200 : 503, { ok, env: cfg.env, providers: status, breaker, capRemainingPct });
+  return { status: ok ? 200 : 503, body: { ok, env: cfg.env, providers: status, breaker, capRemainingPct } };
+}
+
+export async function handleHealth(cfg: Config, providers: ProviderTable, limiter: LimiterPort): Promise<Response> {
+  const h = await computeHealth(cfg, providers, limiter);
+  return json(h.status, h.body);
 }

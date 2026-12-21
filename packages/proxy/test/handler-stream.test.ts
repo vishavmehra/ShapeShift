@@ -48,11 +48,16 @@ describe('what reaches the provider', () => {
     expect(p.seen[0]?.toolChoice).toBe('auto');
   });
 
-  it('each alias maps to its own model and caps', async () => {
+  it('D-43: only ss-concierge is served; ss-writer and ss-planner get 400 even when the map names them', async () => {
     const p = okProvider();
-    const r = rig({ gemini: p.call });
-    await (await go(r, { model: 'ss-writer', stream: true, messages: [{ role: 'user', content: 'q' }] })).text();
-    expect(p.seen[0]).toMatchObject({ model: 'gemini-writer', maxTokens: 800, temperature: 0.2 });
+    const r = rig({ gemini: p.call }); // test map names ss-concierge and ss-writer
+    for (const model of ['ss-writer', 'ss-planner']) {
+      const res = await go(r, { model, stream: true, messages: [{ role: 'user', content: 'q' }] });
+      expect(res.status, model).toBe(400);
+    }
+    expect(p.seen).toHaveLength(0);
+    await (await go(r)).text();
+    expect(p.seen).toHaveLength(1);
   });
 });
 

@@ -30,7 +30,7 @@ describe('log sanitiser (allowlist)', () => {
 
   it('makeLog writes exactly one JSON line per entry to its sink', () => {
     const lines: string[] = [];
-    makeLog((l) => lines.push(l))({ ...base, reason: 'has spaces so it is dropped' });
+    makeLog((l) => lines.push(l))({ ...base, reason: 'has spaces so it is dropped' } as unknown as LogEntry);
     expect(lines).toHaveLength(1);
     expect(JSON.parse(lines[0] ?? '')).toEqual({ event: 'chat', ts: 1, status: 200, latencyMs: 5 });
   });

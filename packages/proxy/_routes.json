@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": [
+    "/css/*", "/js/*", "/runtime/*", "/data/*", "/copy/*", "/models/*", "/bridge/*", "/.well-known/*",
+    "/*.css", "/*.js", "/*.mjs", "/*.map", "/*.json", "/*.txt", "/*.xml",
+    "/*.svg", "/*.png", "/*.jpg", "/*.jpeg", "/*.webp", "/*.gif", "/*.ico",
+    "/*.woff", "/*.woff2", "/*.wasm", "/*.onnx", "/*.task"
+  ]
+}

@@ -53,6 +53,9 @@ export function buildProviders(cfg: Config, fetchFn: FetchFn = (u, i) => fetch(u
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ep.key}` },
         body: body(req),
+        // A redirect would re-send the Authorization header to wherever it points (review 13, #13).
+        // VERIFY IN CLOUDFLARE: the Workers fetch accepts redirect: 'error' (otherwise use 'manual' and treat 3xx as failure).
+        redirect: 'error',
         signal,
       });
     table[id] = call;

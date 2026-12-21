@@ -53,22 +53,9 @@ export interface LimiterPort {
   begin(a: { visitor: string; ip: string }): Promise<BeginResult>;
   slot(provider: ProviderId, queueMs: number): Promise<SlotResult>;
   report(provider: ProviderId, ok: boolean): Promise<void>;
+  // The caller held the half-open probe and ended without a verdict (client left): hand it back.
+  release(provider: ProviderId): Promise<void>;
   health(): Promise<LimiterHealth>;
 }
 
-// docs/security.md §9H: counts and latency only. Every field is a number or a short enum-like token.
-export interface LogEntry {
-  event: 'chat' | 'config';
-  ts: number;
-  status: number;
-  latencyMs: number;
-  alias?: string | null;
-  provider?: string | null;
-  visitor?: string | null;
-  tokensIn?: number | null;
-  tokensOut?: number | null;
-  outcome?: string;
-  reason?: string;
-  attempts?: number;
-  providerStatus?: number | null;
-}
+export type { LogEntry } from './log';

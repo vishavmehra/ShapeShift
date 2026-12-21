@@ -64,7 +64,7 @@ describe('alias allowlist and body (400 / 413)', () => {
     const p = okProvider();
     const r = rig({ gemini: p.call });
     // 'gemini-test' is the real model behind ss-concierge: a client must not be able to name it.
-    for (const model of ['gpt-4o', 'gemini-test', 'gemini-flash-latest', 'constructor', '__proto__', 'ss-planner', '', 42, null]) {
+    for (const model of ['gpt-4o', 'gemini-test', 'gemini-flash-latest', 'constructor', '__proto__', 'ss-writer', 'ss-planner', '', 42, null]) {
       expect((await send(r, { model, stream: true, messages: msgs })).status, String(model)).toBe(400);
     }
     expect(p.seen).toHaveLength(0);

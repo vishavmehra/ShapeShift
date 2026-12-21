@@ -38,6 +38,7 @@ const emptyState = (): LimiterState => ({
 // move counters to SQL rows (ctx.storage.sql) if the visitor map ever nears the value-size limit.
 export class LimiterCore {
   private s: LimiterState;
+  private dirty = false; // set when persisted state changed; the Durable Object writes only then
   constructor(private clock: Clock, state?: LimiterState) {
     this.s = state ?? emptyState();
   }
@@ -46,32 +47,48 @@ export class LimiterCore {
     return this.s;
   }
 
+  // True once per change: reads, refusals and no-op reports leave it false (no storage write).
+  takeDirty(): boolean {
+    const d = this.dirty;
+    this.dirty = false;
+    return d;
+  }
+
   private roll(now: number): void {
     const day = Math.floor(now / DAY_MS); // UTC day; counters (and so retention) reset daily
     if (day === this.s.day) return;
     this.s = { ...emptyState(), day, starts: this.s.starts, breakers: this.s.breakers };
+    this.dirty = true;
   }
 
-  private bucket(map: Record<string, Bucket>, id: string, now: number): Bucket {
-    const b = (map[id] ??= { n: 0, hits: [] });
-    b.hits = b.hits.filter((t) => now - t < MINUTE_MS);
-    return b;
+  // Read-only: an unknown id gives a detached empty bucket. Nothing is created until a request is admitted,
+  // so refused traffic cannot grow the state (review 13, S2-1).
+  private peek(map: Record<string, Bucket>, id: string, now: number): Bucket {
+    const b = Object.hasOwn(map, id) ? map[id] : undefined;
+    return b ? { n: b.n, hits: b.hits.filter((t) => now - t < MINUTE_MS) } : { n: 0, hits: [] };
   }
 
-  // Rate check: all four limits are tested first, counters move only if every one passes.
+  // Rate check: all limits are tested first; counters move, and entries are created, only if every one passes.
+  // Every entry comes from an admitted request and admitted requests are capped per day, so each map holds at
+  // most `cap` entries; the explicit check below also holds if restored state is already at that bound.
   async begin(a: { visitor: string; ip: string; limits: Limits }): Promise<BeginResult> {
     const now = this.clock.now();
     this.roll(now);
     const { limits: l } = a;
-    const v = this.bucket(this.s.visitors, a.visitor, now);
-    const p = this.bucket(this.s.ips, a.ip, now);
+    const v = this.peek(this.s.visitors, a.visitor, now);
+    const p = this.peek(this.s.ips, a.ip, now);
     if (this.s.global >= l.cap) return { ok: false, reason: 'global' };
     if (v.hits.length >= l.perMin) return { ok: false, reason: 'visitor-min' };
     if (v.n >= l.perDay) return { ok: false, reason: 'visitor-day' };
     if (p.hits.length >= l.perMin * l.ipMult || p.n >= l.perDay * l.ipMult) return { ok: false, reason: 'ip' };
+    const full = (map: Record<string, Bucket>, id: string) => !Object.hasOwn(map, id) && Object.keys(map).length >= l.cap;
+    if (full(this.s.visitors, a.visitor) || full(this.s.ips, a.ip)) return { ok: false, reason: 'global' };
     v.hits.push(now); v.n += 1;
     p.hits.push(now); p.n += 1;
+    this.s.visitors[a.visitor] = v;
+    this.s.ips[a.ip] = p;
     this.s.global += 1;
+    this.dirty = true;
     return { ok: true };
   }
 
@@ -90,6 +107,7 @@ export class LimiterCore {
       const w = (this.s.starts[p] = (this.s.starts[p] ?? []).filter((t) => now - t < MINUTE_MS));
       if (w.length < rpm) {
         w.push(now);
+        this.dirty = true;
         return true;
       }
       const wait = (w[w.length - rpm] ?? now) + MINUTE_MS - now;
@@ -103,20 +121,38 @@ export class LimiterCore {
     if (!breakerAllow(this.breaker(provider), this.clock.now(), l.breakerMs, false)) return 'open';
     if (!(await this.acquireStart(provider, a.queueMs, l.rpm))) return 'busy';
     // The half-open probe is claimed only now, so a request that timed out in the queue never holds it.
-    return breakerAllow(this.breaker(provider), this.clock.now(), l.breakerMs, true) ? 'ok' : 'open';
+    const b = this.breaker(provider);
+    const claimedBefore = b.probeAt;
+    const allowed = breakerAllow(b, this.clock.now(), l.breakerMs, true);
+    if (b.probeAt !== claimedBefore) this.dirty = true;
+    return allowed ? 'ok' : 'open';
   }
 
   async report(a: { provider: ProviderId; ok: boolean; limits: Limits }): Promise<void> {
     const b = this.breaker(a.provider);
+    const before = `${b.fails}|${b.openedAt}|${b.probeAt}`;
     if (a.ok) breakerSuccess(b);
     else breakerFailure(b, this.clock.now(), a.limits.breakerFails);
+    if (before !== `${b.fails}|${b.openedAt}|${b.probeAt}`) this.dirty = true;
   }
 
+  // A request that held the half-open probe ended without a verdict (the client left before the first
+  // byte): hand the probe back so one visitor cannot keep a healthy provider's breaker shut (review 13, #10).
+  // ponytail: clears whichever probe is live; a request that passed `slot` while closed and aborts late could
+  // free another request's probe, which only lets a second probe through.
+  async release(a: { provider: ProviderId }): Promise<void> {
+    const b = this.breaker(a.provider);
+    if (b.openedAt !== null && b.probeAt !== null) {
+      b.probeAt = null;
+      this.dirty = true;
+    }
+  }
+
+  // A pure read: no day roll, no write. A stale day simply reads as zero used.
   async health(a: { limits: Limits }): Promise<LimiterHealth> {
     const now = this.clock.now();
-    this.roll(now);
     const breaker: Record<string, BreakerView> = {};
     for (const [p, b] of Object.entries(this.s.breakers)) breaker[p] = breakerView(b, now, a.limits.breakerMs);
-    return { breaker, capUsed: this.s.global };
+    return { breaker, capUsed: Math.floor(now / DAY_MS) === this.s.day ? this.s.global : 0 };
   }
 }

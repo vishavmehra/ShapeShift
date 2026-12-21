@@ -53,5 +53,10 @@ export async function withSession(
   const out = new Response(res.body, res);
   const secure = !(cfg.env === 'local' && url.protocol === 'http:');
   out.headers.append('Set-Cookie', setCookieHeader(await issueSession(cfg.sidSecret, nowMs), cfg.sidTtlS, secure));
+  // A shared cache must never hand one visitor's ss_sid to another (review 13, #15). `no-cache` makes the
+  // browser revalidate, which is also how an expired cookie gets replaced.
+  // VERIFY IN CLOUDFLARE: Set-Cookie plus Cache-Control: private keeps the response out of the edge cache.
+  out.headers.set('Cache-Control', 'private, no-cache');
+  out.headers.append('Vary', 'Cookie');
   return out;
 }

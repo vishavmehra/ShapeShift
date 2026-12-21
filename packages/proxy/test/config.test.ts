@@ -60,10 +60,17 @@ describe('parseConfig', () => {
   it('honours the mock provider only in local, and then needs no alias map or keys', () => {
     const r = parseConfig(envWithout({ SS_MOCK_PROVIDER: 'true' }, 'SS_ALIAS_MAP', 'GEMINI_API_KEY'));
     expect(r.ok && r.cfg.mock).toBe(true);
-    expect(r.ok && [...r.cfg.aliases.keys()].sort()).toEqual(['ss-concierge', 'ss-planner', 'ss-writer']);
+    expect(r.ok && [...r.cfg.aliases.keys()]).toEqual(['ss-concierge']); // D-43: concierge only
     expect(missing({ SS_ENV: 'preview', SS_MOCK_PROVIDER: 'true' })).toContain('SS_MOCK_PROVIDER');
     expect(missing({ SS_ENV: 'production', SS_MOCK_PROVIDER: 'true' })).toContain('SS_MOCK_PROVIDER');
     expect(missing({ SS_MOCK_PROVIDER: 'yes' })).toContain('SS_MOCK_PROVIDER');
+  });
+
+  it('D-43: serves ss-concierge only; other valid aliases in the map are kept out, and a map without it is refused', () => {
+    const r = parseConfig(testEnv()); // test map names ss-concierge and ss-writer
+    expect(r.ok && [...r.cfg.aliases.keys()]).toEqual(['ss-concierge']);
+    const writerOnly = JSON.stringify({ 'ss-writer': { provider: 'gemini', model: 'm', max_tokens: 800, temperature: 0.2 } });
+    expect(missing({ SS_ALIAS_MAP: writerOnly })).toContain('SS_ALIAS_MAP');
   });
 
   it('checks secret lengths (32 / 16 chars minimum)', () => {

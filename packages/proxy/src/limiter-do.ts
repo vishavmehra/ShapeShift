@@ -7,12 +7,16 @@
 // VERIFY IN CLOUDFLARE: constructor(state, env) and fetch(request) are the DO entry points, and
 // state.storage.put of one JSON value is allowed on a SQLite-backed object.
 import type { DurableObjectNamespaceLike, DurableObjectStateLike } from './cf-types';
+import { PROVIDER_IDS } from './config';
 import { LimiterCore, realClock } from './limiter-core';
 import type { Clock, LimiterState } from './limiter-core';
 import type { Limits, LimiterPort, ProviderId } from './types';
 
 const KEY = 'state';
 const HEX_ID = /^[0-9a-f]{16}$/; // ids reach us pre-hashed; refuse anything else
+const bad = () => new Response(null, { status: 400 });
+// Providers are a closed set, so the per-provider maps in the state stay bounded.
+const provider = (v: unknown): ProviderId | null => PROVIDER_IDS.find((p) => p === v) ?? null;
 
 export class Limiter {
   private core: LimiterCore;
@@ -30,23 +34,31 @@ export class Limiter {
     await this.ready;
     const url = new URL(request.url);
     const a = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-    if (request.method !== 'POST' || !a) return new Response(null, { status: 400 });
+    if (request.method !== 'POST' || !a) return bad();
     const limits = a['limits'] as Limits;
+    const p = provider(a['provider']);
     let out: unknown;
     if (url.pathname === '/begin') {
-      if (!HEX_ID.test(String(a['visitor'])) || !HEX_ID.test(String(a['ip']))) return new Response(null, { status: 400 });
+      if (!HEX_ID.test(String(a['visitor'])) || !HEX_ID.test(String(a['ip']))) return bad();
       out = await this.core.begin({ visitor: String(a['visitor']), ip: String(a['ip']), limits });
     } else if (url.pathname === '/slot') {
-      out = await this.core.slot({ provider: a['provider'] as ProviderId, queueMs: Number(a['queueMs']), limits });
+      if (!p) return bad();
+      out = await this.core.slot({ provider: p, queueMs: Number(a['queueMs']), limits });
     } else if (url.pathname === '/report') {
-      await this.core.report({ provider: a['provider'] as ProviderId, ok: a['ok'] === true, limits });
+      if (!p) return bad();
+      await this.core.report({ provider: p, ok: a['ok'] === true, limits });
+      out = {};
+    } else if (url.pathname === '/release') {
+      if (!p) return bad();
+      await this.core.release({ provider: p });
       out = {};
     } else if (url.pathname === '/health') {
       out = await this.core.health({ limits });
     } else {
       return new Response(null, { status: 404 });
     }
-    await this.state.storage.put(KEY, this.core.snapshot());
+    // Write only when something changed: health, refusals and no-op reports cost no storage write (review 13, #8).
+    if (this.core.takeDirty()) await this.state.storage.put(KEY, this.core.snapshot());
     return Response.json(out);
   }
 }
@@ -63,6 +75,7 @@ export function doLimiter(ns: DurableObjectNamespaceLike, limits: Limits): Limit
     begin: (a) => call('/begin', a),
     slot: (provider, queueMs) => call('/slot', { provider, queueMs }),
     report: async (provider, ok) => void (await call('/report', { provider, ok })),
+    release: async (provider) => void (await call('/release', { provider })),
     health: () => call('/health', {}),
   };
 }
@@ -73,6 +86,7 @@ export function memoryLimiter(core: LimiterCore, limits: Limits): LimiterPort {
     begin: (a) => core.begin({ ...a, limits }),
     slot: (provider, queueMs) => core.slot({ provider, queueMs, limits }),
     report: (provider, ok) => core.report({ provider, ok, limits }),
+    release: (provider) => core.release({ provider }),
     health: () => core.health({ limits }),
   };
 }

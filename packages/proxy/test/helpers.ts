@@ -75,14 +75,14 @@ export function rig(providers: ProviderTable, env: Env = {}): Rig {
 export async function chatRequest(
   clock: FakeClock,
   body: unknown = { model: 'ss-concierge', stream: true, messages: [{ role: 'user', content: MARKER }] },
-  o: { origin?: string | null; cookie?: string | null; ip?: string; raw?: string; headers?: Record<string, string> } = {},
+  o: { origin?: string | null; cookie?: string | null; ip?: string; raw?: string; headers?: Record<string, string>; signal?: AbortSignal } = {},
 ): Promise<Request> {
   const h = new Headers({ 'Content-Type': 'application/json', 'CF-Connecting-IP': o.ip ?? IP, ...o.headers });
   if (o.origin !== null) h.set('Origin', o.origin ?? ORIGIN);
   const ck = o.cookie === undefined ? await cookie(clock.t) : o.cookie;
   if (ck !== null) h.set('Cookie', ck);
   return new Request('https://site.test/llm/v1/chat/completions', {
-    method: 'POST', headers: h, body: o.raw ?? JSON.stringify(body),
+    method: 'POST', headers: h, body: o.raw ?? JSON.stringify(body), ...(o.signal ? { signal: o.signal } : {}),
   });
 }
 

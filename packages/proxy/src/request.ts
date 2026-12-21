@@ -5,12 +5,31 @@ import type { AliasEntry } from './types';
 const ROLES = new Set(['system', 'user', 'assistant', 'tool']);
 const TOOL_CHOICES = new Set(['auto', 'none', 'required']);
 
-// null = over the limit. Content-Length is checked first (cheap), the real size after reading.
+// null = over the limit. Content-Length is a cheap early refusal; the real cap is a running byte count
+// while the body streams in, and the upload is cancelled the moment it passes the cap, so a chunked body
+// with no Content-Length is never buffered past maxBytes (review 13, S2-2).
 export async function readBody(req: Request, maxBytes: number): Promise<string | null> {
   const declared = Number(req.headers.get('Content-Length'));
   if (Number.isFinite(declared) && declared > maxBytes) return null;
-  const buf = await req.arrayBuffer();
-  return buf.byteLength > maxBytes ? null : new TextDecoder().decode(buf);
+  if (!req.body) return '';
+  const reader = req.body.getReader();
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  for (let r = await reader.read(); !r.done; r = await reader.read()) {
+    total += r.value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    parts.push(r.value);
+  }
+  const all = new Uint8Array(total);
+  let at = 0;
+  for (const p of parts) {
+    all.set(p, at);
+    at += p.byteLength;
+  }
+  return new TextDecoder().decode(all);
 }
 
 export type Parsed =
@@ -41,7 +60,7 @@ export function parseChatBody(raw: string, aliases: ReadonlyMap<string, AliasEnt
   const entry = aliases.get(alias); // Map lookup: no prototype keys, no raw model names
   if (!entry) return { ok: false, reason: 'alias' };
   const messages = b['messages'];
-  if (!Array.isArray(messages) || messages.length === 0 || !messages.every((m) => isObj(m) && ROLES.has(String(m['role'])))) {
+  if (!Array.isArray(messages) || messages.length === 0 || !messages.every((m) => isObj(m) && typeof m['role'] === 'string' && ROLES.has(m['role']))) {
     return { ok: false, reason: 'messages' };
   }
   if (b['stream'] !== true) return { ok: false, reason: 'stream' }; // P0: SSE only

@@ -4,6 +4,8 @@
 import type { Config } from './config-parse';
 import { COPY } from './copy';
 import { hashId } from './crypto';
+import { ipKey } from './ip';
+import type { LogReason } from './log';
 import { corsHeaders, plain, sse } from './respond';
 import { parseChatBody, readBody } from './request';
 import { readCookie, verifySession } from './session';
@@ -41,7 +43,7 @@ export async function handleChat(request: Request, d: Deps): Promise<Response> {
   const cors = origin !== null && cfg.origins.has(origin) ? corsHeaders(origin) : null;
   const log = (status: number, extra: Partial<LogEntry>) =>
     d.log({ event: 'chat', ts: t0, status, latencyMs: d.now() - t0, ...extra });
-  const reject = (status: number, text: string, reason: string, extra: Partial<LogEntry> = {}): Response => {
+  const reject = (status: number, text: string, reason: LogReason, extra: Partial<LogEntry> = {}): Response => {
     log(status, { reason, ...extra });
     return plain(status, text, cors);
   };
@@ -59,9 +61,10 @@ export async function handleChat(request: Request, d: Deps): Promise<Response> {
   const p = parseChatBody(raw, cfg.aliases);
   if (!p.ok) return reject(400, COPY.badRequest, p.reason);
 
-  // From here on a visitor and an IP exist only as salted hashes.
+  // From here on a visitor and an IP exist only as salted hashes. IPv6 is keyed on its /64 (ip.ts).
+  // VERIFY IN CLOUDFLARE: CF-Connecting-IP is set by Cloudflare and cannot be supplied by the client.
   const visitor = await hashId(cfg.ipSalt, sid);
-  const ip = await hashId(cfg.ipSalt, `ip:${request.headers.get('CF-Connecting-IP') ?? 'unknown'}`);
+  const ip = await hashId(cfg.ipSalt, `ip:${ipKey(request.headers.get('CF-Connecting-IP'))}`);
   const who = { alias: p.alias, visitor };
 
   try {
@@ -75,6 +78,8 @@ export async function handleChat(request: Request, d: Deps): Promise<Response> {
   let providerStatus: number | null = null;
   for (const link of chain(cfg, p.entry)) {
     const call = d.providers[link.provider];
+    // VERIFY IN CLOUDFLARE: request.signal aborts when the client disconnects (otherwise a gone client
+    // keeps a provider start and, below, a half-open probe until the first-byte timer fires).
     if (!call || request.signal.aborted) continue; // unconfigured provider, or the client left
     let slot: SlotResult;
     try {
@@ -98,7 +103,7 @@ export async function handleChat(request: Request, d: Deps): Promise<Response> {
     const r = await openFirstByte(call, up, request.signal, cfg.firstByteMs);
     if (r.ok) {
       fire(d.limiter.report(link.provider, true));
-      const stream = commitStream(r, (f) => {
+      const stream = commitStream(r, cfg.firstByteMs, (f) => {
         if (f.outcome === 'stream_error') fire(d.limiter.report(link.provider, false));
         log(200, { ...who, provider: link.provider, attempts, outcome: f.outcome, tokensIn: f.tokensIn, tokensOut: f.tokensOut });
       });
@@ -106,6 +111,9 @@ export async function handleChat(request: Request, d: Deps): Promise<Response> {
     }
     providerStatus = r.status;
     if (r.fault) await d.limiter.report(link.provider, false).catch(() => undefined);
+    // The client left before the first byte: no verdict on the provider, so give back a half-open probe
+    // this request may hold (review 13, #10), instead of leaving the breaker shut for everyone.
+    else if (request.signal.aborted) await d.limiter.release(link.provider).catch(() => undefined);
     // Falls through to the fallback: this is "failover once, before the first byte".
   }
   return reject(503, COPY.unavailable, 'providers', { ...who, attempts, providerStatus });

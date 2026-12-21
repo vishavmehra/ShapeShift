@@ -1,7 +1,7 @@
 // parseConfig: validates every variable once per request (docs/env.template.md §6.1).
 // Failures name the variable, never its value.
 import { parseAliasMap } from './alias';
-import { DEFAULTS, MOCK_ALIAS_MAP, PROPOSED, RANGES } from './config';
+import { DEFAULTS, MOCK_ALIAS_MAP, PROPOSED, RANGES, SERVED_ALIASES } from './config';
 import type { Env } from './env';
 import type { AliasEntry, Limits } from './types';
 
@@ -38,12 +38,16 @@ const ENVS: readonly EnvName[] = ['local', 'preview', 'production'];
 const MIN_SID_SECRET = 32; // env.template.md §4.1: 32 random bytes, base64
 const MIN_IP_SALT = 16; // 16 random bytes
 
-function origins(raw: string | undefined): Set<string> | null {
+// Values shipped in .dev.vars.example (docs/env.template.md §3.1). Fine on a laptop, never in a deployment.
+const PLACEHOLDER = /^(generate-|replace-me|0{16,}$)/i;
+
+// http: origins exist only for localhost dev; a deployed proxy accepts https: only (review 13, #7).
+function origins(raw: string | undefined, allowHttp: boolean): Set<string> | null {
   const out = new Set<string>();
   for (const part of (raw ?? '').split(',').map((s) => s.trim()).filter(Boolean)) {
     try {
       const u = new URL(part);
-      if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+      if (u.protocol !== 'https:' && !(allowHttp && u.protocol === 'http:')) return null;
       out.add(u.origin);
     } catch {
       return null;
@@ -81,8 +85,17 @@ export function parseConfig(env: Env): ParseResult {
   const ipSalt = env.SS_IP_SALT ?? '';
   if (sidSecret.length < MIN_SID_SECRET) bad.push('SS_SID_SECRET');
   if (ipSalt.length < MIN_IP_SALT) bad.push('SS_IP_SALT');
+  if (sidSecret !== '' && sidSecret === ipSalt) bad.push('SS_SID_SECRET', 'SS_IP_SALT'); // one leak must not open both
+  if (!local) {
+    // A copied example file must not become a production key.
+    if (PLACEHOLDER.test(sidSecret)) bad.push('SS_SID_SECRET');
+    if (PLACEHOLDER.test(ipSalt)) bad.push('SS_IP_SALT');
+    for (const k of ['GEMINI_API_KEY', 'CF_ACCOUNT_ID', 'CF_AI_TOKEN', 'NEBIUS_API_KEY', 'NVIDIA_API_KEY'] as const) {
+      if (PLACEHOLDER.test(env[k] ?? '')) bad.push(k);
+    }
+  }
 
-  const siteOrigins = origins(env.SS_SITE_ORIGINS);
+  const siteOrigins = origins(env.SS_SITE_ORIGINS, local);
   if (!siteOrigins) bad.push('SS_SITE_ORIGINS');
 
   let aliases: ReadonlyMap<string, AliasEntry> | null = null;
@@ -93,6 +106,12 @@ export function parseConfig(env: Env): ParseResult {
     aliases = MOCK_ALIAS_MAP;
   } else {
     bad.push('SS_ALIAS_MAP');
+  }
+  if (aliases) {
+    // D-43: only ss-concierge is served to browsers. Other names may sit in the map but are refused with 400.
+    const served = new Map([...aliases].filter(([k]) => SERVED_ALIASES.some((a) => a === k)));
+    if (served.size === 0) bad.push('SS_ALIAS_MAP');
+    aliases = served;
   }
 
   const limits: Limits = {

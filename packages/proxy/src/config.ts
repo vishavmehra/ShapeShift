@@ -36,16 +36,22 @@ export const PROPOSED = {
   providerRpm: 10, // SS_PROVIDER_RPM: provider starts per minute (the "slot"); VERIFY IN PROVIDER free-tier RPM
   ipMult: 3, // SS_PER_IP_MULT: per-IP limits = this x the per-visitor limits (shared Wi-Fi fairness)
   firstByteMs: 30_000, // SS_FIRST_BYTE_MS: provider silence before failover; 30 s allows thinking models (revisit after U-10)
+  //                      Also the longest silence between chunks once the stream has started (stream.ts), then it errors.
+  healthTtlMs: 10_000, // /llm/health reuses one limiter read for this long per isolate (review 13 #8); the cap % lags by at most this
+  tapLineMax: 65_536, // longest SSE line the usage tap buffers (review 13 #14); same size as SS_MAX_BODY_KB's default
 } as const;
 
 // docs/api-contracts.md §8.1 / §10L: only these names are ever accepted from a client.
 export const ALIAS_NAMES = ['ss-concierge', 'ss-writer', 'ss-planner'] as const;
 export const REAL_PROVIDERS = ['gemini', 'workers-ai', 'nebius', 'nvidia'] as const;
+export const PROVIDER_IDS = [...REAL_PROVIDERS, 'mock'] as const;
 export const MAX_TOKENS_RANGE = [64, 2048] as const; // §10L
 
-// Mock mode serves these when SS_ALIAS_MAP is absent. Caps from docs/models.md §2.2.
+// D-43 (scratchpad/decisions-batch-2.txt): the browser-facing proxy serves ss-concierge only. The map may still
+// name the other aliases (they are validated), but they are refused with 400. ss-writer is a build-time alias.
+export const SERVED_ALIASES = ['ss-concierge'] as const;
+
+// Mock mode serves this when SS_ALIAS_MAP is absent. Caps from docs/models.md §2.2.
 export const MOCK_ALIAS_MAP: ReadonlyMap<string, AliasEntry> = new Map([
   ['ss-concierge', { provider: 'gemini', model: 'mock', maxTokens: 600, temperature: 0.3 }],
-  ['ss-writer', { provider: 'gemini', model: 'mock', maxTokens: 800, temperature: 0.2 }],
-  ['ss-planner', { provider: 'gemini', model: 'mock', maxTokens: 400, temperature: 0 }],
 ]);

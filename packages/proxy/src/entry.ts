@@ -1,17 +1,19 @@
 // Glue between Pages Functions and the pure handlers: builds dependencies from env, nothing else.
 // The files under functions/ are one-line re-exports of these.
 import type { PagesContext } from './cf-types';
+import { PROPOSED } from './config';
 import { parseConfig } from './config-parse';
 import { COPY } from './copy';
 import type { Env } from './env';
 import { handleChat, handlePreflight } from './handler';
 import type { Deps } from './handler';
-import { handleHealth } from './health';
+import { computeHealth } from './health';
+import type { HealthResult } from './health';
 import { LimiterCore, realClock } from './limiter-core';
 import { doLimiter, memoryLimiter } from './limiter-do';
 import { makeLog } from './log';
 import { buildProviders } from './providers';
-import { plain } from './respond';
+import { json, plain } from './respond';
 import { withSession } from './session';
 
 type Built = { ok: true; deps: Deps } | { ok: false; res: Response };
@@ -50,14 +52,33 @@ export async function preflightEntry(ctx: PagesContext<Env>): Promise<Response> 
   return b.ok ? handlePreflight(ctx.request, b.deps.cfg) : b.res;
 }
 
+// /llm/health is public and unauthenticated, so it must not be a way to spend Durable Object requests:
+// one limiter read is shared by every health call (and by concurrent ones, the promise is stored) for
+// PROPOSED.healthTtlMs per isolate. The key is the DO binding object; if Workers hands out a fresh binding
+// object per request the memo simply misses and every call reads once, as before.
+// VERIFY IN CLOUDFLARE: env.LIMITER keeps its identity across requests within an isolate.
+const LOCAL_HEALTH_KEY = {};
+const healthMemo = new WeakMap<object, { at: number; result: Promise<HealthResult> }>();
+
 export async function healthEntry(ctx: PagesContext<Env>): Promise<Response> {
   const b = build(ctx.env);
-  return b.ok ? handleHealth(b.deps.cfg, b.deps.providers, b.deps.limiter) : b.res;
+  if (!b.ok) return b.res;
+  const key = ctx.env.LIMITER ?? LOCAL_HEALTH_KEY;
+  const now = Date.now();
+  let m = healthMemo.get(key);
+  if (!m || now - m.at >= PROPOSED.healthTtlMs) {
+    m = { at: now, result: computeHealth(b.deps.cfg, b.deps.providers, b.deps.limiter) };
+    healthMemo.set(key, m);
+  }
+  const h = await m.result;
+  return json(h.status, h.body);
 }
 
 // Pages middleware: sets ss_sid on page responses. A broken proxy config must never break pages.
 export async function sessionEntry(ctx: PagesContext<Env>): Promise<Response> {
   const res = await ctx.next();
   const parsed = parseConfig(ctx.env);
-  return parsed.ok && res.ok ? withSession(ctx.request, res, parsed.cfg, Date.now()) : res;
+  // 304 too: a page revalidated by the browser must still be able to refresh an expired cookie.
+  // VERIFY IN CLOUDFLARE: next() yields 304 for conditional asset requests, and browsers apply Set-Cookie from a 304.
+  return parsed.ok && (res.ok || res.status === 304) ? withSession(ctx.request, res, parsed.cfg, Date.now()) : res;
 }

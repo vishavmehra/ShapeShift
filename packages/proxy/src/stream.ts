@@ -1,6 +1,7 @@
 // Streaming core: failover is only possible until the first byte, so the first read happens here,
 // before the client response exists. After that the stream is committed: an upstream failure
 // ends it with an error frame and an error, never with a second provider.
+import { PROPOSED } from './config';
 import { COPY } from './copy';
 import type { ProviderCall, UpstreamReq } from './types';
 
@@ -50,18 +51,33 @@ export async function openFirstByte(
 }
 
 // Reads only `usage` numbers out of the SSE lines; keeps no content beyond the current partial line.
-// ponytail: no cap on a single line; provider lines are small. Cap it if a provider misbehaves.
-class UsageTap {
+// A line longer than the cap is dropped unread, so a provider cannot make the proxy buffer without bound.
+export class UsageTap {
   private buf = '';
+  private skipping = false; // inside an over-long line: discard until its newline
   private dec = new TextDecoder();
   tokensIn: number | null = null;
   tokensOut: number | null = null;
 
+  constructor(private lineMax: number = PROPOSED.tapLineMax) {}
+
+  get pending(): number {
+    return this.buf.length;
+  }
+
   push(chunk: Uint8Array): void {
-    this.buf += this.dec.decode(chunk, { stream: true });
-    for (let nl = this.buf.indexOf('\n'); nl >= 0; nl = this.buf.indexOf('\n')) {
-      this.line(this.buf.slice(0, nl));
-      this.buf = this.buf.slice(nl + 1);
+    let text = this.dec.decode(chunk, { stream: true });
+    for (let nl = text.indexOf('\n'); nl >= 0; nl = text.indexOf('\n')) {
+      if (!this.skipping && this.buf.length + nl <= this.lineMax) this.line(this.buf + text.slice(0, nl));
+      this.buf = '';
+      this.skipping = false;
+      text = text.slice(nl + 1);
+    }
+    if (this.skipping) return;
+    this.buf += text;
+    if (this.buf.length > this.lineMax) {
+      this.buf = '';
+      this.skipping = true;
     }
   }
 
@@ -77,6 +93,16 @@ class UsageTap {
   }
 }
 
+// One read, or an error after `ms` of silence. The loser of the race is still handled, so a late
+// rejection from the aborted upstream read is not reported as unhandled.
+function readWithin(reader: ReadableStreamDefaultReader<Uint8Array>, ms: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const idle = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('provider went silent')), ms);
+  });
+  return Promise.race([reader.read(), idle]).finally(() => clearTimeout(timer));
+}
+
 export interface Finish {
   outcome: 'ok' | 'stream_error' | 'client_abort';
   tokensIn: number | null;
@@ -88,7 +114,9 @@ export interface Finish {
 const errorFrame = (): Uint8Array =>
   new TextEncoder().encode(`data: ${JSON.stringify({ error: { message: COPY.streamError, type: 'stream_error' } })}\n\n`);
 
-export function commitStream(o: Opened, onFinish: (f: Finish) => void): ReadableStream<Uint8Array> {
+// silenceMs: the longest gap between provider chunks after the first byte (review 13, #14); a stalled
+// provider ends the stream with the error frame instead of holding the response open indefinitely.
+export function commitStream(o: Opened, silenceMs: number, onFinish: (f: Finish) => void): ReadableStream<Uint8Array> {
   const tap = new UsageTap();
   let phase: 'first' | 'body' | 'error' = 'first';
   let done = false;
@@ -111,7 +139,7 @@ export function commitStream(o: Opened, onFinish: (f: Finish) => void): Readable
         return;
       }
       try {
-        const r = await o.reader.read();
+        const r = await readWithin(o.reader, silenceMs);
         if (r.done) {
           finish('ok');
           c.close();
@@ -121,10 +149,12 @@ export function commitStream(o: Opened, onFinish: (f: Finish) => void): Readable
         c.enqueue(r.value);
       } catch {
         o.abort();
+        void o.reader.cancel().catch(() => undefined); // free the upstream body (a stalled provider included)
         phase = 'error';
         c.enqueue(errorFrame());
       }
     },
+    // VERIFY IN CLOUDFLARE: cancel() runs on the response body when the client disconnects mid-stream.
     cancel() {
       finish(phase === 'error' ? 'stream_error' : 'client_abort');
       o.abort();
