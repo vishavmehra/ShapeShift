@@ -77,8 +77,10 @@ export function attachRuntime(booted: AttachOptions, options: PortOptions = {}):
         })
       : null;
   if (confirmHandler) {
-    engine.onActionConfirm = async (items) => {
-      const ok = await confirmHandler(items);
+    // `opts` is ours, not the runtime's: the direct port passes {disclosed} so an undo and the new write share
+    // one dialog (D-67, D-91). The runtime's own callers pass only items.
+    engine.onActionConfirm = async (items, opts?: { disclosed?: number }) => {
+      const ok = await confirmHandler(items, opts);
       if (ok) {
         try {
           options.onConfirmed?.(items);

@@ -233,6 +233,22 @@ describe('the whole path through the ports (fake runtime)', () => {
     expect(s.book).not.toHaveBeenCalled();
   });
 
+  it('an undo plus the new write (D-67, D-91): one presenter call, the undo marked disclosed, both run in order', async () => {
+    const s = site();
+    s.engine.register({ name: 'release_hold', effect: 'write', execute: () => ({ ok: true }) });
+    s.engine.register({ name: 'hold_room', effect: 'write', execute: () => ({ holdId: 'H-2' }) });
+    const out = await s.ports.queue.enqueue({
+      flow: 'f', step: 'hold', action: 'hold_room', args: { room: 'garden' },
+      first: { action: 'release_hold', args: { holdId: 'H-1' } },
+    });
+    expect(s.confirmPresenter).toHaveBeenCalledTimes(1);
+    const asked = s.confirmPresenter.mock.calls[0]?.[0] ?? [];
+    expect(asked.map((i) => i.action)).toEqual(['release_hold', 'hold_room']);
+    expect(asked.map((i) => i.disclosed === true)).toEqual([true, false]);
+    expect(out.receipt.status).toBe('succeeded');
+    expect(s.engine.actions.ran.map((r) => r.name)).toEqual(['release_hold', 'hold_room']);
+  });
+
   it('a read needs no confirmation', async () => {
     const s = site();
     const out = await s.ports.queue.enqueue({ flow: 'f', step: 'search', action: 'search_rooms', args: {} });

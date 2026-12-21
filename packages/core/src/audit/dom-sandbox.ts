@@ -24,6 +24,34 @@ export interface DomSandboxDeps {
   readonly stylesheets?: readonly string[];
   /** Attributes for the frame's `<html>`, for example `data-ss-mode`. */
   readonly htmlAttrs?: Readonly<Record<string, string>>;
+  /**
+   * Same-origin URL of the engine bundle (`shapeshift.js`). When given, the frame loads it as a module
+   * with `__ssAuditFrame` set, and index.ts registers the catalog in the frame's own realm, so the audit
+   * sees the real components and not unknown elements. Without it the frame holds plain HTML only.
+   */
+  readonly catalogUrl?: string;
+}
+
+/** Fixed file name of the engine bundle, as `build-core` writes it. */
+export const CATALOG_FILE = 'shapeshift.js';
+
+/** Same rules as `isAxeScriptUrl`, for the engine bundle: this origin, no credentials, query or fragment. */
+export function isCatalogScriptUrl(raw: string, origin: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(raw, origin);
+  } catch {
+    return false;
+  }
+  return (
+    url.origin === origin &&
+    (url.protocol === 'https:' || url.protocol === 'http:') &&
+    url.username === '' &&
+    url.password === '' &&
+    url.search === '' &&
+    url.hash === '' &&
+    url.pathname.split('/').pop() === CATALOG_FILE
+  );
 }
 
 /** Identifier for the frame's `<title>` (axe `document-title`); never shown, the frame is hidden. */
@@ -33,6 +61,8 @@ interface PolicyFactory {
   createPolicy(name: string, rules: { createScriptURL(url: string): string }): { createScriptURL(url: string): unknown };
 }
 let axePolicy: ReturnType<PolicyFactory['createPolicy']> | undefined;
+/** The exact engine-bundle URLs a sandbox port was built with; each passed `isCatalogScriptUrl` first. */
+const catalogUrls = new Set<string>();
 
 /** A script URL the page's Trusted Types policy accepts (CSP `require-trusted-types-for 'script'`). */
 function scriptUrl(url: string): string {
@@ -41,11 +71,12 @@ function scriptUrl(url: string): string {
   // Chromium, Firefox and WebKit, all of which enforce Trusted Types there (Playwright 1.66.1).
   const tt = (globalThis as { trustedTypes?: PolicyFactory }).trustedTypes;
   if (tt === undefined) return url;
-  // D-77: the policy mints a URL for the self-hosted audit-axe.js on this origin and nothing else,
-  // so a page script that finds the policy by name cannot use it to load other code.
+  // D-77: the policy mints a URL for the self-hosted audit-axe.js on this origin, and for the engine
+  // bundle URL a port was built with (checked on this origin at construction), and nothing else, so a
+  // page script that finds the policy by name cannot use it to load other code.
   axePolicy ??= tt.createPolicy('ss-audit-axe', {
     createScriptURL: (u) => {
-      if (!isAxeScriptUrl(u, location.origin)) throw new Error('script URL not allowed');
+      if (!isAxeScriptUrl(u, location.origin) && !catalogUrls.has(u)) throw new Error('script URL not allowed');
       return u;
     },
   });
@@ -72,6 +103,24 @@ function park(iframe: HTMLIFrameElement, spec: FrameSpec): void {
   set('pointer-events', 'none');
 }
 
+/**
+ * Register the catalog in the frame's realm: flag the frame, then run the same bundle there as a module.
+ * The flag is how the bundle knows it is the audit copy (index.ts); it carries no data.
+ */
+async function loadCatalog(iframe: HTMLIFrameElement, doc: Document, url: string): Promise<void> {
+  const win = iframe.contentWindow as (Window & { __ssAuditFrame?: boolean }) | null;
+  if (win === null) throw new Error('sandbox frame has no window');
+  win.__ssAuditFrame = true;
+  const script = doc.createElement('script');
+  script.type = 'module';
+  // VERIFY IN BROWSER: a module script in an about:blank same-origin frame loads under script-src 'self' and the
+  // ss-audit-axe Trusted Types policy, and its `load` event fires after the module ran. Seen once by hand on
+  // 2026-12-21 in Chromium, Firefox and WebKit under the hotel CSP (the frame had ss-button and ss-dialog-presenter
+  // defined, the page did not); a durable case belongs in test/audit/sandbox.pw.ts.
+  script.src = scriptUrl(url);
+  await loaded(script, () => doc.head.append(script));
+}
+
 async function setUp(iframe: HTMLIFrameElement, spec: FrameSpec, deps: DomSandboxDeps): Promise<AuditFrame> {
   // Proven in test/audit/sandbox.pw.ts: an about:blank iframe fires `load` once in Chromium,
   // Firefox and WebKit; Firefox swaps in a fresh document asynchronously, so setup runs after `load`.
@@ -90,6 +139,7 @@ async function setUp(iframe: HTMLIFrameElement, spec: FrameSpec, deps: DomSandbo
       return loaded(link, () => doc.head.append(link));
     }),
   );
+  if (deps.catalogUrl !== undefined) await loadCatalog(iframe, doc, deps.catalogUrl);
   const root = doc.createElement('main');
   doc.body.append(root);
   return { document: doc, root, destroy: () => iframe.remove() };
@@ -102,6 +152,13 @@ export function createDomSandboxPort(deps: DomSandboxDeps): SandboxPort {
   if (!isAxeScriptUrl(axeUrl, deps.host.defaultView?.location.origin ?? 'null')) {
     throw new Error('axeUrl must be the same-origin audit-axe.js');
   }
+  const origin = deps.host.defaultView?.location.origin ?? 'null';
+  const catalogUrl = deps.catalogUrl === undefined ? undefined : new URL(deps.catalogUrl, deps.host.baseURI).href;
+  if (catalogUrl !== undefined) {
+    if (!isCatalogScriptUrl(catalogUrl, origin)) throw new Error('catalogUrl must be the same-origin shapeshift.js');
+    catalogUrls.add(catalogUrl);
+  }
+  const own: DomSandboxDeps = catalogUrl === undefined ? deps : { ...deps, catalogUrl };
   return {
     async open(spec): Promise<AuditFrame> {
       const iframe = deps.host.createElement('iframe');
@@ -109,7 +166,7 @@ export function createDomSandboxPort(deps: DomSandboxDeps): SandboxPort {
       iframe.tabIndex = -1;
       park(iframe, spec);
       try {
-        return await setUp(iframe, spec, deps);
+        return await setUp(iframe, spec, own);
       } catch (e) {
         iframe.remove(); // a failed open must not leave a frame behind
         throw e;

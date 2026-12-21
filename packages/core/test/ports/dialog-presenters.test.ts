@@ -95,6 +95,32 @@ describe('confirm dialog request (from resolved copy only)', () => {
   });
 });
 
+describe('a disclosed earlier action shares the next dialog (D-67, D-91)', () => {
+  const disclosed = (): ConfirmRequest => ({ action: 'release_hold', effect: 'write', reviewDetails: {}, site: 'https://hotel.test', disclosed: true });
+  const hold = (): ConfirmRequest => ({ action: 'hold_room', effect: 'write', reviewDetails: {}, site: 'https://hotel.test' });
+
+  it('shows one dialog: the new write\'s, with a paragraph saying the earlier step is undone first', async () => {
+    const { host, getHost, copy } = setup();
+    expect(await createDialogConfirm(getHost, copy)([disclosed(), hold()])).toBe(true);
+    expect(host.requests).toHaveLength(1);
+    expect(host.requests[0]?.paragraphs).toContain('First, this undoes an earlier step you made on this site.');
+    expect(host.requests[0]?.heading).toBe('Make this change?');
+  });
+
+  it('a No stops everything: still one dialog', async () => {
+    const { host, getHost, copy } = setup();
+    host.answer = 'decline';
+    expect(await createDialogConfirm(getHost, copy)([disclosed(), hold()])).toBe(false);
+    expect(host.requests).toHaveLength(1);
+  });
+
+  it('a disclosed item with nothing after it throws, so the runtime\'s own dialog decides', async () => {
+    const { host, getHost, copy } = setup();
+    await expect(createDialogConfirm(getHost, copy)([disclosed()])).rejects.toThrow();
+    expect(host.requests).toHaveLength(0);
+  });
+});
+
 describe('a peer\'s item (D-76): generic words and a visible host, never the site\'s own wording', () => {
   const foreign = (over: Partial<ConfirmRequest> = {}): ConfirmRequest =>
     confirmReq({ site: 'https://taxi.test', reviewDetails: {}, foreign: true, ...over });

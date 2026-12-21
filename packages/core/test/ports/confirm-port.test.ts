@@ -102,6 +102,38 @@ describe('confirm-port', () => {
 });
 
 // D-76: a confirm names the origin it is for. Core, not the site, decides which origins may be asked.
+describe('a disclosed earlier action (D-67, D-91)', () => {
+  const undo: RuntimeConfirmItem = { ...item, action: 'release_hold', effect: 'write' };
+  const hold: RuntimeConfirmItem = { ...item, action: 'hold_room', effect: 'write' };
+
+  it('marks the first item disclosed, asks the site for review lines only for the one that follows, and presents both at once', async () => {
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const { handler, reviewDetails } = make(presenter);
+    expect(await handler([undo, hold], { disclosed: 1 })).toBe(true);
+    expect(presenter).toHaveBeenCalledTimes(1);
+    expect(presenter.mock.calls[0]?.[0]).toEqual([
+      { action: 'release_hold', effect: 'write', site: 'https://hotel.test', reviewDetails: {}, disclosed: true },
+      { action: 'hold_room', effect: 'write', site: 'https://hotel.test', reviewDetails: details },
+    ]);
+    expect(reviewDetails).toHaveBeenCalledTimes(1);
+    expect(reviewDetails).toHaveBeenCalledWith(hold);
+  });
+
+  it('without the option nothing is marked: the same two items are two plain requests', async () => {
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const { handler } = make(presenter);
+    await handler([undo, hold]);
+    expect(presenter.mock.calls[0]?.[0].some((r) => r.disclosed === true)).toBe(false);
+  });
+
+  it('the last item is never disclosed, whatever the count says', async () => {
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const { handler } = make(presenter);
+    await handler([hold], { disclosed: 1 });
+    expect(presenter.mock.calls[0]?.[0][0]?.disclosed).toBeUndefined();
+  });
+});
+
 describe('foreign origins (D-76)', () => {
   const peer = (over: Partial<RuntimeConfirmItem> = {}): RuntimeConfirmItem => ({ ...item, origin: 'https://taxi.test', ...over });
 

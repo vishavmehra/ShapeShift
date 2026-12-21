@@ -82,9 +82,9 @@ export function createRunner(d: {
       return true;
     }
     settle(undo, asked.event.id, out.first);
-    // Released: the flow has stepped back to the screen before the hold. Make the new one.
+    // Released. On the write step itself the flow stays put (flow/reducer unwind); if it stepped back, go forward again.
     if (out.first.receipt.status !== 'succeeded' || refusal(out.first.receipt.output) !== undefined) return true;
-    if (!store.dispatch({ type: 'StepEntered', stepId: step }).ok) return true;
+    if (store.state().step !== step && !store.dispatch({ type: 'StepEntered', stepId: step }).ok) return true;
     const again = store.dispatch({ type: 'ActionRequested', action, idemKey: await idemKey(job) });
     if (!again.ok) return true;
     settle(action, again.event.id, out);

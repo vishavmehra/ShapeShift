@@ -130,6 +130,15 @@ describe('enqueue', () => {
     }
   });
 
+  it('passes an earlier action (D-91) to the run, and it is not part of the idempotency key', async () => {
+    const run = vi.fn<RunDirect>(async () => outcome('succeeded', 'write', 'hold_room'));
+    const q = createActionQueue({ run });
+    const first = { action: 'release_hold', args: { holdId: 'H-1' } };
+    await q.enqueue(job({ action: 'hold_room', first }));
+    expect(run).toHaveBeenLastCalledWith('hold_room', job().args, undefined, first);
+    expect(await idemKey(job({ action: 'hold_room', first }))).toBe(await idemKey(job({ action: 'hold_room' })));
+  });
+
   it('passes slyData to the run, and a throwing run does not wedge the queue', async () => {
     const run = vi.fn<RunDirect>()
       .mockRejectedValueOnce(new Error('boom'))

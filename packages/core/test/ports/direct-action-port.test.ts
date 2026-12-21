@@ -255,3 +255,59 @@ describe('runDirect marks itself in flight (D-79)', () => {
     expect(t.activity.active()).toBe(false);
   });
 });
+
+describe('runDirect with an earlier action (D-67, D-91): one plan, one dialog', () => {
+  function pair(release: () => unknown = () => ({ ok: true })) {
+    const engine = new FakeEngine();
+    const releaseRun = vi.fn(release);
+    const holdRun = vi.fn(() => ({ holdId: 'H-2' }));
+    engine.register({ name: 'release_hold', effect: 'write', execute: releaseRun });
+    engine.register({ name: 'hold_room', effect: 'write', execute: holdRun });
+    const confirm = vi.fn<RuntimeConfirmHandler>(async () => true);
+    engine.onActionConfirm = confirm;
+    const execute = vi.spyOn(engine.actions, 'execute');
+    const { runDirect } = createDirectActionPort({ engine: asEngine(engine), newId: () => 'inv' });
+    const go = () => runDirect('hold_room', { room: 'garden' }, {}, { action: 'release_hold', args: { holdId: 'H-1' } });
+    return { engine, releaseRun, holdRun, confirm, execute, go };
+  }
+
+  it('asks once for both, saying the first is disclosed, runs them in order in one execute', async () => {
+    const t = pair();
+    const out = await t.go();
+    expect(t.confirm).toHaveBeenCalledTimes(1);
+    const [items, opts] = t.confirm.mock.calls[0] as unknown as [{ action: string }[], { disclosed?: number }];
+    expect(items.map((i) => i.action)).toEqual(['release_hold', 'hold_room']);
+    expect(opts).toEqual({ disclosed: 1 });
+    expect(t.execute).toHaveBeenCalledTimes(1);
+    expect(t.engine.actions.ran.map((r) => r.name)).toEqual(['release_hold', 'hold_room']);
+    expect(out.receipt).toMatchObject({ action: 'hold_room', status: 'succeeded' });
+    expect(out.first?.receipt).toMatchObject({ action: 'release_hold', status: 'succeeded' });
+  });
+
+  it('No on the one dialog: neither runs, both are cancelled', async () => {
+    const t = pair();
+    t.confirm.mockResolvedValue(false);
+    const out = await t.go();
+    expect(t.releaseRun).not.toHaveBeenCalled();
+    expect(t.holdRun).not.toHaveBeenCalled();
+    expect(out.receipt.status).toBe('cancelled');
+    expect(out.first?.receipt.status).toBe('cancelled');
+  });
+
+  it('a release the site refuses ({ok:false}) blocks the new write: it never runs, FIRST_FAILED with the release attached', async () => {
+    const t = pair(() => ({ ok: false, code: 'HOLD_GONE', reason: 'x' }));
+    const out = await t.go();
+    expect(t.holdRun).not.toHaveBeenCalled();
+    expect(out.receipt).toMatchObject({ status: 'error', code: DIRECT_ERROR_CODES.firstFailed });
+    expect(out.first?.receipt.action).toBe('release_hold');
+  });
+
+  it('a release that throws is unknown (never retried) and the new write does not run', async () => {
+    const t = pair(() => { throw new Error('lost'); });
+    const out = await t.go();
+    expect(t.releaseRun).toHaveBeenCalledTimes(1);
+    expect(t.holdRun).not.toHaveBeenCalled();
+    expect(out.first?.receipt.status).toBe('unknown');
+    expect(out.receipt.status).not.toBe('succeeded');
+  });
+});

@@ -88,14 +88,22 @@ export function startSiteMode(d: SiteModeDeps): SiteMode {
   };
   const text = (): CopyText => d.copyFor(derived.tokens.locale);
 
+  /** The failure line: the site's own `status.reason.<CODE>` if it has one for the last refusal, else the generic one. */
+  function failedKey(): string {
+    const code = runner.failure();
+    return code !== undefined && text()(`status.reason.${code}`) !== undefined ? `status.reason.${code}` : STATUS.failed;
+  }
+  /** A refused or failed undo or extend leaves the flow where it was (flow/reducer), so the receipt is what says it failed. */
+  function sideFailed(s: FlowState): boolean {
+    const at = ix.byId.get(s.step);
+    return at?.kind === 'write' && [at.undo, at.extend].some((a) => a !== undefined && s.receipts[a]?.status === 'error');
+  }
   function statusKey(s: FlowState): string | null {
-    if (s.phase === 'failed') {
-      const code = runner.failure();
-      return code !== undefined && text()(`status.reason.${code}`) !== undefined ? `status.reason.${code}` : STATUS.failed;
-    }
+    if (s.phase === 'failed') return failedKey();
     if (s.phase === 'running') return STATUS.running;
     if (s.phase === 'reconciling') return STATUS.reconciling;
     if (s.phase === 'still_unknown') return STATUS.still_unknown;
+    if (s.phase === 'collecting' && sideFailed(s)) return failedKey();
     return s.notice === null ? null : STATUS[s.notice];
   }
   function showStatus(s: FlowState): void {
