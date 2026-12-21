@@ -31,11 +31,26 @@ type Outcome = Patch | Rejection;
 type Handler<E extends FlowEvent> = (ix: GraphIndex, s: FlowState, e: E) => Outcome;
 
 const INTERACTIVE = new Set(['collect', 'choose', 'info', 'review']);
+/** Steps whose answers the visitor can change from the review screen. */
+const EDITABLE = new Set(['collect', 'choose']);
+/** Steps that ran an action on the answers before them: changing an answer under one would leave it stale. */
+const RAN = new Set(['read', 'write', 'irreversible', 'info']);
 const AUTO_ADVANCE = new Set(['read', 'write', 'irreversible']);
 
 /** Step the engine moves to after `s` finishes: next of the current step, or of the reconciled one. */
 const successor = (ix: GraphIndex, s: FlowState): StepId | null =>
   nextOf(ix.byId.get(s.step === RECONCILE ? (s.resume ?? '') : s.step));
+
+/** Where Back or Change lands: the review it came from if nothing after `to` ran an action, else nowhere (walk on as usual). */
+function returnAfter(ix: GraphIndex, s: FlowState, to: StepId, at: number): StepId | null {
+  const origin = ix.byId.get(s.step)?.kind === 'review' ? s.step : s.returnTo;
+  const kind = (id: StepId): string => ix.byId.get(id)?.kind ?? '';
+  if (origin === null || !EDITABLE.has(kind(to))) return null;
+  return s.trail.slice(at + 1).some((id) => RAN.has(kind(id))) ? null : origin;
+}
+
+/** A step left behind goes last in the trail, once: editing and coming back never grows it. */
+const visit = (trail: readonly StepId[], id: StepId): StepId[] => [...trail.filter((t) => t !== id), id];
 
 const answered = (ix: GraphIndex, s: FlowState): boolean => {
   const step = ix.byId.get(s.step);
@@ -55,7 +70,7 @@ function toReview(ix: GraphIndex, s: FlowState, action: string, notice: Notice):
   const review = ix.reviewFor.get(action);
   if (review === undefined) return 'not_allowed';
   const at = s.trail.lastIndexOf(review);
-  return { step: review, phase: 'collecting', goto: null, notice, resume: null, trail: at < 0 ? s.trail : s.trail.slice(0, at) };
+  return { step: review, phase: 'collecting', goto: null, notice, resume: null, returnTo: null, trail: at < 0 ? s.trail : s.trail.slice(0, at) };
 }
 
 /** The write an undo or extend action belongs to. */
@@ -73,7 +88,7 @@ function unwind(ix: GraphIndex, s: FlowState, write: StepId, writeAction: Action
   while (i >= 0 && !INTERACTIVE.has(ix.byId.get(s.trail[i] ?? '')?.kind ?? '')) i--;
   const receipts: Record<ActionName, ReceiptSummary> = { ...s.receipts, [undo.action]: undo };
   delete receipts[writeAction];
-  return { inflight: null, receipts, step: i >= 0 ? (s.trail[i] ?? ix.first) : ix.first, trail: s.trail.slice(0, Math.max(i, 0)), phase: 'collecting', notice: null };
+  return { inflight: null, receipts, step: i >= 0 ? (s.trail[i] ?? ix.first) : ix.first, trail: s.trail.slice(0, Math.max(i, 0)), phase: 'collecting', notice: null, returnTo: null };
 }
 
 const stepEntered: Handler<Extract<FlowEvent, { type: 'StepEntered' }>> = (ix, s, e) => {
@@ -84,18 +99,22 @@ const stepEntered: Handler<Extract<FlowEvent, { type: 'StepEntered' }>> = (ix, s
     return { step: RECONCILE, phase: 'reconciling', goto: null, resume: s.step, trail: [...s.trail, s.step], notice: null };
   }
   if (!ix.byId.has(to)) return 'unknown_step';
-  const fresh = { phase: 'collecting', goto: null, notice: null, proposed: null } as const;
+  const fresh = { phase: 'collecting', goto: null, notice: null, proposed: null, returnTo: null } as const;
   if (s.applied === 0 && to === s.step) return { ...fresh }; // the log opens with the first step
   if (s.phase === 'unknown' || s.phase === 'reconciling') return 'not_allowed';
   const cur = ix.byId.get(s.step);
   if (cur?.kind === 'result') return 'not_allowed'; // booked: no way back into the flow
-  const push = s.step === RECONCILE ? s.trail : [...s.trail, s.step];
+  const push = s.step === RECONCILE ? s.trail : visit(s.trail, s.step);
   if (s.phase === 'done') return s.goto === to ? { ...fresh, step: to, trail: push } : 'not_allowed';
   if (s.phase === 'collecting' && to === successor(ix, s) && s.step !== RECONCILE && forwardOk(ix, s)) return { ...fresh, step: to, trail: push };
   const at = s.trail.lastIndexOf(to);
   const target = ix.byId.get(to);
-  if (at >= 0 && target && INTERACTIVE.has(target.kind)) return { ...fresh, step: to, trail: s.trail.slice(0, at) };
-  return 'not_allowed';
+  if (at < 0 || !target || !INTERACTIVE.has(target.kind)) return 'not_allowed';
+  // Never edit while an outcome is unknown, by Change or by going back (the undo guard, R3).
+  if (s.unresolved !== null && EDITABLE.has(target.kind)) return 'unresolved';
+  const back = returnAfter(ix, s, to, at);
+  // Change keeps the trail (the steps that stay behind can be changed too); an ordinary move back cuts it.
+  return { ...fresh, step: to, returnTo: back, trail: back !== null && s.returnTo === null ? visit(s.trail, s.step) : s.trail.slice(0, at) };
 };
 
 const fieldAnswered: Handler<Extract<FlowEvent, { type: 'FieldAnswered' }>> = (ix, s, e) => {

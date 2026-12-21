@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:shapeshift:schema:site-spec:1",
+  "title": "SHAPESHIFT site spec v1 (sites/<site>/shapeshift-spec.json)",
+  "description": "The copy keys and counts a FlowStep and the action schemas cannot give (D-69): field labels and hints, button labels, title placeholders, the cards of a choice, the groups of a review and the text of an info or result screen. Keys and data paths only, never text. Strict, no $data and no custom keywords, so the validator can be precompiled. Cross-file rules (fields exist, keys are in the copy table, every form step builds) live in flow/site-spec.ts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "labels": {
+      "$ref": "#/$defs/keyByField"
+    },
+    "hints": {
+      "$ref": "#/$defs/keyByField"
+    },
+    "submit": {
+      "$ref": "#/$defs/keyByStep"
+    },
+    "titleParams": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "#/$defs/stepId"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/params"
+      }
+    },
+    "choices": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "#/$defs/fieldName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/choice"
+      }
+    },
+    "cancel": {
+      "$ref": "#/$defs/keyByStep"
+    },
+    "review": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "#/$defs/stepId"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 8,
+        "items": {
+          "$ref": "#/$defs/reviewGroup"
+        }
+      }
+    },
+    "info": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "#/$defs/stepId"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/info"
+      }
+    }
+  },
+  "$defs": {
+    "copyKey": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9_.]+$"
+    },
+    "stepId": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9_]{0,63}$"
+    },
+    "fieldName": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+      "not": {
+        "enum": [
+          "__proto__",
+          "prototype",
+          "constructor"
+        ]
+      }
+    },
+    "keyByField": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "#/$defs/fieldName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/copyKey"
+      }
+    },
+    "keyByStep": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "#/$defs/stepId"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/copyKey"
+      }
+    },
+    "params": {
+      "description": "Placeholder id (N number, D date, P name, T term) to the data it is filled from.",
+      "type": "object",
+      "maxProperties": 8,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[NDPT][0-9]+$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^\\$data(\\.[A-Za-z0-9_]+)+$"
+      }
+    },
+    "choice": {
+      "description": "A choice's cards: lines under the title, the button, the 'more' control and the most options shown.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lines": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/copyKey"
+          }
+        },
+        "button": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "more": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        }
+      }
+    },
+    "dataPath": {
+      "type": "string",
+      "pattern": "^\\$data(\\.[A-Za-z0-9_]+)+$"
+    },
+    "fieldPath": {
+      "description": "A plain path into an action's output, for example get_room_details.accessibility.",
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$"
+    },
+    "keyOrData": {
+      "type": "string",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/copyKey"
+        },
+        {
+          "$ref": "#/$defs/dataPath"
+        }
+      ]
+    },
+    "reviewGroup": {
+      "description": "One group of a review: the lines it shows, the step that owns it, and the label of its Change control (needs a step).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "lines"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/stepId"
+        },
+        "step": {
+          "$ref": "#/$defs/stepId"
+        },
+        "change": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/reviewLine"
+          }
+        }
+      }
+    },
+    "reviewLine": {
+      "description": "A token-free term key and the value it labels (a data path, or a key for fixed text).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "term",
+        "value"
+      ],
+      "properties": {
+        "term": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "value": {
+          "$ref": "#/$defs/keyOrData"
+        },
+        "kind": {
+          "enum": [
+            "text",
+            "price",
+            "total"
+          ]
+        }
+      }
+    },
+    "info": {
+      "description": "An info or result screen: its text in order, and long text kept under More details.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "blocks"
+      ],
+      "properties": {
+        "blocks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text",
+            "fields"
+          ],
+          "properties": {
+            "text": {
+              "$ref": "#/$defs/copyKey"
+            },
+            "fields": {
+              "type": "array",
+              "maxItems": 16,
+              "items": {
+                "$ref": "#/$defs/fieldPath"
+              }
+            }
+          }
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/keyOrData"
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        }
+      }
+    }
+  }
+}

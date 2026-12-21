@@ -42,6 +42,20 @@ describe('thresholds (config-and-thresholds.md)', () => {
     expect(validateThresholds({ ...T, TEXT_SCALE_MAX: 1 })).toContain('TEXT_SCALE_MAX out of range');
   });
 
+  it('compile and audit limits (D-71): the plan size cap and the audit timeout', () => {
+    expect([T.PLAN_MAX_BYTES, T.AUDIT_TIMEOUT_MS]).toEqual([4_096, 4_000]);
+    expect([ns.PLAN_MAX_BYTES, ns.AUDIT_TIMEOUT_MS]).toEqual([4_096, 4_000]);
+    for (const [k, lo, hi] of [['PLAN_MAX_BYTES', 2_048, 16_384], ['AUDIT_TIMEOUT_MS', 2_000, 10_000]] as const) {
+      expect(validateThresholds({ ...T, [k]: lo })).toEqual([]);
+      expect(validateThresholds({ ...T, [k]: hi })).toEqual([]);
+      expect(validateThresholds({ ...T, [k]: lo - 1 })).toContain(`${k} out of range`);
+      expect(validateThresholds({ ...T, [k]: hi + 1 })).toContain(`${k} out of range`);
+      expect(validateThresholds({ ...T, [k]: Number.NaN })).toContain(`${k} out of range`);
+    }
+    // The hard kill must outlast the p95 budget it guards, or every slow screen would be killed.
+    expect(T.AUDIT_TIMEOUT_MS).toBeGreaterThan(T.AUDIT_BUDGET_MS);
+  });
+
   it('rejects broken interactions and unsorted target sizes', () => {
     expect(validateThresholds({ ...T, HOLD_DURATION_MS: 300_000 })).toContain('HOLD_WARNING_MS must not exceed HOLD_DURATION_MS');
     expect(validateThresholds({ ...T, TARGET_SIZES_PX: [64, 48] })).not.toEqual([]);

@@ -64,6 +64,7 @@ function assertShape(s: FlowState): void {
   if (s.phase === 'running') expect(s.inflight).not.toBeNull();
   if (s.goto !== null) expect(['done', 'unknown']).toContain(s.phase);
   expect(Number.isInteger(s.gen) && s.gen >= 0).toBe(true);
+  if (s.returnTo !== null) expect(stepIds.has(s.returnTo)).toBe(true);
 }
 
 describe('PR-01: the reducer never throws on any event sequence', () => {
@@ -215,7 +216,7 @@ describe('R3 model check: exhaustive from an unknown outcome', () => {
     const WRITES = new Set(['book_room', 'hold_room', 'release_hold', 'extend_hold']);
     // States that differ only in facts the rules never read (other receipts, counters) are the same state.
     const key = (s: FlowState, settled: boolean): string =>
-      JSON.stringify([s.step, s.phase, s.goto, s.trail, s.unresolved, s.resume, s.inflight, s.receipts['hold_room']?.status, s.receipts['book_room']?.status, settled]);
+      JSON.stringify([s.step, s.phase, s.goto, s.trail, s.unresolved, s.resume, s.returnTo, s.inflight, s.receipts['hold_room']?.status, s.receipts['book_room']?.status, settled]);
     const seen = new Set<string>();
     const queue: [FlowState, boolean][] = [[store.state(), false]];
     let bookedAgain = 0;
@@ -231,6 +232,8 @@ describe('R3 model check: exhaustive from an unknown outcome', () => {
         const event = { ...input, id: 'e', t: 0, ...(input.type === 'StepEntered' ? { at: 0 } : {}) };
         const r = apply(graph, s, event);
         if (r.rejected) continue;
+        // D-75: while an outcome is unknown nothing can be edited, by Change or by going back.
+        if (r.state.unresolved !== null && input.type === 'StepEntered') expect(['collect', 'choose']).not.toContain(graph.steps.find((x) => x.id === r.state.step)?.kind);
         if (input.type === 'ActionRequested' && input.action === 'book_room' && !settled) bookedAgain += 1;
         const nowSettled = settled || (input.type === 'ReconcileResult' && input.outcome === 'not_found');
         // A booking that was found is final: nothing may book again even after not_found elsewhere.

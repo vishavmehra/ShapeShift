@@ -1,22 +1,16 @@
 // FlowStep to StepSpec adapter (D-50 reference viewport is the caller's business: it is a SolveInput field).
 import fc from 'fast-check';
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SPEC_KEYS, buildStepSpec } from '../../src/flow/step-spec';
-import type { SpecCopy, StepSpecContext, StepSpecResult } from '../../src/flow/step-spec';
+import { FLOW_INTENTS, SPEC_KEYS, buildStepSpec } from '../../src/flow/step-spec';
+import type { SpecCopy, StepSpecContext } from '../../src/flow/step-spec';
 import { solve } from '../../src/layout/solver';
+import type { StepSpec } from '../../src/layout/spec';
 import type { ActionContract, CollectField, CopyKey, FlowGraph, PlanParams, StepId } from '../../src/types';
 import { FULL_CATALOG, derivedFor } from '../layout/fixtures';
+import { engineCopy, hasCopy } from './copy-tables';
 import { hotelActions, hotelGraph } from './hotel';
 
 const key = (s: string): CopyKey => s as CopyKey;
-const hotelCopy = JSON.parse(readFileSync(new URL('../../../../sites/hotel/copy/en.json', import.meta.url), 'utf8')) as Record<string, unknown>;
-const engineCopy = JSON.parse(readFileSync(new URL('../../src/copy/en.json', import.meta.url), 'utf8')) as Record<string, unknown>;
-// The three generic keys (action.continue.label, action.next.label, action.choose.label) are not in
-// any copy table yet; the report lists them. Everything else must exist in the real tables.
-const GENERIC = new Set<string>(Object.values(SPEC_KEYS));
-const hasCopy = (k: CopyKey): boolean => GENERIC.has(k) || k in hotelCopy || k in engineCopy;
-
 const HOTEL_COPY: SpecCopy = {
   labels: { guestName: key('step.name.title'), guestEmail: key('step.email.title') },
   submit: { guests: key('step.search.button') },
@@ -25,15 +19,16 @@ const HOTEL_COPY: SpecCopy = {
 };
 const hotelCtx = (over: Partial<StepSpecContext> = {}): StepSpecContext => ({ graph: hotelGraph(), actions: hotelActions, copy: HOTEL_COPY, hasCopy, ...over });
 
-function specOf(id: StepId, ctx = hotelCtx()): Extract<StepSpecResult, { ok: true }> {
+function specOf(id: StepId, ctx = hotelCtx()): { spec: StepSpec } {
   const r = buildStepSpec(id, ctx);
   if (!r.ok) throw new Error(r.errors.map((e) => e.detail).join('; '));
-  return r;
+  if (r.spec.kind === 'review' || r.spec.kind === 'info') throw new Error(`${id} is not a form`);
+  return { spec: r.spec };
 }
 
 describe('hotel steps', () => {
   it('dates: one date field labelled by the step title', () => {
-    const { spec, vault } = specOf('dates');
+    const { spec } = specOf('dates');
     expect(spec).toMatchObject({
       step: 'dates',
       title: 'step.dates.title',
@@ -41,7 +36,7 @@ describe('hotel steps', () => {
       submit: { label: SPEC_KEYS.continue, action: '$flow.continue' },
       advance: { label: SPEC_KEYS.next, action: '$flow.next' },
     });
-    expect(vault).toEqual([]);
+    expect(spec.fields.some((f) => f.vault)).toBe(false);
   });
 
   it('nights and guests: numbers with the schema bounds; the last collect step submits as "show rooms"', () => {
@@ -52,12 +47,12 @@ describe('hotel steps', () => {
   });
 
   it('guest_details: two vault fields, text inputs with email type and autocomplete, both marked vault', () => {
-    const { spec, vault } = specOf('guest_details');
+    const { spec } = specOf('guest_details');
     expect(spec.fields).toMatchObject([
       { name: 'guestName', kind: 'text', label: 'step.name.title', inputType: 'text', autocomplete: 'name', required: true },
       { name: 'guestEmail', kind: 'text', label: 'step.email.title', inputType: 'email', autocomplete: 'email', required: true },
     ]);
-    expect(vault).toEqual(['guestName', 'guestEmail']);
+    expect(spec.fields.map((f) => f.vault)).toEqual([true, true]);
   });
 
   it('choose_room: a choice field fed from the search output', () => {
@@ -163,6 +158,11 @@ const deepFreeze = <T>(v: T): T => {
   return v;
 };
 
+const formOf = (r: Extract<ReturnType<typeof buildStepSpec>, { ok: true }>): StepSpec => {
+  if (r.spec.kind === 'review' || r.spec.kind === 'info') throw new Error('not a form');
+  return r.spec;
+};
+
 describe('properties', () => {
   it('every collect field appears exactly once, in order; none is invented; vault fields are marked vault', () => {
     fc.assert(
@@ -174,16 +174,17 @@ describe('properties', () => {
           const r = buildStepSpec(step.id, ctx);
           expect(r.ok).toBe(true);
           if (!r.ok) continue;
+          const spec = formOf(r);
           const names = step.fields.map((f) => f.name);
-          expect(r.spec.fields.map((f) => f.name)).toEqual(names); // exactly once, same order, none invented
-          expect(new Set(r.spec.fields.map((f) => f.name)).size).toBe(names.length);
-          expect(r.vault).toEqual(step.fields.filter((f) => 'vault' in f).map((f) => f.name));
-          for (const f of r.spec.fields) {
+          expect(spec.fields.map((f) => f.name)).toEqual(names); // exactly once, same order, none invented
+          expect(new Set(spec.fields.map((f) => f.name)).size).toBe(names.length);
+          expect(spec.fields.filter((f) => f.vault).map((f) => f.name)).toEqual(step.fields.filter((f) => 'vault' in f).map((f) => f.name));
+          for (const f of spec.fields) {
             const src = step.fields.find((s) => s.name === f.name) as CollectField;
             if ('vault' in src) expect(f).toMatchObject({ kind: 'text', required: true, ...(src.autocomplete ? { autocomplete: src.autocomplete } : {}) });
             else expect(['text', 'number', 'date']).toContain(f.kind);
           }
-          expect(r.spec.step).toBe(step.id);
+          expect(spec.step).toBe(step.id);
           expect(buildStepSpec(step.id, ctx)).toEqual(r); // pure: same input, same output, input untouched
         }
       }),
@@ -198,7 +199,7 @@ describe('properties', () => {
         const r = buildStepSpec('s0', { graph, actions: ACTIONS, copy: { labels } });
         expect(r.ok).toBe(true);
         if (!r.ok) return;
-        const f = r.spec.fields[0]!;
+        const f = formOf(r).fields[0]!;
         const props = ACTIONS.find((a) => a.name === action)!.inputSchema['properties'] as Record<string, Record<string, unknown>>;
         const s = props[arg]!;
         expect(f.kind).toBe(s['format'] === 'date' ? 'date' : s['type'] === 'string' ? 'text' : 'number');
@@ -225,5 +226,26 @@ describe('properties', () => {
       }),
       { numRuns: 50 },
     );
+  });
+});
+
+describe('flow intents: the names a $flow binding may carry besides actions (I2)', () => {
+  it('are the five with a generic label key plus cancel (its label is the site\'s); every generic key is in the core copy bound to its intent', () => {
+    expect([...FLOW_INTENTS].sort()).toEqual(['back', 'cancel', 'change', 'choose', 'continue', 'next']);
+    expect(Object.keys(SPEC_KEYS).sort()).toEqual([...FLOW_INTENTS].filter((i) => i !== 'cancel').sort());
+    for (const [intent, k] of Object.entries(SPEC_KEYS)) expect(engineCopy[k], k).toMatchObject({ boundTo: intent });
+  });
+
+  it('every binding the adapter writes is a $flow intent in that set (the real hotel steps)', () => {
+    const graph = hotelGraph();
+    const ids = graph.steps.filter((x) => x.kind === 'collect' || x.kind === 'choose').map((x) => x.id);
+    for (const id of ids) {
+      const { spec } = specOf(id);
+      const bindings = [spec.submit.action, spec.advance.action, ...spec.fields.flatMap((f) => (f.action ? [f.action] : []))];
+      for (const b of bindings) {
+        expect(b.startsWith('$flow.'), b).toBe(true);
+        expect(FLOW_INTENTS.has(b.slice('$flow.'.length)), b).toBe(true);
+      }
+    }
   });
 });

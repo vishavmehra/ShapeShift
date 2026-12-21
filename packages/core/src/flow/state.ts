@@ -42,6 +42,8 @@ export interface FlowState {
   readonly unresolved: ActionName | null;
   /** Irreversible step that went to reconcile. */
   readonly resume: StepId | null;
+  /** Review step to return to once the edited step is done (Change, D-75); null on every other path. */
+  readonly returnTo: StepId | null;
   readonly notice: Notice | null;
   readonly preset: PresetId | null;
   /** Step the Concierge suggested for the current turn. The visitor still has to tap. */
@@ -124,6 +126,7 @@ export function initialState(graph: FlowGraph): FlowState {
     receipts: {},
     unresolved: null,
     resume: null,
+    returnTo: null,
     notice: null,
     preset: null,
     proposed: null,

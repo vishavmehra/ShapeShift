@@ -75,7 +75,7 @@ export function candidates(graph: FlowGraph, s: FlowState, leak?: string, everyw
   const step = graph.steps.find((x) => x.id === s.step);
   const out: FlowEventInput[] = [{ type: 'ModeChanged', preset: 'large-simple' }, { type: 'ConciergeProposed', stepId: 'review', gen: s.gen }, { type: 'TurnAbandoned', gen: s.gen, reason: 'user' }];
   if (step && 'next' in step) out.push({ type: 'StepEntered', stepId: step.next });
-  for (const id of s.trail.slice(-2)) out.push({ type: 'StepEntered', stepId: id });
+  for (const id of new Set(s.trail)) out.push({ type: 'StepEntered', stepId: id }); // every screen behind: Back and Change
   out.push({ type: 'StepEntered', stepId: 'reconcile' });
   const names = step?.kind === 'collect' ? step.fields.map((f) => f.name) : step?.kind === 'choose' ? [step.field] : [];
   for (const f of names) {

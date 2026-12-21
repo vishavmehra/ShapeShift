@@ -56,6 +56,10 @@ export const SPOKEN_FIRST_SENTENCE_MS = 4_000; // §6 p95
 export const CORE_GZIP_KB = 120; // §6 core bundle size
 export const LONG_TASK_MAX_MS = 200; // §6 input responsiveness
 
+// ---- Compile and audit limits (D-71) ---------------------------------------------------------
+export const PLAN_MAX_BYTES = 4_096; // api-contracts §5 "Size <= 4 KB": a ScreenPlan larger than this is refused
+export const AUDIT_TIMEOUT_MS = 4_000; // hard stop for the sandboxed audit; AUDIT_BUDGET_MS is the p95 it guards
+
 // ---- §8 Steward and privacy ----------------------------------------------------------------
 export const PRESET_PREFIX_MAX_CHARS = 40; // §8 the preset tag stays short; consent shows the full request text (D-49)
 export const PLAN_CACHE_DAYS = 7; // §8 local plans refresh weekly
@@ -90,6 +94,7 @@ export const T = {
   TEXT_SCALE_MIN, TEXT_SCALE_MAX,
   FIRST_SCREEN_BUDGET_MS, SHIPPED_CHANGE_BUDGET_MS, LIVE_LAYOUT_BUDGET_MS, AUDIT_BUDGET_MS,
   SPOKEN_FIRST_SENTENCE_MS, CORE_GZIP_KB, LONG_TASK_MAX_MS,
+  PLAN_MAX_BYTES, AUDIT_TIMEOUT_MS,
   PRESET_PREFIX_MAX_CHARS, PLAN_CACHE_DAYS, ANALYTICS_K_MIN,
   ANNOUNCE_MIN_GAP_MS, MAX_LIVE_REGIONS_PER_SCREEN,
   PEER_TABLE_MAX_ROWS_FEW, PEER_TABLE_MAX_ROWS_ALL, PEER_CHOICE_CARDS_MAX, PEER_TEXT_MAX_CHARS,
@@ -127,6 +132,7 @@ const RANGES: Readonly<Record<string, readonly [number, number]>> = {
   LIVE_LAYOUT_BUDGET_MS: [4_000, 8_000], AUDIT_BUDGET_MS: [Number.MIN_VALUE, 250],
   SPOKEN_FIRST_SENTENCE_MS: [3_000, 6_000], CORE_GZIP_KB: [100, 140],
   LONG_TASK_MAX_MS: [Number.MIN_VALUE, 200],
+  PLAN_MAX_BYTES: [2_048, 16_384], AUDIT_TIMEOUT_MS: [2_000, 10_000], // D-71
   PRESET_PREFIX_MAX_CHARS: POS,
   PLAN_CACHE_DAYS: [1, 30], // no doc range: sanity bound
   ANALYTICS_K_MIN: [20, INF], // P1 floor from the doc value

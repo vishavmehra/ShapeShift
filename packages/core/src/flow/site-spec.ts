@@ -1,0 +1,102 @@
+// Site spec loader (D-69): sites/<site>/shapeshift-spec.json holds the copy keys and counts a
+// FlowStep and the action schemas cannot give. migrate, then validate against site-spec.schema.json
+// (Ajv strict), then, when the flow and contracts are given, check the file against them and build
+// every form step so an incomplete spec fails here and not on a visitor's screen. Pure, synchronous.
+//
+// VERIFY IN BROWSER: as in load.ts, Ajv's runtime compile() needs `new Function`, which the sites'
+// CSP forbids. The default validator is for Node, the CLI and tests; a browser bundle passes a
+// precompiled one (test/flow/site-spec.test.ts proves the schema precompiles and agrees).
+import Ajv2020 from 'ajv/dist/2020';
+import type { ErrorObject } from 'ajv/dist/2020';
+import schema from '../../schemas/site-spec.schema.json';
+import { migrate, SITE_SPEC_CONTRACT } from '../migrate';
+import type { ActionContract, CopyKey, FlowGraph, SsError } from '../types';
+import { buildStepSpec } from './step-spec';
+import type { SpecCopy } from './step-spec';
+
+/** The file: `SpecCopy` plus the version every contract carries. */
+export interface SiteSpec extends SpecCopy {
+  readonly version: 1;
+}
+
+export interface SpecValidator {
+  (data: unknown): boolean;
+  errors?: readonly Pick<ErrorObject, 'instancePath' | 'message'>[] | null;
+}
+
+/** What the file is checked against. `hasCopy` omitted: copy keys are trusted. */
+export interface SiteSpecContext {
+  readonly graph: FlowGraph;
+  readonly actions: readonly ActionContract[];
+  readonly hasCopy?: (key: CopyKey) => boolean;
+}
+
+export type SiteSpecResult =
+  | { readonly ok: true; readonly spec: SiteSpec }
+  | { readonly ok: false; readonly errors: readonly SsError[] };
+
+let runtime: SpecValidator | undefined;
+function runtimeValidator(): SpecValidator {
+  runtime ??= new Ajv2020({ strict: true, allErrors: true }).compile(schema);
+  return runtime;
+}
+
+const err = (detail: string): SsError => ({ code: 'VALIDATION', detail, at: 'flow.site-spec' });
+
+const SCREEN_KINDS: ReadonlySet<string> = new Set(['collect', 'choose', 'review', 'info', 'result']);
+
+/** Rules across files. Messages name places (fields, steps, keys), never text. */
+function lintSiteSpec(spec: SiteSpec, ctx: SiteSpecContext): string[] {
+  const out: string[] = [];
+  const form = ctx.graph.steps.flatMap((s) => (s.kind === 'collect' || s.kind === 'choose' ? [s] : []));
+  const formIds = new Set(form.map((s) => s.id));
+  const screenIds = new Set(ctx.graph.steps.flatMap((s) => (SCREEN_KINDS.has(s.kind) ? [s.id] : [])));
+  const fields = new Set(form.flatMap((s) => (s.kind === 'collect' ? s.fields.map((f) => f.name) : [s.field])));
+  const chooseFields = new Set(form.flatMap((s) => (s.kind === 'choose' ? [s.field] : [])));
+  for (const name of Object.keys(spec.labels ?? {})) if (!fields.has(name)) out.push(`label for ${name}: no such field`);
+  for (const name of Object.keys(spec.hints ?? {})) if (!fields.has(name)) out.push(`hint for ${name}: no such field`);
+  for (const id of Object.keys(spec.submit ?? {})) if (!screenIds.has(id)) out.push(`submit for ${id}: step has no screen`);
+  for (const [id, params] of Object.entries(spec.titleParams ?? {})) {
+    if (!screenIds.has(id)) out.push(`titleParams for ${id}: step has no screen`);
+    for (const [token, path] of Object.entries(params)) {
+      const root = path.split('.')[1] ?? '';
+      if (!ctx.actions.some((a) => a.name === root)) out.push(`titleParams for ${id}: ${token} reads ${root}, which is not an action`);
+    }
+  }
+  for (const name of Object.keys(spec.choices ?? {})) if (!chooseFields.has(name)) out.push(`choices for ${name}: not a choose field`);
+  const kindOf = (id: string): string | undefined => ctx.graph.steps.find((x) => x.id === id)?.kind;
+  for (const id of Object.keys(spec.cancel ?? {})) if (kindOf(id) === undefined) out.push(`cancel for ${id}: no such step`);
+  // A review's values come from the shell's quote, not necessarily an action, so only its owners are checked.
+  for (const [id, groups] of Object.entries(spec.review ?? {})) {
+    if (kindOf(id) !== 'review') out.push(`review for ${id}: not a review step`);
+    for (const g of groups) if (g.step !== undefined && !formIds.has(g.step)) out.push(`review for ${id}: group ${g.id}: step ${g.step} is not a collect or choose step`);
+  }
+  const isAction = (path: string, skip = 0): boolean => ctx.actions.some((a) => a.name === path.split('.')[skip]);
+  for (const [id, info] of Object.entries(spec.info ?? {})) {
+    if (kindOf(id) !== 'info' && kindOf(id) !== 'result') out.push(`info for ${id}: not an info or result step`);
+    const reads = [
+      ...info.blocks.flatMap((b) => [...Object.entries(b.params ?? {}), ...(b.text.startsWith('$') ? [['text', b.text] as const] : [])]),
+      ...(info.details?.fields ?? []).map((f) => ['details', `$data.${f}`] as const),
+    ];
+    for (const [what, path] of reads) if (!isAction(path, 1)) out.push(`info for ${id}: ${what} reads ${path.split('.')[1]}, which is not an action`);
+  }
+  // The proof that the file is enough: every step with a screen builds, with every key in the copy table.
+  for (const s of ctx.graph.steps) {
+    if (!screenIds.has(s.id)) continue;
+    const built = buildStepSpec(s.id, { graph: ctx.graph, actions: ctx.actions, copy: spec, ...(ctx.hasCopy ? { hasCopy: ctx.hasCopy } : {}) });
+    if (!built.ok) out.push(...built.errors.map((e) => e.detail));
+  }
+  return [...new Set(out)];
+}
+
+export function loadSiteSpec(input: unknown, ctx?: SiteSpecContext, validate: SpecValidator = runtimeValidator()): SiteSpecResult {
+  const migrated = migrate(SITE_SPEC_CONTRACT, input);
+  if (!migrated.ok) return { ok: false, errors: [{ ...migrated.error, at: 'flow.site-spec' }] };
+  if (!validate(migrated.value)) {
+    return { ok: false, errors: (validate.errors ?? []).map((e) => err(`${e.instancePath || '/'} ${e.message ?? 'invalid'}`)) };
+  }
+  // The schema mirrors SiteSpec, so a value that passed is one.
+  const spec = migrated.value as SiteSpec;
+  const faults = ctx ? lintSiteSpec(spec, ctx) : [];
+  return faults.length > 0 ? { ok: false, errors: faults.map(err) } : { ok: true, spec };
+}

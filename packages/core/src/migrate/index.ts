@@ -23,6 +23,8 @@ interface Contract {
 
 /** FlowGraph: old versions are rejected with a clear error, the owner regenerates with `infer`. */
 export const FLOW_GRAPH_CONTRACT: Contract = { name: 'FlowGraph', field: 'version', current: 1, steps: [] };
+/** SiteSpec (sites/<site>/shapeshift-spec.json, D-69): old versions are rejected, the owner updates the file. */
+export const SITE_SPEC_CONTRACT: Contract = { name: 'SiteSpec', field: 'version', current: 1, steps: [] };
 /** NeedsProfile: a future version is ignored and onboarding is offered (flow.md F-09). */
 export const PROFILE_CONTRACT: Contract = { name: 'NeedsProfile', field: 'v', current: 1, steps: [] };
 

@@ -30,7 +30,20 @@ export function canAdvance(graph: FlowGraph, state: FlowState, ctx: GuardContext
   const step = ix.byId.get(state.step);
   if (!step || !('next' in step)) return null;
   if (step.kind === 'collect' && ctx.hasVault && step.fields.some((f) => 'vault' in f && !ctx.hasVault?.(f.name))) return null;
-  return why(graph, state, { type: 'StepEntered', stepId: step.next }) === null ? step.next : null;
+  const to = state.returnTo ?? step.next; // after Change the way on is back to review (D-75)
+  return why(graph, state, { type: 'StepEntered', stepId: to }) === null ? to : null;
+}
+
+/**
+ * `$flow.change` (D-75): the step a review group or step argument names, if the visitor may change
+ * it now. The group's id is the id of the step that owns it. Null from any screen but review, for a
+ * step with nothing to answer, and while an outcome is unknown.
+ */
+export function changeTarget(graph: FlowGraph, state: FlowState, arg: string): StepId | null {
+  const ix = indexGraph(graph);
+  const kind = ix.byId.get(arg)?.kind;
+  if (ix.byId.get(state.step)?.kind !== 'review' || (kind !== 'collect' && kind !== 'choose')) return null;
+  return why(graph, state, { type: 'StepEntered', stepId: arg }) === null ? arg : null;
 }
 
 /** The interactive step "back" returns to, or null. */
