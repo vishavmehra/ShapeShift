@@ -86,3 +86,11 @@ test("the notices say what is kept and what the assistant is given (S3-8, S3-9, 
   // D-59: no key of the visitor's own can be used (connect-src 'self'), so the note must not offer one.
   assert.doesNotMatch(note, /your own|\bkey\b|settings/i);
 });
+
+test("no assistant status asks the visitor for a key of their own (D-59)", () => {
+  const copy = readJson("copy/en.json");
+  assert.equal(copy["assistant.status.needsKey"].text, "The assistant is not available right now. You can still use the page directly.");
+  for (const [key, entry] of Object.entries(copy)) {
+    if (key.startsWith("assistant.")) assert.doesNotMatch(entry.text, /\bkey\b|AI model settings|provider/i, `${key} offers a key`);
+  }
+});

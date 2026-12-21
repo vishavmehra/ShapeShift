@@ -201,7 +201,7 @@
   "assistant.status.loading": {
     "text": "Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly."
   },
-  "assistant.status.needsKey": { "text": "The assistant needs your AI provider key. Add it in AI model settings below." },
+  "assistant.status.needsKey": { "text": "The assistant is not available right now. You can still use the page directly." },
   "assistant.status.ready": { "text": "The assistant is connected to this page." },
   "assistant.status.failed": { "text": "The assistant could not load. You can still use the page directly." },
   "assistant.greeting": {
