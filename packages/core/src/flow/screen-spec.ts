@@ -30,7 +30,7 @@ export function buildReview(step: Extract<FlowStep, { kind: 'review' }>, common:
     if (g.lines.length === 0) c.bad(`${step.id}: group ${g.id} has no lines`);
     if (g.change !== undefined && g.step === undefined) c.bad(`${step.id}: group ${g.id} has a change control but no step`);
     const lines = g.lines.map((l) => ({ term: c.key(l.term), value: isBinding(l.value) ? l.value : c.key(l.value as CopyKey), ...opt('kind', l.kind) }));
-    return { id: g.id, lines, ...(g.change === undefined ? {} : { change: { label: c.key(g.change), action: flow('change') } }) } as ReviewGroup;
+    return { id: g.id, ...(g.label === undefined ? {} : { label: c.key(g.label) }), lines, ...(g.change === undefined ? {} : { change: { label: c.key(g.change), action: flow('change') } }) } as ReviewGroup;
   });
   const label = ctx.copy?.submit?.[step.id];
   if (!label) c.bad(`${step.id} has no submit label`);

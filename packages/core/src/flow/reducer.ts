@@ -17,6 +17,7 @@ export type Rejection =
   | 'unknown_action'
   | 'not_allowed' // legal event, wrong moment (guards)
   | 'unresolved' // outcome unknown: never request this action again (R3)
+  | 'undo_first' // a reversible write still stands: release it before making it again (D-91)
   | 'vault_required' // personal field without a vault pointer
   | 'pii_like' // an email or phone number in a plain event value
   | 'cap'; // store only: FLOW_EVENTS_MAX reached
@@ -84,10 +85,12 @@ function sideOf(ix: GraphIndex, action: ActionName): { write: WriteStep; role: '
 
 /** After an undo succeeds: back to the last screen before the write, which no longer stands. */
 function unwind(ix: GraphIndex, s: FlowState, write: StepId, writeAction: ActionName, undo: ReceiptSummary): Patch {
-  let i = s.trail.lastIndexOf(write) - 1;
-  while (i >= 0 && !INTERACTIVE.has(ix.byId.get(s.trail[i] ?? '')?.kind ?? '')) i--;
   const receipts: Record<ActionName, ReceiptSummary> = { ...s.receipts, [undo.action]: undo };
   delete receipts[writeAction];
+  // On the write step itself (the hold is being replaced) nothing is left behind: stay and hold again (D-91).
+  if (s.step === write) return { inflight: null, receipts, phase: 'collecting', notice: null, returnTo: null };
+  let i = s.trail.lastIndexOf(write) - 1;
+  while (i >= 0 && !INTERACTIVE.has(ix.byId.get(s.trail[i] ?? '')?.kind ?? '')) i--;
   return { inflight: null, receipts, step: i >= 0 ? (s.trail[i] ?? ix.first) : ix.first, trail: s.trail.slice(0, Math.max(i, 0)), phase: 'collecting', notice: null, returnTo: null };
 }
 
@@ -145,8 +148,8 @@ const actionRequested: Handler<Extract<FlowEvent, { type: 'ActionRequested' }>> 
   if (s.phase !== 'collecting' && s.phase !== 'failed') return 'not_allowed';
   const side = sideOf(ix, e.action);
   if (side) {
-    // Undo (S-11) and extend (S-54): from any later screen, while the write stands and the booking has not started.
-    const ok = s.unresolved === null && s.receipts[side.write.action]?.status === 'succeeded' && s.trail.includes(side.write.id) && step?.kind !== 'result' && step?.kind !== 'irreversible';
+    // Undo (S-11) and extend (S-54): from any later screen or the write step itself, while the write stands and the booking has not started.
+    const ok = s.unresolved === null && s.receipts[side.write.action]?.status === 'succeeded' && (s.trail.includes(side.write.id) || s.step === side.write.id) && step?.kind !== 'result' && step?.kind !== 'irreversible';
     return ok ? { inflight, phase: 'running', notice: null } : 'not_allowed';
   }
   if (step?.kind === 'info') return step.data_from === e.action ? { inflight, phase: 'running', notice: null } : 'not_allowed';
@@ -154,6 +157,8 @@ const actionRequested: Handler<Extract<FlowEvent, { type: 'ActionRequested' }>> 
   if (step.action !== e.action) return 'not_allowed';
   // R3: while any outcome is unknown, nothing that changes the world runs (so it can never be overwritten).
   if (step.kind !== 'read' && s.unresolved !== null) return 'unresolved';
+  // D-91: a reversible write that still stands is released before it is made again, so there is never a second one.
+  if (step.kind === 'write' && step.undo !== undefined && s.receipts[e.action]?.status === 'succeeded') return 'undo_first';
   if (step.kind === 'irreversible') {
     // I3, S-12: an irreversible action needs its review behind us, and never runs twice.
     const review = ix.reviewFor.get(e.action);

@@ -174,9 +174,8 @@ describe('other action outcomes', () => {
 
   it('a write with an unknown outcome stops with help and is not retried', () => {
     const store = newStore();
-    toReview(store);
-    enter(store, 'guest_details');
-    enter(store, 'room_details');
+    toGuestDetails(store);
+    run(store, 'release_hold'); // a second hold needs the first one released (D-91): start from none
     enter(store, 'hold');
     run(store, 'hold_room', 'unknown');
     expect(store.state()).toMatchObject({ phase: 'still_unknown', unresolved: 'hold_room' });

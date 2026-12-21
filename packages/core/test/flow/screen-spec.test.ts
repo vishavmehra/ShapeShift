@@ -96,6 +96,15 @@ describe('review step', () => {
     expect(spec.groups.flatMap((g) => g.lines.map((l) => l.kind ?? 'text'))).toEqual(['text', 'text', 'text', 'text', 'price', 'price', 'total', 'text']);
   });
 
+  it('a group\'s name (D-95) is its copy key from the site spec, and only the groups that have one carry it', () => {
+    const named = { ...COPY, review: { review: (COPY.review?.['review'] ?? []).map((g) => (g.id === 'policy' ? g : { ...g, label: key(`test.group.${g.id}`) })) } };
+    const spec = built('review', ctx({ copy: named, hasCopy: (k) => hasCopy(k) || k.startsWith('test.group.') }));
+    if (spec.kind !== 'review') throw new Error('kind');
+    expect(spec.groups.map((g) => g.label)).toEqual(['test.group.stay', 'test.group.price', undefined]);
+    expect('label' in (spec.groups[2] ?? {})).toBe(false);
+    expect(errorsOf('review', ctx({ copy: named }))).toMatch(/test\.group\.stay is not in the copy table/);
+  });
+
   it('a group id names the step that owns it, so Change knows where to go', () => {
     expect(changeOwner(COPY, 'review', 'stay')).toBe('dates');
     expect(changeOwner(COPY, 'review', 'price')).toBe('choose_room');

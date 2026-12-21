@@ -56,6 +56,18 @@ describe('thresholds (config-and-thresholds.md)', () => {
     expect(T.AUDIT_TIMEOUT_MS).toBeGreaterThan(T.AUDIT_BUDGET_MS);
   });
 
+  it('text limits (D-93): the longest model-written sentence and the longest peer name', () => {
+    expect([T.MODEL_TEXT_MAX_CHARS, T.PEER_NAME_MAX_CHARS]).toEqual([300, 64]);
+    expect([ns.MODEL_TEXT_MAX_CHARS, ns.PEER_NAME_MAX_CHARS]).toEqual([300, 64]);
+    for (const [k, lo, hi] of [['MODEL_TEXT_MAX_CHARS', 150, 600], ['PEER_NAME_MAX_CHARS', 32, 120]] as const) {
+      expect(validateThresholds({ ...T, [k]: lo })).toEqual([]);
+      expect(validateThresholds({ ...T, [k]: hi })).toEqual([]);
+      expect(validateThresholds({ ...T, [k]: lo - 1 })).toContain(`${k} out of range`);
+      expect(validateThresholds({ ...T, [k]: hi + 1 })).toContain(`${k} out of range`);
+      expect(validateThresholds({ ...T, [k]: Number.NaN })).toContain(`${k} out of range`);
+    }
+  });
+
   it('rejects broken interactions and unsorted target sizes', () => {
     expect(validateThresholds({ ...T, HOLD_DURATION_MS: 300_000 })).toContain('HOLD_WARNING_MS must not exceed HOLD_DURATION_MS');
     expect(validateThresholds({ ...T, TARGET_SIZES_PX: [64, 48] })).not.toEqual([]);

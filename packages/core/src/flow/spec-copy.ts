@@ -39,6 +39,8 @@ export interface ReviewGroupCopy {
   readonly id: string;
   /** The collect or choose step Change returns to. Required with `change`. */
   readonly step?: StepId;
+  /** The group's name ("Guest details"): the Change button then reads "Change Guest details" (D-84, D-95). */
+  readonly label?: CopyKey;
   readonly change?: CopyKey;
   readonly lines: readonly ReviewLine[];
 }

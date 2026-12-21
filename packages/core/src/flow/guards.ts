@@ -62,6 +62,16 @@ export function previousStep(graph: FlowGraph, state: FlowState): StepId | null 
 export const canRequest = (graph: FlowGraph, state: FlowState, action: ActionName): boolean =>
   why(graph, state, { type: 'ActionRequested', action, idemKey: 'probe' }) === null;
 
+/**
+ * The undo to run before `action` (D-91): when the write still stands, the port releases it inside
+ * the new write's one dialog and then makes the new one. Null if `action` needs nothing first.
+ */
+export function undoFirst(graph: FlowGraph, state: FlowState, action: ActionName): ActionName | null {
+  const step = indexGraph(graph).byId.get(state.step);
+  if (step?.kind !== 'write' || step.action !== action || step.undo === undefined) return null;
+  return why(graph, state, { type: 'ActionRequested', action, idemKey: 'probe' }) === 'undo_first' ? step.undo : null;
+}
+
 /** A read step runs by itself on entry: the action the runner should request, or null. */
 export function autoRun(graph: FlowGraph, state: FlowState): ActionName | null {
   const step = indexGraph(graph).byId.get(state.step);
