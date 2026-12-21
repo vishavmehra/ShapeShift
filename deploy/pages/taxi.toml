@@ -1,0 +1,18 @@
+# Pages project shapeshift-taxi. Same shape as hotel.toml; see the comments there. Non-secret values only.
+# The project name is unconfirmed (handover section 4): create it first and check that Cloudflare gave it exactly
+# https://shapeshift-taxi.pages.dev (checklist step 4). If the subdomain differs, stop: the production origin is written in
+# sites/steward/data/peers.json, the three _headers files and the bridges, and all of them must change together.
+# VERIFY IN CLOUDFLARE: see hotel.toml (bindings and secrets with a config file; proof is GET /llm/health = 200).
+name = "shapeshift-taxi"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "./site"
+
+[env.production.vars]
+SS_ENV = "production"
+SS_SITE_ORIGINS = "https://shapeshift-taxi.pages.dev"
+SS_ALIAS_MAP = '{"ss-concierge":{"provider":"gemini","model":"gemini-flash-lite-latest","max_tokens":600,"temperature":0.3,"fallback":[{"provider":"nebius","model":"Qwen/Qwen3-30B-A3B-Instruct-2507"},{"provider":"anthropic"}]}}'
+
+[[env.production.durable_objects.bindings]]
+name = "LIMITER"
+class_name = "Limiter"
+script_name = "ss-limiter"

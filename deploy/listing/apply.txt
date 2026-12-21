@@ -1,0 +1,52 @@
+LISTING RELAY (D-141): how to apply deploy/listing/ to the listing repo (vishavmehra/listing, Next.js, hosted on Vercel).
+Owner of the listing repo: another agent. This folder holds a ready-to-apply file and the notes; nothing here is built by SHAPESHIFT.
+
+WHY A ROUTE HANDLER AND NOT A vercel.json REWRITE
+  The proxy needs two request headers it can trust: x-ss-relay-secret (a shared secret) and x-ss-client-ip (one client address).
+  A rewrite is static: it cannot copy the visitor's address into a header, and any secret written into vercel.json or into a
+  build-time routing rule would sit in the repository or the deployment config. A route handler runs on the server, reads the
+  secret from a server-only environment variable and the address from Vercel's own request headers.
+  VERIFY IN VERCEL (only if someone wants to try the rewrite anyway): that a rewrite can set a request header per request.
+  The proxy ignores X-Forwarded-For on purpose, so the header names below cannot be avoided.
+
+1. COPY THE HANDLER
+   deploy/listing/app/api/llm/v1/[...path]/route.ts   ->   <listing>/app/api/llm/v1/[...path]/route.ts
+   (If the listing keeps its code under src/, use src/app/... instead. VERIFY IN LISTING: where its app directory is.)
+   It answers POST only, and only for chat/completions and session. Tested by deploy/test/relay-route.test.mjs (19 tests).
+
+2. ADD THE INTERNAL REWRITE so the browser keeps calling its own origin at /llm/v1 (the reference runtime has that path built in):
+   in next.config.js (merge into the existing rewrites() if there is one):
+     async rewrites() {
+       return [{ source: '/llm/v1/:path*', destination: '/api/llm/v1/:path*' }];
+     },
+   The destination is a path on the same site, so this is an internal rewrite, not an external one.
+   VERIFY IN BROWSER: Origin and Set-Cookie survive this rewrite (the first preview deploy shows it; deploy/browser-cookie.mjs).
+
+3. SET TWO VERCEL ENVIRONMENT VARIABLES (production), server-only: never a NEXT_PUBLIC_ name, never in next.config.js `env`
+   SS_RELAY_SECRET   the same value as the proxy's SS_RELAY_SECRET (32+ characters). Mark it Sensitive. Source: the deploy env notes (kept out of the repo).
+   SS_PROXY_ORIGIN   https://shapeshift-hotel.pages.dev   (the Pages project that lists the listing origin in SS_SITE_ORIGINS)
+   Without either one the handler answers 503 and calls nothing.
+
+4. TELL THE PROXY THE LISTING ORIGIN: already done in deploy/pages/hotel.toml (SS_SITE_ORIGINS has https://listing-byme.vercel.app).
+   A Vercel preview URL is a different origin and is refused by the proxy (403) by design. To test on a preview, give the preview a
+   stable alias and add that origin to hotel.toml for the test only, then remove it and redeploy the hotel.
+
+5. IF THE LISTING GETS MIDDLEWARE (middlewear.ts is held back, D-148): its matcher must NOT cover /llm/v1 or /api/llm/v1.
+   These calls are anonymous. A sign-in redirect on them would turn every question into an HTML page.
+
+6. THE LISTING PAGES' CSP, if it sets one: connect-src 'self' is enough. No new third-party origin is needed (the browser only
+   ever talks to its own origin; the server talks to the proxy).
+
+WHAT CANNOT BE PROVEN WITHOUT THE FIRST PREVIEW OR PRODUCTION DEPLOY (all VERIFY, none verified)
+   VERIFY IN VERCEL   x-real-ip is the client address (else x-vercel-forwarded-for, else the first x-forwarded-for entry) and
+                      cannot be set by the client; maxDuration = 60 is allowed on the plan (the proxy can take 45 s to the first byte);
+                      the answer streams instead of buffering; `vercel env add --sensitive` is the right flag.
+   VERIFY IN BROWSER  the Origin header and Set-Cookie survive the relay; the SameSite=Strict ss_sid cookie works on first load in
+                      Chromium, Firefox and WebKit:  node deploy/browser-cookie.mjs https://listing-byme.vercel.app
+   VERIFY IN CLOUDFLARE  that the proxy accepts this relay's secret. A wrong secret fails SAFE and SILENT: the proxy ignores the
+                      forwarded address and every listing visitor shares one per-IP bucket (18 a minute with the defaults), so
+                      under load visitors would see 429 "Questions are busy". It cannot be read back (both values are write-only),
+                      so set both from one shell variable in one command (the deploy env notes (kept out of the repo) section 6) and never type them twice.
+
+RUN AFTER DEPLOY (no model call):  node deploy/smoke.mjs --llm-only --base https://listing-byme.vercel.app
+                   one real call:  add --chat

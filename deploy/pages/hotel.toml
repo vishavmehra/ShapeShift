@@ -1,0 +1,32 @@
+# Pages project shapeshift-hotel. deploy/stage.mjs copies this file to dist/deploy/hotel/wrangler.toml and runs
+# `wrangler pages deploy` from that folder, next to functions/ (a copy of packages/proxy/functions) and site/ (the site).
+# Only NON-secret values live here. Secrets are never written to a file: the deploy env notes (kept out of the repo) lists them by name.
+# A test (deploy/test/pages-config.test.mjs) parses this file with wrangler's own reader and with the proxy's parseConfig.
+#
+# The three site files differ only in `name`, SS_SITE_ORIGINS and (hotel only) the listing origin. Keep SS_ALIAS_MAP
+# identical in all three (the test fails if it drifts).
+#
+# Why only [env.production]: a preview deployment (any branch other than the project's production branch) gets NO limiter
+# binding and no variables, so the proxy answers its safe 503 there (fail closed). A preview URL then cannot spend or read
+# production's counters, breaker or daily cap (security report 2026-12-21b, S4), and `ss-limiter-preview` need not exist.
+#
+# VERIFY IN CLOUDFLARE: wrangler 4.176.0 sends these bindings with the Functions bundle (createUploadWorkerBundleContents),
+#   but only the first real deploy shows that Pages accepts a durable_object_namespace binding with script_name, and that
+#   the secrets set with `wrangler pages secret put` survive a deploy made with a config file. Proof: GET /llm/health is 200.
+name = "shapeshift-hotel"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "./site"
+
+[env.production.vars]
+SS_ENV = "production"
+# The hotel is also the proxy the Vercel-hosted listing site reaches through its server-side relay (D-141, deploy/listing/).
+SS_SITE_ORIGINS = "https://shapeshift-hotel.pages.dev,https://listing-byme.vercel.app"
+# D-100, D-101, D-133: Gemini first, then Nebius, then Claude Sonnet 5.5 (the paid last fallback). The anthropic entry names
+# no model, so the proxy's default (claude-sonnet-5-5) applies. VERIFY IN PROVIDER: model ids are current (models.md section 2).
+SS_ALIAS_MAP = '{"ss-concierge":{"provider":"gemini","model":"gemini-flash-lite-latest","max_tokens":600,"temperature":0.3,"fallback":[{"provider":"nebius","model":"Qwen/Qwen3-30B-A3B-Instruct-2507"},{"provider":"anthropic"}]}}'
+
+# The Limiter class lives in the separate Worker ss-limiter (packages/proxy/wrangler.limiter.toml): one object for all sites.
+[[env.production.durable_objects.bindings]]
+name = "LIMITER"
+class_name = "Limiter"
+script_name = "ss-limiter"
