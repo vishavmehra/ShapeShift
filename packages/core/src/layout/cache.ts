@@ -22,7 +22,7 @@ const layoutOf = (f: FieldSpec): object => Object.fromEntries(Object.entries(f).
 
 /** Canonical JSON of every solver input, minus `source` (where a plan came from never changes it). */
 export function planKey(input: SolveInput): string {
-  const { step, derived, catalog, viewportHeightPx } = input;
+  const { step, derived, catalog, viewportHeightPx, hold } = input;
   const { aBin, bBin } = binAbility(derived.ability);
   const key = {
     step: step.kind === 'review' || step.kind === 'info' ? step : { ...step, fields: step.fields.map(layoutOf) },
@@ -35,6 +35,8 @@ export function planKey(input: SolveInput): string {
     bBin,
     catalog: { version: catalog.version, components: [...catalog.components].sort() },
     viewportHeightPx,
+    // Copy keys and bindings only; absent (not undefined) when no hold is live.
+    ...(hold === undefined ? {} : { hold }),
   };
   return canonicalize(key) ?? '';
 }

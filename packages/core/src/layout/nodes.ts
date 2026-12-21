@@ -5,7 +5,7 @@
 import { CARDS_MAX } from '../config/thresholds';
 import type { ComponentName, CopyKey, ScreenNode, StructClass } from '../types';
 import type { FieldMetric } from './chunk';
-import type { ButtonSpec, CatalogView, FieldKind, FieldSpec, ScreenSpec, SolveError } from './spec';
+import type { ButtonSpec, CatalogView, FieldKind, FieldSpec, HoldSpec, ScreenSpec, SolveError } from './spec';
 
 // VERIFY IN CATALOG: a component is used only if the loaded CatalogView lists it, so a catalog
 // without ss-choice-cards, ss-choice-list or ss-more-details degrades (list, no hiding) or errors.
@@ -136,4 +136,9 @@ export function buttonNode(b: ButtonSpec): ScreenNode {
 /** Back, cancel and the like: no `variant`, which the catalog reads as secondary. */
 export function secondaryNode(b: ButtonSpec): ScreenNode {
   return node(COMPONENT.button, { label: b.label, bind: { action: b.action } });
+}
+
+/** The hold's status line and its "More time" button: secondary, so the screen's one primary stays one. */
+export function holdNodes(h: HoldSpec): ScreenNode[] {
+  return [node(COMPONENT.textBlock, { text: h.status.text, params: h.status.params }), secondaryNode(h.more)];
 }

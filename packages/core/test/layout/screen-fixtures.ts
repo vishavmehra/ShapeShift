@@ -6,7 +6,7 @@ import type { PlanContext } from '../../src/compile/check-plan';
 import type { CopyMap } from '../../src/compile/plan-walk';
 import { buildValidators } from '../../src/compile/validators-build';
 import { catalogViewFromSchema } from '../../src/layout/catalog-view';
-import type { ButtonSpec, InfoSpec, ReviewSpec } from '../../src/layout/spec';
+import type { ButtonSpec, HoldSpec, InfoSpec, ReviewSpec } from '../../src/layout/spec';
 import type { BindingPath, CopyEntry, FlowStep, ReviewGroup, ReviewLine, ScreenPlan } from '../../src/types';
 import { actionMap, contract, copyOf, key } from '../compile/fixtures';
 import { realCatalog, schemaSet } from '../compile/schemas';
@@ -41,7 +41,11 @@ export const ACTIONS = actionMap(
     type: 'object',
     properties: { bookingId: str },
   }),
-  contract('hold_room', 'write', { type: 'object', properties: { guestNote: str, room: str } }),
+  contract('hold_room', 'write', { type: 'object', properties: { guestNote: str, room: str } }, {
+    type: 'object',
+    properties: { holdId: str, expiresAt: str },
+  }),
+  contract('extend_hold', 'write', { type: 'object', properties: {} }, { type: 'object', properties: { expiresAt: str } }),
   contract('search_rooms', 'read', { type: 'object', properties: {} }, {
     type: 'object',
     properties: { rooms: { type: 'array', items: { type: 'object', properties: { id: str, name: str } } } },
@@ -70,6 +74,9 @@ const entries: Record<string, CopyEntry> = {
   'action.back.label': { text: 'Back', boundTo: 'back' },
   'action.cancel.label': { text: 'Cancel', boundTo: 'cancel' },
   'action.choose.label': { text: 'Choose', boundTo: 'choose' },
+  'hold.until': { text: 'Your room is held until ⟦D1⟧. Choose More time if you need longer.', params: ['expiresAt'] },
+  'hold.more': { text: 'More time', boundTo: 'extend' },
+  'hold.more.direct': { text: 'More time', boundTo: 'extend_hold' },
   'review.change.stay': { text: 'Change stay details', boundTo: 'change' },
   'review.change.price': { text: 'Change price options', boundTo: 'change' },
 };
@@ -81,7 +88,7 @@ const TARGETS = new Map([
   ['room', { action: 'hold_room', arg: 'room' }],
 ]);
 
-export const INTENTS = new Set(['next', 'continue', 'back', 'cancel', 'change', 'choose']);
+export const INTENTS = new Set(['next', 'continue', 'back', 'cancel', 'change', 'choose', 'extend']);
 
 export const BUTTON = {
   book: { label: key('action.book.label'), action: path('$flow.book_room') },
@@ -175,3 +182,12 @@ export const REVIEW_CONTEXT = {
   priceFields: ['roomCost', 'cleaningFee', 'total'],
   aliases: { cancellation: 'cancellationTerm' },
 } as const;
+
+/** A hold is live: the status says until when, and "More time" is the `extend` intent. */
+export const HOLD: HoldSpec = {
+  status: { text: key('hold.until'), params: { D1: path('$data.hold_room.expiresAt') } },
+  more: { label: key('hold.more'), action: path('$flow.extend') },
+};
+
+/** The same, bound straight to the registered write (the compiler then needs `alsoOwned`). */
+export const HOLD_DIRECT: HoldSpec = { ...HOLD, more: { label: key('hold.more.direct'), action: path('$flow.extend_hold') } };

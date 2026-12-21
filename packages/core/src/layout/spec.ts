@@ -126,6 +126,18 @@ export interface InfoSpec extends ScreenBase {
 /** What the solver is given for one step. */
 export type ScreenSpec = StepSpec | ReviewSpec | InfoSpec;
 
+/**
+ * A hold is live (WCAG 2.2.1 Timing Adjustable, flow.md S-54). Every screen of every step then
+ * carries a status line and a "More time" button straight after the h1. The flow decides when a
+ * hold is live and never passes one where an extension is refused (a result or the booking step).
+ */
+export interface HoldSpec {
+  /** For example "Your room is held until ⟦D1⟧", with `D1` bound to the expiry in the data. */
+  readonly status: TextBlockSpec;
+  /** "More time". Its label's `boundTo` must name the same action (I7); a write needs I3's allowance. */
+  readonly more: ButtonSpec;
+}
+
 /** The components the loaded catalog offers; anything not listed is unavailable (I1). */
 export interface CatalogView {
   /** The catalog.schema.json version, for example `0.3.0`. Pinned into every plan (D-72). */
@@ -136,6 +148,8 @@ export interface CatalogView {
 export interface SolveInput {
   readonly step: ScreenSpec;
   readonly derived: Derived;
+  /** Present exactly while a hold is live. Absent, the plans are as if holds did not exist. */
+  readonly hold?: HoldSpec;
   readonly catalog: CatalogView;
   /** Window height in px: where the layout model runs out of screen. Supplied, never assumed. */
   readonly viewportHeightPx: number;

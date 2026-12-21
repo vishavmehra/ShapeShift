@@ -7,7 +7,7 @@ import type { ScreenNode, ScreenPlan } from '../types';
 import { binAbility } from './ability-bins';
 import { bodyOf } from './body';
 import { chooseChunks, type ChunkParams } from './chunk';
-import { COMPONENT, buttonNode, headingNode, secondaryNode } from './nodes';
+import { COMPONENT, buttonNode, headingNode, holdNodes, secondaryNode } from './nodes';
 import type { SolveInput, SolveResult } from './spec';
 import { chooseTargetPx } from './target-size';
 
@@ -20,6 +20,9 @@ export function solve(input: SolveInput): SolveResult {
   for (const c of [COMPONENT.heading, COMPONENT.button]) {
     if (!catalog.components.has(c)) return bad('no-component', c);
   }
+
+  // The warning is never dropped: without a way to show it the solve fails (WCAG 2.2.1).
+  if (input.hold !== undefined && !catalog.components.has(COMPONENT.textBlock)) return bad('no-component', COMPONENT.textBlock);
 
   const got = bodyOf(step, derived.structural, catalog);
   if (!got.ok) return bad(got.reason, got.detail);
@@ -47,7 +50,9 @@ export function solve(input: SolveInput): SolveResult {
     const isLast = i === sizes.length - 1;
     // Only a form or a review is ever split, and both name an advance button; an info screen is one page.
     const primary = isLast ? step.submit : 'advance' in step ? step.advance : undefined;
-    const nodes: ScreenNode[] = [headingNode(step), ...body.slice(at, at + size)];
+    // The hold sits right after the h1 on every page in every mode. Its height is left out of the
+    // cost model on purpose (ponytail: two rows), so a hold starting or ending never re-cuts the pages.
+    const nodes: ScreenNode[] = [headingNode(step), ...(input.hold ? holdNodes(input.hold) : []), ...body.slice(at, at + size)];
     if (isLast) nodes.push(...body.last.nodes);
     // Primary first among the buttons, then back, cancel and the like, in the order given.
     if (primary !== undefined) nodes.push(buttonNode(primary));
