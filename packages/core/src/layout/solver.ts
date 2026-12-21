@@ -5,7 +5,7 @@
 // Output uses only components the given catalog lists (I1) and shows every field (I6).
 import type { ScreenNode, ScreenPlan } from '../types';
 import { chooseChunks, type ChunkParams } from './chunk';
-import { COMPONENT, buttonNode, headingNode, planField, type FieldPlan, type SchemaNode } from './nodes';
+import { COMPONENT, buttonNode, headingNode, planField, type FieldPlan } from './nodes';
 import type { SolveInput, SolveResult } from './spec';
 import { chooseTargetPx } from './target-size';
 
@@ -41,7 +41,7 @@ export function solve(input: SolveInput): SolveResult {
   const plans: ScreenPlan[] = [];
   let at = 0;
   sizes.forEach((size, i) => {
-    const nodes: SchemaNode[] = [headingNode(step)];
+    const nodes: ScreenNode[] = [headingNode(step)];
     for (const f of fields.slice(at, at + size)) nodes.push(f.node, ...(f.more ? [f.more] : []));
     nodes.push(buttonNode(i === sizes.length - 1 ? step.submit : step.advance));
     at += size;
@@ -50,8 +50,7 @@ export function solve(input: SolveInput): SolveResult {
       catalog: catalog.major,
       step: step.step,
       class: derived.classId,
-      // The one cast: SchemaNode follows catalog.schema.json, ScreenNode (types/) lags it.
-      nodes: nodes as unknown as readonly ScreenNode[],
+      nodes,
       moreDetails: [],
       source: input.source ?? 'live',
     });

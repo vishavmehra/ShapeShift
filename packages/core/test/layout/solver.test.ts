@@ -38,7 +38,7 @@ describe('PR-04 chunk limit is never exceeded', () => {
       fc.property(stepArb(), profileArb, viewportArb, (step, profile, viewportHeightPx) => {
         const derived = derive(profile);
         const { plans } = ok({ step, derived, catalog: FULL_CATALOG, viewportHeightPx });
-        const k = derived.ability.chunkLimit;
+        const k = derived.ability.chunkLimit ?? Number.POSITIVE_INFINITY; // null: no limit
         for (const p of plans) expect(fieldNodes(p).length).toBeLessThanOrEqual(k);
       }),
       { numRuns: 500 },

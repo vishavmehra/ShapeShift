@@ -16,13 +16,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Canonical JSON of the solver input minus `source` (where a plan came from never changes it). */
 export function planKey(input: SolveInput): string {
   const { step, derived, catalog, viewportHeightPx } = input;
-  const { ability } = derived;
   const key = {
     step,
     class: derived.classId,
     tokens: derived.tokens,
-    // Infinity (lean: no chunk limit) is not JSON; name it.
-    ability: { ...ability, chunkLimit: Number.isFinite(ability.chunkLimit) ? ability.chunkLimit : 'none' },
+    ability: derived.ability, // chunkLimit is null (no limit) for lean, which is JSON
     catalog: { major: catalog.major, components: [...catalog.components].sort() },
     viewportHeightPx,
   };

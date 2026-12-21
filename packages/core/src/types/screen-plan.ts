@@ -1,6 +1,9 @@
 // ScreenPlan v1 (api-contracts §5). Declarative and string-free: every piece of text is a copy
 // key (invariant I4) or a binding path into data; there is no field that can hold a literal
 // sentence. Size limit (4 KB) and `planHash` rules live in the compiler.
+// Node shapes follow schemas/catalog.schema.json (0.2.0, decision D-45): `ScreenNode` is the union
+// of every component's properties, all optional, because the compiler reads nodes uniformly. The
+// schema (Ajv, invariant I1) is what rejects a property on the wrong component.
 import type { ClassId } from './derived';
 import type { CopyKey, PlaceholderId } from './copy';
 import type { StepId } from './primitives';
@@ -18,17 +21,21 @@ export type ComponentName = `ss-${string}`;
 
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
-/** Which flow action or field a control drives (checked by invariant I2). */
+/**
+ * Which flow action or field a control drives (checked by invariant I2). Inputs (`ss-text`,
+ * `ss-stepper`, `ss-date`) bind a `field` only; buttons bind an `action` only; cards need an
+ * `action`; a list needs a `field`. The schema enforces which, per component.
+ */
 export interface NodeBinding {
   /** For example `$flow.choose`. */
-  readonly action: BindingPath;
+  readonly action?: BindingPath;
   readonly field?: string;
 }
 
 /** Placeholder token id to the data path that fills it, for example `{ N1: '$data.x.count' }`. */
 export type PlanParams = Readonly<Record<PlaceholderId, BindingPath>>;
 
-/** One card or row of a repeated list. */
+/** One card of `ss-choice-cards` (the `item` of that component). */
 export interface ItemTemplate {
   readonly title: TextRef;
   readonly lines: readonly CopyKey[];
@@ -36,16 +43,75 @@ export interface ItemTemplate {
   readonly button: CopyKey;
 }
 
+/** One row of `ss-choice-list` fed from data (the `item` of that component). */
+export interface RowTemplate {
+  /** The value stored when the row is chosen, for example `$item.id`. */
+  readonly value: BindingPath;
+  readonly label: TextRef;
+}
+
+/** One fixed option of `ss-choice-list` (the `options` array, when not fed from data). */
+export interface StaticOption {
+  readonly value: string;
+  readonly label: CopyKey;
+}
+
+export type ReviewLineKind = 'text' | 'price' | 'total';
+
+/** One term/value line of `ss-review`. Never dropped (I8). */
+export interface ReviewLine {
+  readonly term: CopyKey;
+  readonly value: CopyKey | BindingPath;
+  /** Absent means `text`. */
+  readonly kind?: ReviewLineKind;
+}
+
+export interface ReviewGroup {
+  readonly id: string;
+  readonly lines: readonly ReviewLine[];
+  /** Optional change control: label key and the flow action it fires. */
+  readonly change?: { readonly label: CopyKey; readonly action: BindingPath };
+}
+
+export type ChoiceMode = 'radio' | 'immediate';
+export type InputType = 'text' | 'email' | 'tel';
+/** Absent means secondary. */
+export type ButtonVariant = 'primary' | 'secondary';
+
 export interface ScreenNode {
   readonly c: ComponentName;
   readonly level?: HeadingLevel;
+  /** Heading, `ss-text-block`, `ss-more-details` and `ss-review` text. (`ss-text-block` also
+   * allows a binding in the schema; not typed here yet, see the D-45 report.) */
   readonly text?: CopyKey;
   readonly params?: PlanParams;
   readonly bind?: NodeBinding;
   readonly items_from?: BindingPath;
   readonly limit?: number;
-  readonly item?: ItemTemplate;
+  /** Cards use an `ItemTemplate`, a list uses a `RowTemplate`; tell them apart with `'lines' in item`. */
+  readonly item?: ItemTemplate | RowTemplate;
   readonly count?: BindingPath;
+  // Added for catalog 0.2.0 (all optional, so existing readers keep working).
+  /** Label of `ss-button` and of the inputs `ss-text`, `ss-stepper`, `ss-date`. */
+  readonly label?: CopyKey;
+  /** Legend of `ss-choice-list`. */
+  readonly legend?: CopyKey;
+  readonly hint?: CopyKey;
+  readonly mode?: ChoiceMode;
+  readonly variant?: ButtonVariant;
+  readonly fullWidth?: boolean;
+  readonly type?: InputType;
+  /** HTML autocomplete tokens, for example `email` (WCAG 1.3.5). */
+  readonly autocomplete?: string;
+  readonly multiline?: boolean;
+  readonly required?: boolean;
+  /** `ss-stepper`: integer or binding. `ss-date`: binding. */
+  readonly min?: number | BindingPath;
+  readonly max?: number | BindingPath;
+  readonly options?: readonly StaticOption[];
+  /** Level of the card titles in `ss-choice-cards`. */
+  readonly headingLevel?: 2 | 3;
+  readonly groups?: readonly ReviewGroup[];
 }
 
 /** Where a plan came from. Excluded from `planHash`. */

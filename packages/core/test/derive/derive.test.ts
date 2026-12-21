@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CLASS_TABLE } from '../../src/derive/classes';
 import { derive } from '../../src/derive/derive';
 import { LOCALE_RE } from '../../src/derive/locale';
-import { CHUNK_LIMIT_ALL, CHUNK_LIMIT_FEW, CHUNK_LIMIT_ONE, MIN_TARGET_PX } from '../../src/config/thresholds';
+import { CHUNK_LIMIT_FEW, CHUNK_LIMIT_ONE, MIN_TARGET_PX, TEXT_SCALE_MAX, TEXT_SCALE_MIN } from '../../src/config/thresholds';
 import { GAP_PX, PRESETS } from '../../src/steward/presets';
 import { CLASS_IDS, PRESET_IDS, type Derived, type NeedsMap, type NeedsProfile, type PresetId } from '../../src/types';
 import { hostileProfileArb, profileArb } from './arbitraries';
@@ -23,7 +23,7 @@ function expectValid(d: Derived): void {
   expect(d.structural).toEqual(CLASS_TABLE[d.classId]);
   const t = d.tokens;
   expect(Number.isFinite(t.targetPx) && t.targetPx >= MIN_TARGET_PX).toBe(true);
-  expect(Number.isFinite(t.textScale) && t.textScale > 0).toBe(true);
+  expect(t.textScale >= TEXT_SCALE_MIN && t.textScale <= TEXT_SCALE_MAX).toBe(true);
   expect(['normal', 'high']).toContain(t.contrast);
   expect(['full', 'reduced']).toContain(t.motion);
   expect(t.spacing).toBe(GAP_PX[d.structural.chunking]);
@@ -33,7 +33,8 @@ function expectValid(d: Derived): void {
   expect(Number.isFinite(a.fittsA) && a.fittsA >= 0).toBe(true);
   expect(Number.isFinite(a.fittsB) && a.fittsB >= 0).toBe(true);
   expect(a.errorRate >= 0 && a.errorRate <= 1).toBe(true);
-  const limit = { one: CHUNK_LIMIT_ONE, few: CHUNK_LIMIT_FEW, all: CHUNK_LIMIT_ALL }[d.structural.chunking];
+  // Lean has no limit: null, not Infinity, so Derived is valid JSON (D-45).
+  const limit = { one: CHUNK_LIMIT_ONE, few: CHUNK_LIMIT_FEW, all: null }[d.structural.chunking];
   expect(a.chunkLimit).toBe(limit);
 }
 
@@ -55,6 +56,15 @@ describe('PR-16 derive is total', () => {
     fc.assert(fc.property(hostileProfileArb, (p) => expectValid(derive(p))), { numRuns: 500 });
   });
 
+  it('is JSON-safe: Derived survives a JSON round trip unchanged', () => {
+    fc.assert(
+      fc.property(profileArb, (p) => {
+        const d = derive(p);
+        expect(JSON.parse(JSON.stringify(d))).toEqual(d);
+      }),
+    );
+  });
+
   it('is deterministic and does not mutate its input', () => {
     fc.assert(
       fc.property(profileArb, (p) => {
@@ -71,7 +81,7 @@ describe('§5.1 rules', () => {
     const d = derive(profile({}));
     expect(d.classId).toBe('C1');
     expect(d.tokens.targetPx).toBe(MIN_TARGET_PX);
-    expect(d.ability.chunkLimit).toBe(CHUNK_LIMIT_ALL);
+    expect(d.ability.chunkLimit).toBeNull();
   });
 
   it.each(PRESET_IDS)('chunking=one on %s gives one-at-a-time, linear', (id) => {
@@ -130,6 +140,20 @@ describe('§5.1 rules', () => {
         expect(at(hi)).toBeGreaterThanOrEqual(at(lo));
       }),
     );
+  });
+
+  it('text scale is clamped to [TEXT_SCALE_MIN, TEXT_SCALE_MAX]; in-range values pass through', () => {
+    const at = (v: number) => derive(profile({ 'presentation.text_scale': { value: v, src: 'user' } }, 'large-simple')).tokens.textScale;
+    fc.assert(
+      fc.property(fc.double({ noNaN: true }), (x) => {
+        const got = at(x);
+        expect(got >= TEXT_SCALE_MIN && got <= TEXT_SCALE_MAX).toBe(true);
+        if (Number.isFinite(x)) expect(got).toBe(Math.min(TEXT_SCALE_MAX, Math.max(TEXT_SCALE_MIN, x)));
+      }),
+      { numRuns: 500 },
+    );
+    expect([at(1e9), at(-3), at(0), at(2.5)]).toEqual([TEXT_SCALE_MAX, TEXT_SCALE_MIN, TEXT_SCALE_MIN, 2.5]);
+    expect(at(Number.NaN)).toBe(PRESETS['large-simple'].textScale); // not a number: the preset's own
   });
 
   it('a damaged pointer need falls back to defaults instead of leaking NaN', () => {

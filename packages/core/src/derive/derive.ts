@@ -8,6 +8,8 @@ import {
   FITTS_B_DEFAULT_MS,
   LARGE_MODE_MIN_TARGET_PX,
   TARGET_ERROR_RATE,
+  TEXT_SCALE_MAX,
+  TEXT_SCALE_MIN,
 } from '../config/thresholds';
 import { GAP_PX, SITE_DEFAULT_LOCALE, presetDef } from '../steward/presets';
 import type { Ability, ClassId, Derived, NeedKey, NeedValues, NeedsProfile, StructClass } from '../types';
@@ -20,7 +22,13 @@ export interface DeriveOptions {
   readonly siteLocale?: string;
 }
 
-const CHUNK_LIMIT = { one: CHUNK_LIMIT_ONE, few: CHUNK_LIMIT_FEW, all: CHUNK_LIMIT_ALL } as const;
+/** thresholds.ts keeps "no limit" as Infinity; Derived carries it as null (JSON has no Infinity). */
+const jsonLimit = (n: number): number | null => (Number.isFinite(n) ? n : null);
+const CHUNK_LIMIT = {
+  one: jsonLimit(CHUNK_LIMIT_ONE),
+  few: jsonLimit(CHUNK_LIMIT_FEW),
+  all: jsonLimit(CHUNK_LIMIT_ALL),
+} as const;
 
 /** A need's value, or undefined when absent. Tolerates a profile with no `needs` at all. */
 function need<K extends NeedKey>(p: NeedsProfile, k: K): NeedValues[K] | undefined {
@@ -29,8 +37,9 @@ function need<K extends NeedKey>(p: NeedsProfile, k: K): NeedValues[K] | undefin
 
 const nonNegative = (x: unknown, fallback: number): number =>
   typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : fallback;
-const positive = (x: unknown, fallback: number): number =>
-  typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : fallback;
+/** A finite number clamped to [TEXT_SCALE_MIN, TEXT_SCALE_MAX]; anything else is the preset's. */
+const textScaleOf = (x: unknown, fallback: number): number =>
+  typeof x === 'number' && Number.isFinite(x) ? Math.min(TEXT_SCALE_MAX, Math.max(TEXT_SCALE_MIN, x)) : fallback;
 const pick = <T extends string>(x: unknown, allowed: readonly T[]): T | undefined =>
   allowed.find((a) => a === x);
 
@@ -76,7 +85,7 @@ export function derive(profile: NeedsProfile, opts: DeriveOptions = {}): Derived
     classId,
     tokens: {
       targetPx,
-      textScale: positive(need(profile, 'presentation.text_scale'), preset.textScale),
+      textScale: textScaleOf(need(profile, 'presentation.text_scale'), preset.textScale),
       contrast: pick(need(profile, 'presentation.contrast'), ['normal', 'high'] as const) ?? preset.contrast,
       motion: pick(need(profile, 'presentation.motion'), ['full', 'reduced'] as const) ?? preset.motion,
       spacing: GAP_PX[structural.chunking],

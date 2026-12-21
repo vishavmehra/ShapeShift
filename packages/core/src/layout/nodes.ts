@@ -1,16 +1,11 @@
 // Component choice per field and ScreenPlan node construction. Pure. Every string in a node is a
 // copy key or binding path taken from the StepSpec (I4); component names are identifiers and are
-// used only if the loaded catalog lists them (I1). Node shapes follow catalog.schema.json
-// (0.2.0), which names the label `label` (inputs, button) or `legend` (list), not `text`.
+// used only if the loaded catalog lists them (I1). Nodes are typed `ScreenNode`, which follows
+// catalog.schema.json (0.2.0, D-45): `label` on inputs and buttons, `legend` on a list.
 import { CARDS_MAX } from '../config/thresholds';
-import type { ComponentName, StructClass } from '../types';
+import type { ComponentName, ScreenNode, StructClass } from '../types';
 import type { FieldMetric } from './chunk';
 import type { ButtonSpec, CatalogView, FieldKind, FieldSpec, SolveError, StepSpec } from './spec';
-
-/** A node as the catalog schema defines it. The shared `ScreenNode` type lags the schema (no
- * `label`, `legend`, `hint`, `mode`, `bind` without `action`), so nodes are built as plain
- * records and the solver casts once at the ScreenPlan boundary (see solver.ts). */
-export type SchemaNode = Readonly<Record<string, unknown>> & { readonly c: ComponentName };
 
 // VERIFY IN CATALOG: a component is used only if the loaded CatalogView lists it, so a catalog
 // without ss-choice-cards, ss-choice-list or ss-more-details degrades (list, no hiding) or errors.
@@ -31,9 +26,9 @@ const INPUT_COMPONENT: Readonly<Record<Exclude<FieldKind, 'choice'>, ComponentNa
 
 /** A field with its component decided. */
 export interface FieldPlan {
-  readonly node: SchemaNode;
+  readonly node: ScreenNode;
   /** Present when the cards hide options: the "more" control that follows the node. */
-  readonly more?: SchemaNode;
+  readonly more?: ScreenNode;
   readonly metric: FieldMetric;
 }
 
@@ -43,9 +38,12 @@ export type FieldChoice =
 
 const fail = (reason: SolveError, detail: string): FieldChoice => ({ ok: false, reason, detail });
 
-/** A node with the undefined properties removed (the schema forbids extra and null keys). */
-function node(c: ComponentName, props: Record<string, unknown>): SchemaNode {
-  return { c, ...Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined)) };
+/** Properties may be passed as `undefined`; they are left out so the node has no such key. */
+type Props = { [K in keyof Omit<ScreenNode, 'c'>]?: ScreenNode[K] | undefined };
+
+function node(c: ComponentName, props: Props): ScreenNode {
+  // Safe cast: every entry came from `Props`, a ScreenNode minus `c`, with undefined removed.
+  return { c, ...Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined)) } as ScreenNode;
 }
 
 function planInput(f: FieldSpec, c: ComponentName): FieldChoice {
@@ -116,11 +114,11 @@ export function planField(f: FieldSpec, cls: StructClass, cat: CatalogView): Fie
   return cat.components.has(c) ? planInput(f, c) : fail('no-component', c);
 }
 
-export function headingNode(step: StepSpec): SchemaNode {
+export function headingNode(step: StepSpec): ScreenNode {
   return node(COMPONENT.heading, { level: 1, text: step.title, params: step.titleParams });
 }
 
 /** Every screen has one primary action: the step's submit, or "next" while the step is split. */
-export function buttonNode(b: ButtonSpec): SchemaNode {
+export function buttonNode(b: ButtonSpec): ScreenNode {
   return node(COMPONENT.button, { label: b.label, bind: { action: b.action }, variant: 'primary' });
 }

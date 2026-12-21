@@ -50,9 +50,9 @@ describe('planKey', () => {
     for (const o of other) expect(planKey(o)).not.toBe(planKey(a));
   });
 
-  it('keys lean (unlimited chunk limit) without throwing', () => {
+  it('keys lean (no chunk limit, null) without throwing', () => {
     const lean = { ...base(), derived: derivedFor('keyboard-fast', 100) };
-    expect(planKey(lean)).toContain('"chunkLimit":"none"');
+    expect(planKey(lean)).toContain('"chunkLimit":null');
   });
 
   it('never throws for any pointer ability', () => {

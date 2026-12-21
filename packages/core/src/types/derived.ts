@@ -31,7 +31,8 @@ export interface Ability {
   readonly fittsA: number;
   readonly fittsB: number;
   readonly errorRate: number;
-  readonly chunkLimit: number;
+  /** Most fields on one screen. `null` means no limit (lean): JSON has no Infinity (D-45). */
+  readonly chunkLimit: number | null;
 }
 
 export interface Derived {

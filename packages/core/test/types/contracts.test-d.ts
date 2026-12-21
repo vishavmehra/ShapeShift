@@ -3,6 +3,7 @@
 import type {
   ActionRequested,
   CopyKey,
+  Derived,
   FieldAnswered,
   FlowEvent,
   FlowGraph,
@@ -132,6 +133,70 @@ export const planBadText: ScreenPlan['nodes'][number] = { c: 'ss-heading', text:
 export const planBadNode: ScreenPlan['nodes'][number] = { c: 'div' };
 // @ts-expect-error binding roots are limited to $data, $flow, $item, $hidden
 export const planBadRoot: ScreenPlan['nodes'][number] = { c: 'ss-text', count: '$secret.x' };
+
+// --- ScreenNode follows catalog.schema.json 0.2.0 (decision D-45) ---------------------------------
+type Node = ScreenPlan['nodes'][number];
+// Each component's own shape is accepted.
+export const nodeButton: Node = { c: 'ss-button', label: copyKey, bind: { action: '$flow.continue' }, variant: 'primary' };
+export const nodeText: Node = { c: 'ss-text', label: copyKey, hint: copyKey, bind: { field: 'guestName' }, type: 'email', autocomplete: 'email', required: true };
+export const nodeStepper: Node = { c: 'ss-stepper', label: copyKey, bind: { field: 'nights' }, min: 1, max: 14 };
+export const nodeDate: Node = { c: 'ss-date', label: copyKey, bind: { field: 'checkIn' }, min: '$flow.today' };
+export const nodeList: Node = {
+  c: 'ss-choice-list',
+  legend: copyKey,
+  mode: 'radio',
+  bind: { field: 'room', action: '$flow.choose' },
+  items_from: '$data.search_rooms.rooms',
+  item: { value: '$item.id', label: '$item.name' },
+};
+export const nodeOptions: Node = { c: 'ss-choice-list', legend: copyKey, bind: { field: 'meal' }, options: [{ value: 'veg', label: copyKey }] };
+export const nodeCards: Node = {
+  c: 'ss-choice-cards',
+  bind: { action: '$flow.choose' },
+  items_from: '$data.search_rooms.rooms',
+  headingLevel: 2,
+  item: { title: copyKey, lines: [copyKey], button: copyKey },
+};
+export const nodeReview: Node = {
+  c: 'ss-review',
+  groups: [{ id: 'stay', lines: [{ term: copyKey, value: '$data.hold.total', kind: 'total' }], change: { label: copyKey, action: '$flow.edit' } }],
+};
+// Text stays copy keys or bindings, on every new property.
+// @ts-expect-error a button label cannot be a literal sentence
+export const nodeBadLabel: Node = { c: 'ss-button', label: 'Book now' };
+// @ts-expect-error nor a legend
+export const nodeBadLegend: Node = { c: 'ss-choice-list', legend: 'Pick a room' };
+// @ts-expect-error nor a hint
+export const nodeBadHint: Node = { c: 'ss-text', label: copyKey, hint: 'Use your own email' };
+// @ts-expect-error a list row label is a copy key or binding, not a sentence
+export const nodeBadRow: Node = { c: 'ss-choice-list', item: { value: '$item.id', label: 'Garden room' } };
+// @ts-expect-error a review term is a copy key
+export const nodeBadReview: Node = { c: 'ss-review', groups: [{ id: 'x', lines: [{ term: 'Total', value: copyKey }] }] };
+// Bindings keep their four roots on every new property.
+// @ts-expect-error a button action binding root
+export const nodeBadAction: Node = { c: 'ss-button', label: copyKey, bind: { action: '$secret.x' } };
+// @ts-expect-error a date bound
+export const nodeBadMin: Node = { c: 'ss-date', label: copyKey, bind: { field: 'd' }, min: '$secret.today' };
+// @ts-expect-error a row value binding root
+export const nodeBadValue: Node = { c: 'ss-choice-list', item: { value: '$secret.id', label: copyKey } };
+// Closed value sets stay closed.
+// @ts-expect-error variant is primary or secondary
+export const nodeBadVariant: Node = { c: 'ss-button', label: copyKey, variant: 'danger' };
+// @ts-expect-error mode is radio or immediate
+export const nodeBadMode: Node = { c: 'ss-choice-list', mode: 'chips' };
+// @ts-expect-error input type is text, email or tel
+export const nodeBadType: Node = { c: 'ss-text', type: 'password' };
+// @ts-expect-error card heading level is 2 or 3
+export const nodeBadHeadingLevel: Node = { c: 'ss-choice-cards', headingLevel: 4 };
+// @ts-expect-error a bind field is a name, not a number
+export const nodeBadField: Node = { c: 'ss-text', bind: { field: 5 } };
+// A list row has no card fields and a card has no row fields.
+// @ts-expect-error a card item needs title, lines and button
+export const nodeHalfCard: Node = { c: 'ss-choice-cards', item: { title: copyKey } };
+// Lean has no chunk limit: null, never Infinity (D-45).
+export const leanAbility: Derived['ability'] = { fittsA: 200, fittsB: 150, errorRate: 0.04, chunkLimit: null };
+// @ts-expect-error a chunk limit is a number or null
+export const badAbility: Derived['ability'] = { fittsA: 200, fittsB: 150, errorRate: 0.04, chunkLimit: 'none' };
 
 // --- FlowEvent is a discriminated union -------------------------------------------------------
 export function describe(e: FlowEvent): string {

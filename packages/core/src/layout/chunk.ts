@@ -25,8 +25,8 @@ export interface ChunkParams {
   readonly widthPx: number;
   readonly gapPx: number;
   readonly viewportPx: number;
-  /** Most fields on one screen: 1, 3 or Infinity. */
-  readonly limit: number;
+  /** Most fields on one screen: 1, 3, or `null` for no limit. */
+  readonly limit: number | null;
 }
 
 export function screenCost(f: readonly FieldMetric[], p: ChunkParams): number {
@@ -52,8 +52,8 @@ export function screenCost(f: readonly FieldMetric[], p: ChunkParams): number {
 export function chooseChunks(fields: readonly FieldMetric[], p: ChunkParams): { sizes: number[]; cost: number } {
   const m = fields.length;
   if (m === 0) return { sizes: [0], cost: screenCost([], p) };
-  // NaN or a non-positive limit means one field per screen, the safest reading.
-  const k = p.limit === Number.POSITIVE_INFINITY ? m : Math.max(CHUNK_LIMIT_ONE, Math.floor(p.limit) || 0);
+  // `null` is no limit. NaN or a non-positive limit means one field per screen, the safest reading.
+  const k = p.limit === null ? m : Math.max(CHUNK_LIMIT_ONE, Math.floor(p.limit) || 0);
   const best: number[] = [0];
   const from: number[] = [0];
   for (let j = 1; j <= m; j++) {

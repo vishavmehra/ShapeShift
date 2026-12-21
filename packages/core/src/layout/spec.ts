@@ -10,9 +10,9 @@ import type {
   ItemTemplate,
   PlanParams,
   PlanSource,
+  RowTemplate,
   ScreenPlan,
   StepId,
-  TextRef,
 } from '../types';
 
 export type FieldKind = 'text' | 'number' | 'date' | 'choice';
@@ -23,7 +23,7 @@ export interface ChoiceSpec {
   /** Shape when shown as cards (`ss-choice-cards`). */
   readonly card: ItemTemplate;
   /** Shape when shown as a list (`ss-choice-list`): the value stored and the label shown. */
-  readonly row: { readonly value: BindingPath; readonly label: TextRef };
+  readonly row: RowTemplate;
   /** The most options this choice can show; used only for cost and for deciding on "more". */
   readonly n: number;
   /** Copy key of the "more" control when cards hide options beyond CARDS_MAX. */
