@@ -173,10 +173,14 @@ export function createHotelBackend({ hotel, rooms, glossary, copy, store, clock 
 
     get_policies(args) {
       parse("get_policies", args);
+      const { from, to } = bookableWindow();
       return {
         checkInFrom: hotel.checkInFrom,
         checkOutBy: hotel.checkOutBy,
         taxesIncluded: hotel.taxesIncluded,
+        today: todayIn(hotel.timeZone, clock()),
+        bookableFrom: from,
+        bookableTo: to,
       };
     },
 

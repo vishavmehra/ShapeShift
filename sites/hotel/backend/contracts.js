@@ -58,6 +58,10 @@ export const contracts = {
       checkInFrom: { type: "string" },
       checkOutBy: { type: "string" },
       taxesIncluded: { type: "boolean" },
+      // The model has no clock (D-44): today in hotel time and the first and last check-in it can book.
+      today: date,
+      bookableFrom: date,
+      bookableTo: date,
     }),
   },
   hold_room: {

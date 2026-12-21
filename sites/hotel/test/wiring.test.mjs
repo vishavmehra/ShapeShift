@@ -11,7 +11,7 @@ import { STAY, approve, call, clock, gate, holdsAndBookings, readJson, readText,
 
 const siteDir = fileURLToPath(new URL("../", import.meta.url));
 const pages = readdirSync(siteDir).filter((file) => file.endsWith(".html"));
-const sourceFiles = ["js", "backend", "src"].flatMap((dir) => readdirSync(join(siteDir, dir)).map((file) => `${dir}/${file}`)).concat("site-actions.js");
+const sourceFiles = ["js", "backend", "src"].flatMap((dir) => readdirSync(join(siteDir, dir)).map((file) => `${dir}/${file}`)).concat("site-actions.js", "bridge/bridge-actions.js");
 
 // The pinned skill clone (agentic-web 59efd72). CI sets AGENTIC_WEB_CLONE; locally it sits in scratchpad.
 const clone = process.env.AGENTIC_WEB_CLONE ?? join(siteDir, "../../scratchpad/research/upstream");
@@ -40,7 +40,10 @@ test("every action answers the runtime's output check, with no null and no guest
   // The single budget room does not take two guests.
   assert.equal((await run("search_rooms", { checkIn: STAY.checkIn, nights: 2, guests: 2 })).count, 3);
   for (const room of ["garden", "seaview", "harbour", "budget"]) await run("get_room_details", { room }, `room ${room}`);
-  assert.equal((await run("get_policies", {})).taxesIncluded, true);
+  const policies = await run("get_policies", {});
+  assert.equal(policies.taxesIncluded, true);
+  // D-44: the model has no clock, so the policies carry today and the bookable window in hotel time.
+  assert.deepEqual([policies.today, policies.bookableFrom, policies.bookableTo], ["2026-12-21", "2026-12-22", "2027-06-19"]);
   const hold = await run("hold_room", STAY);
   clock.now += 5 * 60_000;
   const extended = await run("extend_hold", { holdId: hold.holdId });
@@ -79,8 +82,9 @@ test("the discovery files name this network, share no actions, and the manifest 
   assert.deepEqual(readJson("links.json"), { version: 1, networks: { seabreeze_hotel: {} } });
   const bridge = readJson("bridge/agent-manifest.json");
   assert.equal(bridge.networks[0].name, "seabreeze_hotel");
-  // No bridge module yet: no read is shared with other sites (a later step).
-  assert.equal(bridge.actions.module, undefined);
+  // The bridge shares three reads with listed callers (test/bridge.test.mjs).
+  assert.equal(bridge.actions.module, "./bridge-actions.js");
+  assert.ok(existsSync(join(siteDir, "bridge", bridge.actions.module)));
   assert.equal(readJson(".well-known/nsdeploy.json").exports[0].network, "seabreeze_hotel");
 });
 
@@ -88,7 +92,8 @@ test("site code builds the page with DOM calls only, loads nothing from another 
   for (const file of sourceFiles) {
     const code = readText(file);
     assert.doesNotMatch(code, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/, `${file} builds markup from strings`);
-    assert.doesNotMatch(code, /https?:\/\//, `${file} names another origin`);
+    // The bridge names the callers it shares with, as exact origins (bridge.test.mjs checks them).
+    if (file !== "bridge/bridge-actions.js") assert.doesNotMatch(code, /https?:\/\//, `${file} names another origin`);
     // src/render.js is the Node page generator and reports the files it wrote.
     if (file !== "src/render.js") assert.doesNotMatch(code, /console\.log|localStorage\.setItem\(.*guest/i, `${file} logs or stores guest details`);
   }
@@ -100,4 +105,22 @@ test("source files stay within the size limits (CLAUDE 4.4: 300 soft, 450 hard)"
     const lines = readText(file).split("\n").length;
     assert.ok(lines <= (file.startsWith("test/") ? 450 : 300), `${file} has ${lines} lines`);
   }
+});
+
+test("the front agent is told it has no clock and takes dates from get_policies (D-44)", () => {
+  const manifest = readJson("agent-manifest.json");
+  assert.equal(manifest.actions.agentTools.length, 8);
+  assert.ok(manifest.actions.agentTools.includes("get_policies"));
+  const network = JSON.stringify(readJson("seabreeze_hotel.network.json"));
+  assert.match(network, /You have no clock: take today's date and the bookable dates from website_get_policies/);
+});
+
+test("the flow titles the flow file names exist in the copy table and match the page headings", () => {
+  const copy = readJson("copy/en.json");
+  for (const key of ["flow.book.title", "flow.hold.title", "flow.details.title"]) {
+    assert.equal(typeof copy[key]?.text, "string", `${key} is missing`);
+    assert.equal(copy[key].params, undefined, `${key} takes no placeholder`);
+  }
+  // The details screen is the Your details page: one heading, one wording.
+  assert.equal(copy["flow.details.title"].text, copy["book.title"].text);
 });

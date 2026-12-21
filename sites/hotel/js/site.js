@@ -20,13 +20,19 @@ const slot = (key) => ({
   clear: () => sessionStorage.removeItem(key),
 });
 
-export async function loadSite() {
+/** The site's data and copy tables, for the pages and for the action bridge (bridge/bridge-actions.js). */
+export async function loadData() {
   const [hotel, rooms, glossary, copy] = await Promise.all([
     getJson("../data/hotel.json"),
     getJson("../data/rooms.json"),
     getJson("../glossary.json"),
     getJson("../copy/en.json"),
   ]);
+  return { hotel, rooms, glossary, copy };
+}
+
+export async function loadSite() {
+  const { hotel, rooms, glossary, copy } = await loadData();
   const backend = createHotelBackend({ hotel, rooms, glossary, copy, store: webStore(localStorage) });
   const draft = slot("seabreeze.draft.v1");
   // "Start again" (a link marked data-restart) drops the draft, with the guest details in it,

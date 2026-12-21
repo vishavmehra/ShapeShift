@@ -1,6 +1,10 @@
 {
   "meta": { "locale": "en-IN", "version": 1, "reviewedBy": "pending" },
 
+  "flow.book.title": { "text": "Book a room" },
+  "flow.hold.title": { "text": "Hold your room" },
+  "flow.details.title": { "text": "Your details" },
+
   "step.dates.title": { "text": "When do you arrive?" },
   "step.dates.title.plain": { "text": "Your arrival day" },
   "step.dates.hint": { "text": "For example, 14 March" },

@@ -169,11 +169,24 @@ test("get_room_details states the doc facts plainly", () => {
   throwsCode(() => d("nope"), "ROOM_UNKNOWN", "room");
 });
 
-test("get_policies", () => {
-  const { actions } = setup();
+test("get_policies gives the model a clock: today and the bookable window, in hotel time (D-44)", () => {
+  const { actions, advance } = setup();
   const out = actions.get_policies({});
   assert.deepEqual(check(contracts.get_policies.outputSchema, out), []);
   assert.equal(out.taxesIncluded, true);
+  assert.deepEqual([out.today, out.bookableFrom, out.bookableTo], ["2026-12-21", "2026-12-22", "2027-06-19"]);
+  // The hotel's midnight (IST), not UTC's: 18:30 UTC on the 21st is 00:00 on the 22nd.
+  advance(12 * 3_600_000);
+  assert.deepEqual(actions.get_policies({}), { ...out, today: "2026-12-22", bookableFrom: "2026-12-23", bookableTo: "2027-06-20" });
+});
+
+test("the bookable window get_policies states is the window hold_room enforces (D-44)", () => {
+  const { actions } = setup();
+  const { bookableFrom, bookableTo } = actions.get_policies({});
+  assert.equal(actions.hold_room({ ...stay, checkIn: bookableFrom }).holdId, "H-1001");
+  assert.equal(actions.hold_room({ ...stay, checkIn: bookableTo }).holdId, "H-1002");
+  throwsCode(() => actions.hold_room({ ...stay, checkIn: "2026-12-21" }), "DATE_RANGE", "checkIn");
+  throwsCode(() => actions.hold_room({ ...stay, checkIn: "2027-06-20" }), "DATE_RANGE", "checkIn");
 });
 
 test("hold_room returns {holdId, expiresAt} 10 minutes ahead", () => {
