@@ -33,6 +33,7 @@ ${errorSummary(ctx)}
 <input id="guestEmail" name="guestEmail" type="email" autocomplete="email" aria-describedby="guestEmail-hint">
 </div>
 </div>
+<p class="hint">${esc(t("book.privacy"))}</p>
 <div class="actions">
 <button class="btn" type="submit">${esc(t("book.next"))}</button>
 <button class="btn btn-secondary" id="release" type="button">${esc(t("book.release"))}</button>

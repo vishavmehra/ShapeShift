@@ -124,3 +124,10 @@ test("the flow titles the flow file names exist in the copy table and match the 
   // The details screen is the Your details page: one heading, one wording.
   assert.equal(copy["flow.details.title"].text, copy["book.title"].text);
 });
+
+test("every page links the SVG favicon, so no page asks for /favicon.ico and logs a 404", () => {
+  const icon = readText("favicon.svg");
+  assert.match(icon, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.doesNotMatch(icon, /<script|<image|<foreignObject|href=|on\w+=/i, "the favicon loads or runs something");
+  for (const page of pages) assert.match(readText(page), /<link rel="icon" href="favicon\.svg" type="image\/svg\+xml">/, `${page} has no favicon link`);
+});

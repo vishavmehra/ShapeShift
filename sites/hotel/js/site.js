@@ -3,6 +3,7 @@
 import { makeCopy, makeFormat } from "./copy.js";
 import { createHotelBackend } from "../backend/hotel-backend.js";
 import { webStore } from "../backend/stores.js";
+import { guestDraft } from "./draft.js";
 
 const getJson = async (path) => {
   const response = await fetch(new URL(path, import.meta.url));
@@ -34,7 +35,7 @@ export async function loadData() {
 export async function loadSite() {
   const { hotel, rooms, glossary, copy } = await loadData();
   const backend = createHotelBackend({ hotel, rooms, glossary, copy, store: webStore(localStorage) });
-  const draft = slot("seabreeze.draft.v1");
+  const draft = guestDraft(slot("seabreeze.draft.v1"));
   // "Start again" (a link marked data-restart) drops the draft, with the guest details in it,
   // and gives the held room back. Booking success clears it too (js/review.js).
   globalThis.document?.addEventListener("click", (event) => {
@@ -51,8 +52,9 @@ export async function loadSite() {
     backend,
     actions: backend.actions,
     helpers: backend.helpers,
-    // The booking in progress. Holds the guest's name and email until the booking is made,
-    // for this tab only (sessionStorage). The demo backend itself never stores them.
+    // The booking in progress. Holds the guest's name and email until the booking is made, the
+    // visitor starts again or the hold ends (js/draft.js), for this tab only (sessionStorage).
+    // The demo backend itself never stores them.
     draft,
     // The last confirmed booking: reference and stay only, no personal details.
     receipt: slot("seabreeze.receipt.v1"),

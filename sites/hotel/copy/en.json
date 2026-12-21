@@ -165,11 +165,15 @@
   },
   "room.breakfast.none": { "text": "Breakfast is not available." },
   "room.hold.title": { "text": "Dates and guests" },
-  "room.hold.note": { "text": "Holding a room keeps it for ⟦N1⟧ minutes. You can release it at any time.", "params": ["holdMinutes"] },
+  "room.hold.note": {
+    "text": "Holding a room keeps it for ⟦N1⟧ minutes. You can release it at any time. Holding another room releases the one you held before.",
+    "params": ["holdMinutes"]
+  },
   "room.back": { "text": "Back to all rooms" },
 
   "book.title": { "text": "Your details" },
   "book.summary": { "text": "⟦P1⟧, ⟦P2⟧ from ⟦D1⟧, ⟦P3⟧.", "params": ["roomName", "nights", "checkIn", "guests"] },
+  "book.privacy": { "text": "Your name and email stay in this tab until you book, start again or your hold ends." },
   "book.next": { "text": "Check your booking" },
   "book.release": { "text": "Release this room" },
   "book.choose.again": { "text": "Choose a room again" },
@@ -192,7 +196,7 @@
     "text": "The assistant can look up rooms, fees and times, and hold a room for you. It asks you before it holds, extends, releases or books a room."
   },
   "assistant.note": {
-    "text": "Your messages go to an AI service: this site's, or your own if you add a key in the settings below. Your name and email never go to it. You type those on the booking page."
+    "text": "Your messages go to an AI service run for this site. The assistant is not given your name or email. Do not type them in this chat. The details page keeps them in this tab until you book, start again or your hold ends."
   },
   "assistant.status.loading": {
     "text": "Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly."
@@ -210,7 +214,7 @@
   "assistant.technical": { "text": "Technical details" },
   "assistant.dialog.hold_room.title": { "text": "Hold this room?" },
   "assistant.dialog.hold_room.sentence": {
-    "text": "We will hold this room for you for ⟦N1⟧ minutes. Nothing is charged.",
+    "text": "We will hold this room for you for ⟦N1⟧ minutes. If you already hold a room, we release that hold. Nothing is charged.",
     "params": ["minutes"]
   },
   "assistant.dialog.hold_room.confirm": { "text": "Hold the room" },

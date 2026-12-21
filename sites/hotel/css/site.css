@@ -68,6 +68,7 @@ nav a[aria-current="page"] { border-bottom-color: var(--accent); }
 .facts li { margin-bottom: 0.25rem; }
 .hint { margin: 0 0 0.35rem; color: var(--soft); font-size: 1rem; }
 .stay-form + .hint { margin-top: 0.75rem; }
+.fields + .hint { margin-bottom: 1rem; }
 .result { margin: 1rem 0 0; font-weight: 700; }
 
 /* Home tiles */
