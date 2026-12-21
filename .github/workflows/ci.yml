@@ -1,6 +1,6 @@
 # CI (docs/architecture.md §23). Jobs: check (stages 1-3 plus the site, conformance and bundle
-# checks), components (catalog and audit specs in real browsers, one leg per engine) and e2e.
-# Later stages (fault injection, build + sign, nightly VoiceOver and perf) are added by their owners.
+# checks), components (catalog, audit and render specs in real browsers, one leg per engine), e2e
+# and stage1 (the judges' conformance script against the hotel served locally). Later stages (fault injection, build + sign, nightly VoiceOver and perf) are added by their owners.
 # Actions are pinned by full commit SHA (docs/dependencies.md §7, §12D). The tag is in the comment.
 # size-limit is not wired yet: it needs a plugin package (@size-limit/file) that has no row in
 # docs/dependencies.md. The Playwright HTML report is not uploaded for the same reason:
@@ -44,6 +44,11 @@ jobs:
 
       # `npm ci`, never `npm install`: exact versions from package-lock.json (dependencies.md §12D).
       - run: npm ci
+
+      # The standalone Ajv validators the browser loads are generated (the page CSP has no
+      # 'unsafe-eval'). A schema or catalog change must ship with the regenerated files:
+      # `npm run validators`.
+      - run: npm run validators:check
 
       # Typecheck, lint (including the import-boundary rules) and unit/property tests.
       - run: npm run check
@@ -142,8 +147,44 @@ jobs:
       # Catalog component specs. Each config builds its own fixture bundle.
       - run: npm run test:catalog -- --project=${{ matrix.project }}
 
-      # Sandbox audit specs (iframe + self-hosted axe-core). The audit config has a Chromium project
-      # only; Firefox and WebKit are added there, then drop the condition. Runs even when the
-      # catalog step failed, so both results show.
-      - run: npm run test:audit
-        if: ${{ !cancelled() && matrix.project == 'chromium' }}
+      # Render, mount and commit with the real catalog (compile/render.pw.ts). Like the audit step
+      # below, it runs even when an earlier step failed, so every result shows.
+      - run: npm run test:render -- --project=${{ matrix.project }}
+        if: ${{ !cancelled() }}
+
+      # Sandbox audit specs (iframe + self-hosted axe-core), one engine per leg. Runs even when an
+      # earlier step failed, so every result shows.
+      - run: npm run test:audit -- --project=${{ matrix.project }}
+        if: ${{ !cancelled() }}
+
+  stage1:
+    name: stage 1 rehearsal (hotel)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Fetch the pinned agentic-web commit
+        run: |
+          bash tools/fetch-upstream.sh "$RUNNER_TEMP/agentic-web"
+          echo "AGENTIC_WEB_CLONE=$RUNNER_TEMP/agentic-web" >> "$GITHUB_ENV"
+
+      - run: npm ci
+
+      # The pages load /shapeshift/*, which are generated and gitignored.
+      - run: npm run sites:build
+
+      # The script the judges run (conformance/check_site.mjs, from the pinned clone) against sites/hotel
+      # served locally with its own _headers: the published files and the page, the page driven by the
+      # scripted model only (no model request, no key). Any FAIL, or a page check that did not run, fails
+      # the job. Chrome is the runner's Google Chrome (its .deb profile lets Chrome's sandbox start);
+      # HTTPS and the real model request are not covered until a deployed URL exists.
+      - run: npm run stage1
+

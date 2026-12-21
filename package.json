@@ -21,13 +21,17 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "test:hooks": "bash tools/hooks/test-pre-commit.sh",
     "integrity": "node tools/check-runtime-integrity.mjs",
+    "validators": "node tools/build-validators.mjs",
+    "validators:check": "node tools/build-validators.mjs --check",
     "check:no-eval": "node tools/check-no-eval.mjs packages/core/dist/shapeshift.js",
     "conformance": "node tools/conformance.mjs",
+    "stage1": "node tools/stage1-rehearsal.mjs",
     "test:sites": "node --test \"sites/*/test/*.test.*\"",
     "test:sites:ci": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/no-skips-reporter.mjs --test-reporter-destination=stderr \"sites/*/test/*.test.*\"",
     "e2e": "playwright test --project=e2e-chromium --project=e2e-firefox --project=e2e-webkit",
     "test:catalog": "playwright test -c packages/core/test/catalog/playwright.config.ts",
     "test:audit": "playwright test -c packages/core/test/audit/playwright.config.ts",
+    "test:render": "playwright test -c packages/core/test/compile/playwright.config.ts",
     "sites:build": "node tools/sites-build.mjs"
   },
   "devDependencies": {
