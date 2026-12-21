@@ -16,6 +16,11 @@ const copy = { ...coreCopy, ...hotelCopy };
 const steps = new Map(flow.steps.map((step) => [step.id, step]));
 const formSteps = flow.steps.filter((step) => step.kind === "collect" || step.kind === "choose");
 const fieldNames = new Set(formSteps.flatMap((step) => (step.kind === "collect" ? step.fields.map((f) => f.name) : [step.field])));
+/** The write or irreversible action an info step leads straight into (D-125: that screen binds the action, not Continue). */
+const actionAfter = (step) => {
+  const next = steps.get(step.next);
+  return step.kind === "info" && (next?.kind === "write" || next?.kind === "irreversible") ? next.action : undefined;
+};
 const chooseFields = new Set(formSteps.filter((step) => step.kind === "choose").map((step) => step.field));
 const tokens = (text) => [...new Set([...text.matchAll(/⟦([A-Z][0-9]+)⟧/g)].map((m) => m[1]))];
 
@@ -29,6 +34,7 @@ function keysOf(file) {
       ...(choice.lines ?? []).map((key, at) => [`choices.${name}.lines.${at}`, key]),
       ...(choice.button ? [[`choices.${name}.button`, choice.button]] : []),
       ...(choice.more ? [[`choices.${name}.more`, choice.more]] : []),
+      ...(choice.row ? [[`choices.${name}.row`, choice.row]] : []),
     ]),
     ...Object.entries(file.review ?? {}).flatMap(([id, groups]) =>
       groups.flatMap((g) => [
@@ -58,7 +64,7 @@ test("the file is in the loader's shape: a version and only the parts the loader
     }
   }
   for (const [name, choice] of Object.entries(spec.choices)) {
-    assert.deepEqual(Object.keys(choice).filter((key) => !["lines", "button", "more", "n"].includes(key)), [], name);
+    assert.deepEqual(Object.keys(choice).filter((key) => !["lines", "button", "more", "row", "n"].includes(key)), [], name);
     assert.ok(Number.isInteger(choice.n) && choice.n >= 1 && choice.n <= 64, `${name}.n`);
   }
 });
@@ -79,7 +85,7 @@ test("the hotel adds no key the engine already has (the tables are merged)", () 
 test("labels, hints, submits and choices name steps and fields the flow has", () => {
   for (const name of Object.keys(spec.labels)) assert.ok(fieldNames.has(name), `label for ${name}`);
   for (const name of Object.keys(spec.hints)) assert.ok(fieldNames.has(name), `hint for ${name}`);
-  for (const id of Object.keys(spec.submit)) assert.ok(formSteps.includes(steps.get(id)) || steps.get(id)?.kind === "review", `submit for ${id}`);
+  for (const id of Object.keys(spec.submit)) assert.ok(formSteps.includes(steps.get(id)) || steps.get(id)?.kind === "review" || actionAfter(steps.get(id)), `submit for ${id}`);
   for (const id of Object.keys(spec.titleParams)) assert.ok(formSteps.includes(steps.get(id)) || steps.get(id)?.kind === "info", `titleParams for ${id}`);
   for (const name of Object.keys(spec.choices)) assert.ok(chooseFields.has(name), `choices for ${name}`);
 });
@@ -90,9 +96,10 @@ test("a step with more than one field has a label for each (the title cannot nam
   }
 });
 
-test("a submit button is honest: its key is bound to the flow's continue (the review's, to the booking it commits), and so is the default's", () => {
+test("a submit button is honest: its key is bound to the flow's continue (the review's, to the booking it commits; the screen before a write, to the write, D-125), and so is the default's", () => {
   for (const [id, key] of Object.entries(spec.submit)) {
-    assert.equal(copy[key].boundTo, steps.get(id).kind === "review" ? steps.get(id).for : "continue", `${id}: ${key}`);
+    const step = steps.get(id);
+    assert.equal(copy[key].boundTo, step.kind === "review" ? step.for : (actionAfter(step) ?? "continue"), `${id}: ${key}`);
     assert.ok(key.startsWith("action."), key);
   }
   assert.equal(coreCopy["action.continue.label"].boundTo, "continue");
@@ -109,7 +116,7 @@ test("the choice cards: the button names the room and is bound to choose; lines 
 test("card keys are filled from properties each room in the search result has", () => {
   const output = contracts.search_rooms.outputSchema.properties.rooms.items.properties;
   const { room } = spec.choices;
-  for (const key of [...room.lines, room.button]) {
+  for (const key of [...room.lines, room.button, room.row]) {
     for (const name of copy[key].params ?? []) assert.ok(name in output, `${key} reads ${name}, which a room does not have`);
   }
   // "more" counts the hidden rooms; the engine fills it, not the room.
