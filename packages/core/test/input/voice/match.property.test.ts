@@ -82,7 +82,14 @@ describe('PR-18 (matcher): nothing maps to an action that is not on screen', () 
         const base = matchUtterance(text, screen, LEX);
         return same(base, matchUtterance(text.toUpperCase(), screen, LEX)) && same(base, matchUtterance(`${text}, please.`, screen, LEX));
       }),
-      { numRuns: 1000 },
+      {
+        numRuns: 1000,
+        // Pinned counterexamples (seeds 90477993, -2145037923, 693571774, -452041662): a label that is also a question word.
+        examples: [
+          [[{ label: 'is', intent: { kind: 'choose', n: 1 } }], 'is'],
+          [[{ label: 'what', intent: { kind: 'choose', n: 1 } }], 'what'],
+        ],
+      },
     );
   });
 

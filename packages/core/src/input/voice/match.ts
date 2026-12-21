@@ -122,9 +122,15 @@ const has = (phrases: Phrases, toks: readonly string[], lex: Lexicon): boolean =
   return phrases.some((p) => sameTokens(content(p, lex), said));
 };
 
-function exactLabel(toks: readonly string[], screen: readonly Candidate[], lex: Lexicon): boolean {
-  // Strict, not filler-blind: "garden room?" is a question, only the label said whole is the label.
-  return screen.some((c) => [tokens(c.label), ...aliasesOf(c, lex)].some((p) => sameTokens(p, toks)));
+/**
+ * The utterance is one label (or alias) said whole. Without a "?" filler is ignored, so a label that
+ * starts with a question word ("Is this correct") is still the label in "is this correct please".
+ * With a "?" it must be the bare words: "garden room?" is a question, "garden room" is the label.
+ */
+function labelSaid(raw: string, toks: readonly string[], screen: readonly Candidate[], lex: Lexicon): boolean {
+  const blind = !raw.trimEnd().endsWith('?');
+  const said = blind ? content(toks, lex) : toks;
+  return screen.some((c) => [tokens(c.label), ...aliasesOf(c, lex)].some((p) => sameTokens(blind ? content(p, lex) : p, said)));
 }
 
 export function matchUtterance(
@@ -140,6 +146,6 @@ export function matchUtterance(
     if (has(lex.commands[name], toks, lex)) return { kind: 'command', intent: { kind: name } };
   }
   const asking = raw.trimEnd().endsWith('?') || lex.question.has(toks[0] ?? '');
-  if (asking && !exactLabel(toks, screen, lex)) return { kind: 'question', text: raw.trim() };
+  if (asking && !labelSaid(raw, toks, screen, lex)) return { kind: 'question', text: raw.trim() };
   return decide(rank(toks, screen, lex, cfg), screen, cfg);
 }

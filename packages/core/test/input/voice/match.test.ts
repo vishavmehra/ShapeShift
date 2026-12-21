@@ -108,6 +108,21 @@ describe('closed commands and questions', () => {
   it('a label that is itself a question is still a label when said whole', () => {
     expect(pressed('is this correct', [button('activate', 'Is this correct')])).toBe('Is this correct');
   });
+
+  // Counterexamples fast-check found in the "case, punctuation and please" property (seeds 90477993, -2145037923).
+  it.each([
+    ['is', 'is, please.'],
+    ['what', 'what, please.'],
+    ['is this correct', 'Is this correct please'],
+  ])('label %j said politely (%j) is still the label, not a question', (label, said) => {
+    const screen = [choose(1, label)];
+    expect(m(said, screen)).toEqual(m(label, screen));
+    expect(pressed(said, screen)).toBe(label);
+  });
+
+  it('but with a "?" the label must be the bare words: a question mark makes it a question', () => {
+    expect(m('garden room, please?', ROOMS).kind).toBe('question');
+  });
 });
 
 describe('only what is visible answers, and a confirm-bearing control only to its own name', () => {
