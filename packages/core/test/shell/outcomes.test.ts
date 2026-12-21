@@ -16,11 +16,11 @@ describe('a declined dialog', () => {
     await t.tap('$flow.continue', { guests: 1 });
     await t.tap('$flow.choose', { room: 'garden' });
     t.host.answer = 'decline';
-    await t.tap('$flow.continue');
+    await t.tap('$flow.hold_room');
     expect(t.engine.actions.ran.map((r) => r.name)).not.toContain('hold_room');
     expect(t.surface.status_).toBe(said(t, 'status.declined'));
     t.host.answer = 'accept';
-    await t.tap('$flow.continue');
+    await t.tap('$flow.hold_room');
     expect(t.engine.actions.ran.map((r) => r.name)).toContain('hold_room');
     expect(t.at()).toBe('guest_details');
     expect(t.host.requests).toHaveLength(2);
@@ -144,7 +144,7 @@ describe('two taps at once', () => {
   it('run the hold once and ask once', async () => {
     const t = await makeSite();
     await toGuest(t); // hold included
-    const again = await Promise.all([t.tap('$flow.continue'), t.tap('$flow.continue')]);
+    const again = await Promise.all([t.tap('$flow.hold_room'), t.tap('$flow.hold_room')]);
     expect(again).toEqual([false, false]); // the hold is done; neither tap starts another
     expect(t.engine.actions.ran.filter((r) => r.name === 'hold_room')).toHaveLength(1);
     expect(t.host.requests).toHaveLength(1);

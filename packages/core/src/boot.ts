@@ -9,7 +9,9 @@
 // path, runner.js:551-552). Two hand-off points keep that to a single dialog when SHAPESHIFT is
 // attached, with nothing site-specific in core:
 //   1. `onConfirmed(items)`: called after the visitor accepted OUR dialog, before the runtime runs
-//      anything. The site records the approval so its own gate does not ask again.
+//      anything. The site records the approval so its own gate does not ask again. With an undo
+//      first (D-91) the dialog covers two items and each is noted just before it runs, because the
+//      undo's own bookkeeping may drop an approval noted earlier (the hotel's ledger does).
 //   2. `ports.confirmWrite(item)`: the site's gate calls it instead of showing its own dialog.
 // Without SHAPESHIFT neither exists and the site's own dialog asks, as before.
 import { createSpans } from './obs/spans';
@@ -81,7 +83,8 @@ export function attachRuntime(booted: AttachOptions, options: PortOptions = {}):
     // one dialog (D-67, D-91). The runtime's own callers pass only items.
     engine.onActionConfirm = async (items, opts?: { disclosed?: number }) => {
       const ok = await confirmHandler(items, opts);
-      if (ok) {
+      // An undo first: the direct port notes each item just before it runs (D-91), not all at once here.
+      if (ok && opts?.disclosed === undefined) {
         try {
           options.onConfirmed?.(items);
         } catch {
@@ -106,6 +109,7 @@ export function attachRuntime(booted: AttachOptions, options: PortOptions = {}):
     spans,
     registered: actionNames,
     activity,
+    ...(confirmHandler && options.onConfirmed ? { approve: options.onConfirmed } : {}),
     ...(options.vault ? { vault: options.vault } : {}),
   });
   return {

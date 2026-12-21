@@ -58,7 +58,8 @@ export const reviewBasis: ReviewBasis = {
 export class FakeSurface implements Surface {
   readonly attrs = new Map<string, string>();
   readonly styles = new Map<string, string>();
-  readonly shown: { plan: ScreenPlan; io: ScreenIO }[] = [];
+  /** `roomName` is what the room read had put in the DataStore when the screen was drawn (undefined: none yet). */
+  readonly shown: { plan: ScreenPlan; io: ScreenIO; roomName: unknown }[] = [];
   readonly statuses: (SafeText | null)[] = [];
   readonly root = {
     setAttribute: (n: string, v: string) => void this.attrs.set(n, v),
@@ -66,7 +67,7 @@ export class FakeSurface implements Surface {
     style: { setProperty: (n: string, v: string) => void this.styles.set(n, v) },
   };
   show(plan: ScreenPlan, io: ScreenIO): Promise<void> {
-    this.shown.push({ plan, io });
+    this.shown.push({ plan, io, roomName: io.data.at('get_room_details.name') });
     return Promise.resolve();
   }
   status(text: SafeText | null): void {
@@ -93,6 +94,7 @@ export interface SiteBehaviour {
   readonly findBooking?: Run;
   readonly hold?: Run;
   readonly release?: Run;
+  readonly details?: Run;
 }
 
 export const ROOMS = [
@@ -104,7 +106,7 @@ export function registerHotel(engine: FakeEngine, b: SiteBehaviour = {}): void {
   const reply: Record<string, Run> = {
     search_rooms: b.search ?? (() => ({ count: ROOMS.length, rooms: ROOMS })),
     get_policies: () => ({ checkInFrom: '14:00', checkOutBy: '11:00', taxesIncluded: true, today: '2027-01-01', bookableFrom: '2027-01-02', bookableTo: '2027-06-30' }),
-    get_room_details: () => ({ id: 'garden', name: 'Garden room', floor: 0, stepFree: true, shower: 'roll-in', breakfast: 'included', cancellationTerm: 'free until 2 days before', cleaningFee: 300, accessibility: [] }),
+    get_room_details: b.details ?? (() => ({ id: 'garden', name: 'Garden room', floor: 0, stepFree: true, shower: 'roll-in', breakfast: 'included', cancellationTerm: 'free until 2 days before', cleaningFee: 300, accessibility: [] })),
     hold_room: b.hold ?? (() => ({ holdId: 'H-1', expiresAt: '2027-01-01T10:15:00Z' })),
     release_hold: b.release ?? (() => ({ ok: true })),
     // The quote is worked out here, as the site does (D-89), from the room, the nights and the fee.
@@ -200,7 +202,7 @@ export async function toGuest(t: TestSite): Promise<void> {
   await t.tap('$flow.continue', { nights: STAY.nights });
   await t.tap('$flow.continue', { guests: STAY.guests });
   await t.tap('$flow.choose', { room: 'garden' });
-  await t.tap('$flow.continue');
+  await t.tap('$flow.hold_room'); // the room's details have a button that holds it (D-125)
 }
 
 /** ...and the guest details given on one page: the visitor is at the review. */

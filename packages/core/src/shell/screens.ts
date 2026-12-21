@@ -9,6 +9,7 @@ import { buildStepSpec, type SpecCopy } from '../flow/step-spec';
 import type { CatalogView } from '../layout/spec';
 import { solve } from '../layout/solver';
 import type { ActionName, CopyKey, SsError } from '../types';
+import { SUMMARY_KEYS, withSummary } from './errors';
 import { planContextFor, type PlanBasis } from './plan-context';
 import type { ScreenSource, ScreensResult } from './surface';
 
@@ -35,7 +36,9 @@ const fail = (errors: readonly SsError[]): ScreensResult => ({ ok: false, errors
 const failed = (detail: string): ScreensResult => fail([{ code: 'VALIDATION', detail, at: 'shell.screens' }]);
 
 export function createScreens(d: ScreensDeps): ScreenSource {
-  return async (step, derived) => {
+  // The site's heading if it wrote one, else the engine's (the two never clash: the engine owns `field.error.*`).
+  const summaryKey = (): CopyKey => (d.copy.entries.has(SUMMARY_KEYS.site as CopyKey) ? SUMMARY_KEYS.site : SUMMARY_KEYS.engine) as CopyKey;
+  return async (step, derived, _state, summary = false) => {
     if (step.kind === 'read' || step.kind === 'write' || step.kind === 'irreversible') return failed(`no screen for a ${step.kind} step`);
     const built = buildStepSpec(step.id, {
       graph: d.graph,
@@ -49,7 +52,7 @@ export function createScreens(d: ScreensDeps): ScreenSource {
     if (!original.ok) return fail(original.errors);
     const solved = solve({ step: built.spec, derived, catalog: d.catalogView, viewportHeightPx: d.viewportHeightPx() });
     if (!solved.ok) return failed(`layout: ${solved.reason}`);
-    const pages = solved.value.plans;
+    const pages = summary ? solved.value.plans.map((p) => withSummary(p, summaryKey())) : solved.value.plans;
     const ctx = planContextFor(step, original.fields, d, pages, basis);
     const errors: SsError[] = [];
     for (const page of pages) {

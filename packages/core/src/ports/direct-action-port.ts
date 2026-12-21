@@ -55,6 +55,12 @@ export interface DirectActionDeps {
   readonly spans?: Spans;
   /** Marks each call in flight, so the confirm port can tell a tap's confirm from a stale turn's (D-79). */
   readonly activity?: Activity;
+  /**
+   * The site's approval hand-off (`onConfirmed`), for a plan with an undo first (D-91). The dialog covers both items,
+   * but the undo's own bookkeeping may drop an approval noted before it ran, so each item's approval is noted just
+   * before that item runs instead of once at the dialog. Must not throw.
+   */
+  readonly approve?: (items: readonly RuntimeConfirmItem[]) => void;
   /** Gets each action name the runtime resolved, so spans may name it and nothing else (S3-12). */
   readonly registered?: { add(name: string): unknown };
   /** Test seam; defaults to `crypto.randomUUID`. */
@@ -76,7 +82,7 @@ const withoutSly = (r: RuntimeReceipt): RuntimeReceipt =>
   Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'slyData')) as unknown as RuntimeReceipt;
 
 export function createDirectActionPort(deps: DirectActionDeps): { runDirect: RunDirect } {
-  const { engine, vault, spans = NO_SPANS, registered, activity, newId = () => crypto.randomUUID() } = deps;
+  const { engine, vault, spans = NO_SPANS, registered, activity, approve, newId = () => crypto.randomUUID() } = deps;
 
   async function direct(
     action: ActionName,
@@ -115,6 +121,14 @@ export function createDirectActionPort(deps: DirectActionDeps): { runDirect: Run
     let bypassed = false;
     let blocked = false;
     let firstDone = first === undefined;
+    let accepted: readonly RuntimeConfirmItem[] = [];
+    const note = (item: RuntimeConfirmItem | undefined): void => {
+      try {
+        if (item) approve?.([item]);
+      } catch {
+        /* the visitor said yes; a site that fails to record it just asks again */
+      }
+    };
     const guard = (e: RuntimeActionEntry, role: 'first' | 'main'): RuntimeActionEntry =>
       e.effect === 'read'
         ? e
@@ -129,6 +143,7 @@ export function createDirectActionPort(deps: DirectActionDeps): { runDirect: Run
                 blocked = true;
                 throw new Error('blocked: the action before it did not finish'); // never reaches the site's code
               }
+              if (first) note(role === 'first' ? accepted[0] : accepted[accepted.length - 1]);
               const out = e.execute(a, ctx);
               if (role === 'first') return Promise.resolve(out).then((v) => ((firstDone = refusalCode(v) === undefined), v));
               return out;
@@ -141,6 +156,7 @@ export function createDirectActionPort(deps: DirectActionDeps): { runDirect: Run
       const ask = engine.onActionConfirm as DisclosingConfirm;
       const ok = await engine.askVisitor(() => (first ? ask(items, { disclosed: 1 }) : ask(items)));
       confirmed = ok === true;
+      if (confirmed) accepted = items;
       return confirmed;
     };
 

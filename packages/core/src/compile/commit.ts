@@ -1,10 +1,12 @@
 // BROWSER ONLY. compile/commit (architecture §8): swap a rendered screen into `<main id="ss-root">`
 // and move focus. The original `<main>` is hidden, never mutated (D-09). This is the ONLY code that
 // moves focus (bugs.md rule AB-01), and it does it once per commit, to the new step's h1
-// (flow.md §14 "New step"/"Mode change"); the one ss-status stays empty, so nothing is announced
+// (flow.md §14 "New step"/"Mode change"), or to the error summary after a failed submit ("Error on
+// submit", via commit-errors.ts); the one ss-status stays empty, so nothing is announced
 // twice. Every commit carries a generation: a screen finished after a newer one (a slow solve, a
 // double tap) is dropped (CB-02, CB-03).
 import type { SafeText } from '../types';
+import { showFieldErrors, type FieldErrorView } from './commit-errors';
 import type { MountedScreen } from './render/mount';
 
 export interface CommitTargets {
@@ -17,8 +19,12 @@ export interface CommitTargets {
 export type CommitOutcome = 'committed' | 'stale' | 'rejected';
 
 export interface Committer {
-  /** `stale`: an older generation, nothing touched. `rejected`: not one h1 and one status, nothing touched. */
-  commit(screen: MountedScreen, generation: number): CommitOutcome;
+  /**
+   * `stale`: an older generation, nothing touched. `rejected`: not one h1 and one status, nothing touched.
+   * With `errors` (a failed submit) the fields get their messages and focus goes to the error summary's
+   * heading; if none can be shown, to the h1 as for any new screen.
+   */
+  commit(screen: MountedScreen, generation: number, errors?: readonly FieldErrorView[]): CommitOutcome;
   /** Pause, fail-open or "show original" (flow.md §14): hide the shaped screen, focus the original h1. */
   showOriginal(generation: number): void;
   /** Sets the one ss-status region. Takes SafeText, so only resolved copy can be announced. */
@@ -38,7 +44,7 @@ function focusHeading(h: HTMLElement | null): void {
 export function createCommitter(t: CommitTargets): Committer {
   let latest = -Infinity;
   return {
-    commit(screen, generation) {
+    commit(screen, generation, errors) {
       if (generation < latest) return 'stale';
       // `mountScreen` vouched for one heading and one status; the h1 itself is drawn on connect, so
       // it can only be checked after the swap, and a screen without one is put back out.
@@ -54,7 +60,7 @@ export function createCommitter(t: CommitTargets): Committer {
       t.original.hidden = true;
       // Proven in test/compile/render.pw.ts (Chromium, Firefox, WebKit): the h1 of a freshly connected
       // ss-heading (tabindex -1) takes focus when its screen is swapped in.
-      focusHeading(h1[0] ?? null);
+      if (errors === undefined || !showFieldErrors(screen.root, errors)) focusHeading(h1[0] ?? null);
       return 'committed';
     },
     showOriginal(generation) {

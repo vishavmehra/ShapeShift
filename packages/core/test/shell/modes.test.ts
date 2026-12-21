@@ -59,7 +59,7 @@ describe('switching mode in the middle of a booking', () => {
 
     await t.tap('$flow.continue', { guests: 1 });
     await t.tap('$flow.choose', { room: 'garden' });
-    await t.tap('$flow.continue');
+    await t.tap('$flow.hold_room');
     await t.tap('$flow.continue', { ...GUEST });
     await t.tap('$flow.book_room');
     expect(t.at()).toBe('result');
@@ -101,7 +101,7 @@ describe('switching mode in the middle of a booking', () => {
     t.host.answer = () => 'accept';
     const gate = new Promise<'accept' | 'decline'>((r) => (answer = r));
     t.host.present = () => gate;
-    const holding = t.surface.last.io.onTap({ action: '$flow.continue' });
+    const holding = t.surface.last.io.onTap({ action: '$flow.hold_room' });
     await macrotask();
     const shown = t.surface.shown.length;
     await t.site.setMode('large-simple');

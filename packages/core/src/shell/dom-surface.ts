@@ -103,7 +103,7 @@ export function createDomSurface(d: DomSurfaceDeps): Surface {
 
       const mounted = mountScreen(d.doc, tree);
       if (!mounted.ok) throw new ScreenRefused(mounted.errors);
-      const outcome = committer.commit(mounted.value, generation);
+      const outcome = committer.commit(mounted.value, generation, io.errors);
       if (outcome === 'rejected') throw new ScreenRefused([{ code: 'VALIDATION', detail: 'screen has no single h1', at: 'shell.dom-surface' }]);
       if (outcome === 'committed') listenForTaps(mounted.value.root, (tap) => void io.onTap(tap));
     },

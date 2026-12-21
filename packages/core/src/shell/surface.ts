@@ -7,6 +7,7 @@ import type { CopyText } from '../ports/dialog-presenters';
 import type { DataStore } from '../data/store';
 import type { Derived, FlowStep, InputModality, JsonValue, SafeText, ScreenPlan, SsError, VaultRef } from '../types';
 import type { FlowState } from '../flow/state';
+import type { FieldError } from './errors';
 
 /** What a tap carries: the binding of the control and the values of the fields on the page. */
 export interface Tap {
@@ -33,6 +34,8 @@ export interface ScreenIO {
   readonly answers: Readonly<Record<string, JsonValue | VaultRef>>;
   /** True while no newer event has been accepted: a renderer commits only then (screen transaction). */
   readonly isCurrent: () => boolean;
+  /** After a refused press: the messages for the fields that need an answer. The screen carries an error summary (D-129). */
+  readonly errors?: readonly FieldError[];
   /** Resolves true when the tap changed something. A page `Next` is handled by the shell too. */
   onTap(tap: Tap): Promise<boolean>;
 }
@@ -59,4 +62,10 @@ export type ScreensResult =
   | { readonly ok: false; readonly errors: readonly SsError[] };
 
 /** One step to checked plans, for the visitor's derived presentation. Never calls a model (R2). */
-export type ScreenSource = (step: FlowStep, derived: Derived, state: FlowState) => Promise<ScreensResult>;
+export type ScreenSource = (
+  step: FlowStep,
+  derived: Derived,
+  state: FlowState,
+  /** True after a refused press: every page carries an `ss-error-summary` node and is checked with it. */
+  withSummary?: boolean,
+) => Promise<ScreensResult>;

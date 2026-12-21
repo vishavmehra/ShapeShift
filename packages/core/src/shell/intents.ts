@@ -10,13 +10,13 @@ const INPUTS = new Set(['SS-TEXT', 'SS-STEPPER', 'SS-DATE']);
 
 const flowAction = (name: string): string => `$flow.${name}`;
 
-/** Field name to current value, for every filled input in the screen. */
+/** Field name to current value, for every input in the screen. An emptied input reports '' so the shell can say it needs an answer (D-129). */
 export function valuesIn(root: ParentNode): Record<string, string> {
   const out: Record<string, string> = {};
   for (const el of root.querySelectorAll('[data-ss-field]')) {
     const field = el.getAttribute('data-ss-field');
     const value = (el as { value?: unknown }).value;
-    if (field !== null && INPUTS.has(el.tagName) && typeof value === 'string' && value !== '') out[field] = value;
+    if (field !== null && INPUTS.has(el.tagName) && typeof value === 'string') out[field] = value;
   }
   return out;
 }

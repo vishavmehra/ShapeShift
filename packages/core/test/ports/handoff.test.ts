@@ -11,7 +11,7 @@ import { FakeHost, reviewTable, testCopy } from './fake-dialog';
 const ARGS = { room: 'garden', nights: 2 };
 
 /** A site that asks before a write runs, unless the approval was already recorded (the hotel's pattern). */
-function makeSite(engine: FakeEngine) {
+function makeSite(engine: FakeEngine, o: { clearAfterEach?: boolean; refuseUndo?: boolean } = {}) {
   const entries: string[] = [];
   const ledger = {
     note: (items: readonly RuntimeConfirmItem[]) => {
@@ -28,18 +28,20 @@ function makeSite(engine: FakeEngine) {
   const siteDialog = vi.fn(async () => true);
   const gate = { askWrite: siteDialog as (item: RuntimeConfirmItem) => Promise<boolean>, approved: ledger.note };
   const held = vi.fn();
-  const ref = engine.register({
-    name: 'hold_room',
-    effect: 'write',
-    execute: async (args) => {
-      if (!ledger.take('hold_room', args)) {
-        const item: RuntimeConfirmItem = { action: 'hold_room', description: 'd', origin: 'https://hotel.test', effect: 'write', arguments: args };
+  /** The hotel's pattern: check the ledger, else ask; with `clearAfterEach` every call then wipes the ledger (S3-7). */
+  const gated = (name: string, run: (args: Record<string, never>) => unknown) => async (args: Record<string, never>) => {
+    try {
+      if (!ledger.take(name, args)) {
+        const item: RuntimeConfirmItem = { action: name, description: 'd', origin: 'https://hotel.test', effect: 'write', arguments: args };
         if (!(await gate.askWrite(item))) return { ok: false, code: 'DECLINED' };
       }
-      held();
-      return { holdId: 'H-1' };
-    },
-  });
+      return run(args);
+    } finally {
+      if (o.clearAfterEach) entries.length = 0;
+    }
+  };
+  const ref = engine.register({ name: 'hold_room', effect: 'write', execute: gated('hold_room', () => (held(), { holdId: 'H-1' })) });
+  engine.register({ name: 'release_hold', effect: 'write', execute: gated('release_hold', () => (o.refuseUndo ? { ok: false, code: 'HOLD_GONE' } : { ok: true })) });
   engine.register({ name: 'book_room', effect: 'irreversible', execute: () => ({ bookingId: 'SB-1' }) });
   // The runner runs a model-tool write with `async () => true` (runner.js:551-552).
   const asModelTool = () =>
@@ -47,11 +49,11 @@ function makeSite(engine: FakeEngine) {
   return { ledger, gate, siteDialog, held, asModelTool };
 }
 
-function attached(over: { onConfirmed?: 'gate' | 'throws' | 'none' } = {}) {
+function attached(over: { onConfirmed?: 'gate' | 'throws' | 'none'; clearAfterEach?: boolean; refuseUndo?: boolean } = {}) {
   const engine = new FakeEngine();
   const runtimeConfirm = vi.fn<RuntimeConfirmHandler>(async () => true); // the site's own review, installed by the page
   engine.onActionConfirm = runtimeConfirm;
-  const site = makeSite(engine);
+  const site = makeSite(engine, { clearAfterEach: over.clearAfterEach === true, refuseUndo: over.refuseUndo === true });
   const host = new FakeHost();
   const mode = over.onConfirmed ?? 'gate';
   const ports = attachRuntime({ engine, trace: new FakeTrace() }, {
@@ -190,5 +192,57 @@ describe('with SHAPESHIFT attached: ours is the only dialog', () => {
     t.ports.detach();
     expect(t.host.dismissed).toBe(1);
     expect(t.engine.onActionConfirm).toBe(t.runtimeConfirm);
+  });
+});
+
+describe('an undo first, then the new write (D-67, D-91): one dialog for the one tap', () => {
+  const UNDO = { action: 'release_hold', args: { holdId: 'H-1' } } as const;
+
+  it('the undo wipes the ledger when it finishes (the hotel does); the new write still finds its approval', async () => {
+    const t = attached({ clearAfterEach: true });
+    const out = await t.ports.runDirect('hold_room', ARGS, {}, UNDO);
+    expect(t.host.requests).toHaveLength(1);
+    expect(t.site.siteDialog).not.toHaveBeenCalled();
+    expect(out.first?.receipt.status).toBe('succeeded');
+    expect(out.receipt).toMatchObject({ status: 'succeeded', output: { holdId: 'H-1' } });
+    expect(t.site.ledger.size).toBe(0);
+  });
+
+  it('a site that keeps the ledger across the plan also gets one dialog, and nothing is left over', async () => {
+    const t = attached();
+    await t.ports.runDirect('hold_room', ARGS, {}, UNDO);
+    expect(t.host.requests).toHaveLength(1);
+    expect(t.site.siteDialog).not.toHaveBeenCalled();
+    expect(t.site.ledger.size).toBe(0); // each approval was noted once, just before its own item ran
+  });
+
+  it('onConfirmed gets one item per call, each noted just before that item runs', async () => {
+    const engine = new FakeEngine();
+    makeSite(engine);
+    const noted: { action: string; ranBefore: number }[] = [];
+    const onConfirmed = (items: readonly RuntimeConfirmItem[]) => {
+      for (const i of items) noted.push({ action: i.action, ranBefore: engine.actions.ran.length });
+    };
+    const ports = attachRuntime({ engine, trace: {} }, { copy: testCopy(), dialogHost: () => new FakeHost(), reviewDetails: reviewTable, onConfirmed });
+    await ports.runDirect('hold_room', ARGS, {}, UNDO);
+    expect(noted).toEqual([{ action: 'release_hold', ranBefore: 0 }, { action: 'hold_room', ranBefore: 1 }]);
+  });
+
+  it('No on the one dialog: neither runs, no approval is noted', async () => {
+    const t = attached({ clearAfterEach: true });
+    t.host.answer = 'decline';
+    await t.ports.runDirect('hold_room', ARGS, {}, UNDO);
+    expect(t.host.requests).toHaveLength(1);
+    expect(t.site.held).not.toHaveBeenCalled();
+    expect(t.site.ledger.size).toBe(0);
+  });
+
+  it('a refused undo blocks the new write and leaves no approval for it behind', async () => {
+    const t = attached({ clearAfterEach: true, refuseUndo: true });
+    const out = await t.ports.runDirect('hold_room', ARGS, {}, UNDO);
+    expect(t.site.held).not.toHaveBeenCalled();
+    expect(out.receipt.code).toBe('FIRST_FAILED');
+    expect(t.host.requests).toHaveLength(1);
+    expect(t.site.ledger.size).toBe(0);
   });
 });

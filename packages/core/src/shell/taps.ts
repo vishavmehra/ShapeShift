@@ -10,6 +10,7 @@ import type { FlowStore } from '../flow/store';
 import type { BindingPath, JsonValue, StepId, VaultRef } from '../types';
 import type { Vault } from '../vault/vault';
 import type { Runner } from './actions';
+import type { FieldProblem } from './errors';
 import type { Tap } from './surface';
 
 export function createTapHandler(d: {
@@ -22,6 +23,10 @@ export function createTapHandler(d: {
   readonly spec?: SpecCopy;
   /** Fields whose value the action wants as a number. */
   readonly numeric?: ReadonlySet<string>;
+  /** The fields on the page now: `Next` on a split step needs these answered first. */
+  readonly pageFields?: () => readonly string[];
+  /** A press was refused because fields need an answer: the shell says which, in words (D-129). */
+  readonly refused?: (problems: readonly FieldProblem[]) => void;
 }): (tap: Tap) => Promise<boolean> {
   const { store, vault, runner } = d;
   const ix = indexGraph(store.graph);
@@ -40,6 +45,15 @@ export function createTapHandler(d: {
     return store.dispatch({ type: 'FieldAnswered', field, value: stored, via }).ok;
   }
 
+  const answered = (field: string): boolean => store.state().answers[field] !== undefined;
+  const required = (fields: readonly string[]): FieldProblem[] =>
+    fields.filter((f) => !answered(f)).map((field) => ({ field, reason: 'required' as const }));
+  /** A refused press is never silent: the fields that need an answer are named (WCAG 3.3.1). */
+  const refuse = (problems: readonly FieldProblem[]): boolean => {
+    if (problems.length > 0) d.refused?.(problems);
+    return false;
+  };
+
   const enter = (id: StepId): boolean => store.dispatch({ type: 'StepEntered', stepId: id }).ok;
 
   /** The step the action belongs to is this one, or the one this one leads into (flow.md S-11, S-12). */
@@ -56,15 +70,19 @@ export function createTapHandler(d: {
   return async (tap) => {
     const name = flowActionName(tap.action as BindingPath);
     if (name === undefined) return false;
-    for (const [field, value] of Object.entries(tap.values ?? {})) if (!answer(field, value, tap.via)) return false;
+    // A field the visitor emptied is a missing answer; one that cannot be used (not a number) is an invalid one.
+    const bad: FieldProblem[] = [];
+    for (const [field, value] of Object.entries(tap.values ?? {})) {
+      if (value === '') bad.push({ field, reason: 'required' });
+      else if (!answer(field, value, tap.via)) bad.push({ field, reason: 'invalid' });
+    }
+    if (bad.length > 0) return refuse(bad);
     if (name === 'next') {
+      const missing = required(d.pageFields?.() ?? []);
+      if (missing.length > 0) return refuse(missing);
       d.nextPage();
       return true;
     }
-    // The write this screen led into was declined or refused: Continue asks again (the reducer
-    // refuses it while an earlier try's outcome is unknown, R3).
-    const here = ix.byId.get(store.state().step);
-    if (name === 'continue' && here?.kind === 'write') return runner.run(here.action);
     const to =
       name === 'continue' || name === 'choose'
         ? canAdvance(store.graph, store.state(), { hasVault: (k) => vault.has(k) })
@@ -74,11 +92,12 @@ export function createTapHandler(d: {
             ? changeTarget(store.graph, store.state(), changeOwner(d.spec ?? {}, store.state().step, tap.arg ?? '') ?? '')
             : undefined;
     if (to !== undefined) {
+      const here = ix.byId.get(store.state().step);
+      if (to === null && here !== undefined && (here.kind === 'collect' || here.kind === 'choose')) {
+        return refuse(required(here.kind === 'collect' ? here.fields.map((f) => f.name) : [here.field]));
+      }
       if (to === null || !enter(to)) return false;
-      // A screen that leads into a write has no button of its own for it (the write step has no
-      // screen): Continue is the visitor's yes to going on, and the runtime's dialog is the confirmation.
-      const into = ix.byId.get(to);
-      return into?.kind === 'write' ? runner.run(into.action) : true;
+      return true;
     }
     return act(name);
   };

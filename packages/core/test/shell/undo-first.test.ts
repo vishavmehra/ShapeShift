@@ -26,7 +26,7 @@ describe('changing the stay after a hold (D-91)', () => {
   it('releases the old hold and makes the new one, behind ONE dialog that says so (D-67)', async () => {
     const t = await toSecondHold();
     const before = t.host.requests.length;
-    await t.tap('$flow.continue');
+    await t.tap('$flow.hold_room');
     expect(t.host.requests).toHaveLength(before + 1);
     expect(t.host.requests.at(-1)?.paragraphs).toContain(DISCLOSE);
     const names = ran(t);
@@ -40,7 +40,7 @@ describe('changing the stay after a hold (D-91)', () => {
 
   it('then books the new stay: one more dialog, the booking, no further release', async () => {
     const t = await toSecondHold();
-    await t.tap('$flow.continue');
+    await t.tap('$flow.hold_room');
     await t.tap('$flow.continue', { guestName: 'Asha Rao', guestEmail: 'asha@example.com' });
     await t.tap('$flow.book_room');
     expect(t.at()).toBe('result');
@@ -57,7 +57,7 @@ describe('changing the stay after a hold (D-91)', () => {
 
   it('a release the site refuses stops there: no new hold, and the visitor is told in the generic words', async () => {
     const t = await toSecondHold({ release: refuse });
-    await t.tap('$flow.continue');
+    await t.tap('$flow.hold_room');
     expect(ran(t).filter((n) => n === 'hold_room')).toHaveLength(1);
     expect(t.at()).toBe('hold');
     expect(t.surface.status_).toBe(said(t, 'status.failed'));
@@ -67,8 +67,8 @@ describe('changing the stay after a hold (D-91)', () => {
   it('after a refused release the visitor can try again, and the second try releases and holds', async () => {
     let calls = 0;
     const t = await toSecondHold({ release: () => (++calls === 1 ? refuse() : { ok: true }) });
-    await t.tap('$flow.continue');
-    await t.tap('$flow.continue');
+    await t.tap('$flow.hold_room');
+    await t.tap('$flow.hold_room');
     expect(calls).toBe(2);
     expect(ran(t).filter((n) => n === 'hold_room')).toHaveLength(2);
     expect(t.at()).toBe('guest_details');
@@ -78,7 +78,7 @@ describe('changing the stay after a hold (D-91)', () => {
   it('declining the one dialog changes nothing: no release, no new hold', async () => {
     const t = await toSecondHold();
     t.host.answer = 'decline';
-    await t.tap('$flow.continue');
+    await t.tap('$flow.hold_room');
     expect(ran(t)).not.toContain('release_hold');
     expect(ran(t).filter((n) => n === 'hold_room')).toHaveLength(1);
     expect(t.site.store.state().notice).toBe('declined');
@@ -87,7 +87,7 @@ describe('changing the stay after a hold (D-91)', () => {
 
   it('a release with an unknown outcome is never retried and no new hold is tried; the flow is still_unknown', async () => {
     const t = await toSecondHold({ release: lost });
-    await t.tap('$flow.continue');
+    await t.tap('$flow.hold_room');
     expect(ran(t).filter((n) => n === 'release_hold')).toHaveLength(1);
     expect(ran(t).filter((n) => n === 'hold_room')).toHaveLength(1);
     expect(t.site.store.state().phase).toBe('still_unknown');
