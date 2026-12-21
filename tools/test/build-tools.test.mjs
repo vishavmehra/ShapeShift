@@ -1,0 +1,75 @@
+// The two build scripts behind `npm run sites:build`: the core bundle and the site step's gate.
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const run = (script, env = {}) => {
+  const r = spawnSync(process.execPath, [join(root, 'tools', script)], { encoding: 'utf8', env: { ...process.env, ...env } });
+  return { code: r.status, out: `${r.stdout}${r.stderr}` };
+};
+const scratch = [];
+afterEach(() => scratch.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+
+describe('build-core', () => {
+  it('writes shapeshift.js and shapeshift.css with every @import inlined, and reports both', () => {
+    const r = run('build-core.mjs');
+    expect(r.code).toBe(0);
+    const dist = join(root, 'packages/core/dist');
+    expect(existsSync(join(dist, 'shapeshift.js'))).toBe(true);
+    const css = readFileSync(join(dist, 'shapeshift.css'), 'utf8');
+    expect(css).not.toMatch(/@import/);
+    expect(css).toMatch(/--ss-target-px|--ss-/); // the token sheet is in there
+    expect(r.out).toMatch(/shapeshift\.js[\s\S]*shapeshift\.css/);
+  });
+});
+
+describe('sites-build', () => {
+  it('refuses a clone that is not the pinned commit, before building or copying anything', () => {
+    const empty = mkdtempSync(join(tmpdir(), 'ss-no-clone-'));
+    scratch.push(empty);
+    const r = run('sites-build.mjs', { AGENTIC_WEB_CLONE: empty });
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(/not a checkout of the pinned commit/);
+    expect(r.out).not.toMatch(/shapeshift\.js\s+\d/); // no size report: it stopped before the bundle
+  });
+});
+
+describe('check-no-eval', () => {
+  const check = (...texts) => {
+    const dir = mkdtempSync(join(tmpdir(), 'ss-eval-'));
+    scratch.push(dir);
+    const files = texts.map((text, i) => {
+      const file = join(dir, `f${i}.js`);
+      writeFileSync(file, text);
+      return file;
+    });
+    const r = spawnSync(process.execPath, [join(root, 'tools/check-no-eval.mjs'), ...files], { encoding: 'utf8' });
+    return { code: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+
+  it('passes code that merely looks similar', () => {
+    const r = check('const a=retrieval(1),b=medieval(2),c=x.toFunction(3),d=isFunction(4),e=typeof Function;');
+    expect(r.code).toBe(0);
+  });
+  it.each([
+    ['new Function', 'let p=new Function("a","return a")(1);'],
+    ['new Function split over lines', 'let p=new\n  Function("return 1");'],
+    ['a bare Function call', 'const f=Function("return this")();'],
+    ['eval', 'eval("1+1");'],
+    ['eval with a space', 'x=eval ("1");'],
+    ['indirect eval', '(0,eval)("1");'],
+  ])('fails on %s, and names where', (_name, code) => {
+    const r = check(`var ok=1;${code}`);
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(/FAIL .*1 place/);
+  });
+  it('fails when any one of several files has it, and when a file is missing', () => {
+    expect(check('ok=1', 'eval("x")').code).toBe(1);
+    const r = spawnSync(process.execPath, [join(root, 'tools/check-no-eval.mjs'), join(tmpdir(), 'ss-does-not-exist.js')], { encoding: 'utf8' });
+    expect(r.status).toBe(1);
+  });
+});

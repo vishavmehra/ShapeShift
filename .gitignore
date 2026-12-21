@@ -38,6 +38,10 @@ dist/
 build/
 .wrangler/
 .cache/
+# Engine copied into each site by `npm run sites:build` (generated from packages/core/src)
+/sites/*/shapeshift/shapeshift.js
+/sites/*/shapeshift/shapeshift.css
+/sites/*/shapeshift/audit-axe.js
 coverage/
 *.tsbuildinfo
 

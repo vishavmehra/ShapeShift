@@ -1,6 +1,6 @@
-# CI (docs/architecture.md §23). Jobs: check (stages 1-3 plus the site and conformance checks) and
-# e2e. Later stages (component tests, fault injection, build + sign, nightly VoiceOver and perf)
-# are added by their owners.
+# CI (docs/architecture.md §23). Jobs: check (stages 1-3 plus the site, conformance and bundle
+# checks), components (catalog and audit specs in real browsers, one leg per engine) and e2e.
+# Later stages (fault injection, build + sign, nightly VoiceOver and perf) are added by their owners.
 # Actions are pinned by full commit SHA (docs/dependencies.md §7, §12D). The tag is in the comment.
 # size-limit is not wired yet: it needs a plugin package (@size-limit/file) that has no row in
 # docs/dependencies.md. The Playwright HTML report is not uploaded for the same reason:
@@ -62,6 +62,17 @@ jobs:
       # Vendored runtime bytes match tools/runtime-integrity.json.
       - run: npm run integrity
 
+      # Builds the core bundle (the size report is in this step's log), rebuilds each site's network
+      # with the pinned upstream script, copies the engine into sites/*/shapeshift/ and re-checks
+      # the runtime bytes. The committed network files must come out unchanged.
+      - run: npm run sites:build
+      - name: Generated site files are committed
+        run: git diff --exit-code -- sites
+
+      # The browser CSP has no 'unsafe-eval': the bundle must not contain `new Function`, `Function(`
+      # or `eval(` (Ajv compiles with new Function; only precompiled standalone validators may ship).
+      - run: npm run check:no-eval
+
   e2e:
     name: e2e (Chromium, Firefox, WebKit)
     runs-on: ubuntu-latest
@@ -76,6 +87,11 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Fetch the pinned agentic-web commit
+        run: |
+          bash tools/fetch-upstream.sh "$RUNNER_TEMP/agentic-web"
+          echo "AGENTIC_WEB_CLONE=$RUNNER_TEMP/agentic-web" >> "$GITHUB_ENV"
+
       - run: npm ci
 
       # Browser downloads are cached; the system libraries are installed on every run.
@@ -86,6 +102,48 @@ jobs:
 
       - run: npx playwright install --with-deps chromium firefox webkit
 
+      # The sites load /shapeshift/shapeshift.js, shapeshift.css and audit-axe.js. Those files are
+      # generated and gitignored, so build them before the server starts.
+      - run: npm run sites:build
+
       # playwright.config.ts starts the static site server itself and, with CI set, forbids
       # test.only and refuses to reuse a running server.
       - run: npm run e2e
+
+  components:
+    name: components (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One leg per engine: the full catalog suite takes about 8 minutes on one machine, so the
+    # three engines run in parallel and each installs only its own browser.
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.project }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npx playwright install --with-deps ${{ matrix.project }}
+
+      # Catalog component specs. Each config builds its own fixture bundle.
+      - run: npm run test:catalog -- --project=${{ matrix.project }}
+
+      # Sandbox audit specs (iframe + self-hosted axe-core). The audit config has a Chromium project
+      # only; Firefox and WebKit are added there, then drop the condition. Runs even when the
+      # catalog step failed, so both results show.
+      - run: npm run test:audit
+        if: ${{ !cancelled() && matrix.project == 'chromium' }}
