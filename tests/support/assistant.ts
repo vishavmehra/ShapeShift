@@ -11,8 +11,11 @@ import { expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
 export const MODEL_PATH = '/llm/v1/chat/completions';
-/** How long the runtime may take to mount the chat: it loads its modules and the site's JSON first. */
-export const BOOT_MS = 20_000;
+/**
+ * How long the runtime may take to mount the chat: it loads its modules and the site's JSON first. SS_E2E_BOOT_MS widens it for a run on a
+ * deployed origin or a loaded machine (Firefox needed 15 s after the tap on production on 2026-12-26); the default is what the local suite uses.
+ */
+export const BOOT_MS = Number(process.env['SS_E2E_BOOT_MS'] ?? 20_000);
 
 export function chat(page: Page): { input: Locator; send: Locator } {
   return {

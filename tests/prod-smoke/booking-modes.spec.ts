@@ -10,7 +10,8 @@ import { countDialogOpens, dialogOpens } from '../support/assistant';
 import { expectBannerIfAsked, startTestSession } from './support/session';
 import { targets } from './support/targets';
 
-test.describe.configure({ timeout: 120_000 }); // a shaped booking is 10 to 25 s on a fast machine; a deployed site adds the network
+// A shaped booking is 10 to 25 s on a fast machine; a deployed site adds the network. SS_SMOKE_BOOKING_MS widens the budget for a slow engine or host.
+test.describe.configure({ timeout: Number(process.env['SS_SMOKE_BOOKING_MS'] ?? 120_000) });
 
 for (const mode of MODES) {
   test(`${mode}: search, choose, hold, details, review, book, result, with zero /llm requests`, async ({ page }) => {

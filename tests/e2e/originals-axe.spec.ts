@@ -10,7 +10,14 @@
 import { readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { expectAxeClean, forcedColorsActive } from '../support/a11y';
+import { resolveTargets } from '../prod-smoke/support/targets';
 import { sitePresent, SITE_URLS } from '../support/sites';
+
+// SS_ORIGINALS_BASE=https://shapeshift-hotel.pages.dev runs the same pages against the deployed sites (T-306: "originals pass axe on production"; the taxi and
+// the Steward origins are derived as in tests/prod-smoke). Reads only: no booking, no model call. Unset, the pages come from the local static server.
+const BASE = process.env['SS_ORIGINALS_BASE'];
+const deployed = BASE === undefined || BASE === '' ? undefined : resolveTargets({ BASE_URL: BASE });
+const originOf = (site: keyof typeof SITE_URLS): string => deployed?.[site] ?? SITE_URLS[site];
 
 // bridge/ is a hidden-frame helper that build_network.mjs copies in (not a page a visitor sees).
 const EXCLUDED_DIRS = new Set(['runtime', 'plans', 'bridge']);
@@ -46,7 +53,7 @@ for (const condition of CONDITIONS) {
     for (const { site, path } of PAGES) {
       test(`${site}/${path}`, async ({ page }) => {
         // networkidle: the pages fill in from JSON loaded by module scripts, so wait for those.
-        await page.goto(`${SITE_URLS[site]}/${path}`, { waitUntil: 'networkidle' });
+        await page.goto(`${originOf(site)}/${path}`, { waitUntil: 'networkidle' });
         if (condition.name === 'forced-colors') {
           // Guard: if a browser ignored the emulation this condition would silently test nothing.
           expect(await forcedColorsActive(page), 'forced-colors emulation is active').toBe(true);
