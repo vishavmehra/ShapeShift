@@ -4,7 +4,7 @@
 // Site-side wiring only: the runtime is not read here beyond the chat input ids.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -117,7 +117,10 @@ test("site code builds the page with DOM calls only, loads nothing from another 
 });
 
 test("source files stay within the size limits (CLAUDE 4.4: 300 soft, 450 hard)", () => {
-  const mine = readdirSync(join(siteDir, "test")).filter((file) => !/^(stub_|scripted_model)/.test(file));
+  // Files only, test/built/ included (its tests need the build output and run after sites:build).
+  const mine = readdirSync(join(siteDir, "test"), { recursive: true })
+    .map((name) => String(name).replaceAll("\\", "/"))
+    .filter((name) => statSync(join(siteDir, "test", name)).isFile() && !/^(stub_|scripted_model)/.test(name.split("/").at(-1)));
   for (const file of sourceFiles.concat(mine.map((name) => `test/${name}`))) {
     const lines = readText(file).split("\n").length;
     assert.ok(lines <= (file.startsWith("test/") ? 450 : 300), `${file} has ${lines} lines`);

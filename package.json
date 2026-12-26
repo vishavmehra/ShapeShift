@@ -54,6 +54,7 @@
     "conformance": "node tools/conformance.mjs",
     "stage1": "node tools/stage1-rehearsal.mjs",
     "test:sites": "node --test \"sites/*/test/*.test.*\"",
+    "test:sites:built": "node --test \"sites/*/test/built/*.test.*\"",
     "test:sites:ci": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/no-skips-reporter.mjs --test-reporter-destination=stderr \"sites/*/test/*.test.*\"",
     "e2e": "playwright test --project=e2e-chromium --project=e2e-firefox --project=e2e-webkit",
     "test:catalog": "playwright test -c packages/core/test/catalog/playwright.config.ts",

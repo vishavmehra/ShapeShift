@@ -2,13 +2,13 @@
 // bundle the site serves (shapeshift/shapeshift.js) and the searched layouts it ships (attest/build.json, attest/plans.json) and checks
 // what the shell will ask: a label `<class>/b<bin>@<W>x<H>` for each step. If the files and the bundle drift apart (a catalog change
 // without `shapeshift build`), loadShipped gives null and every screen is solved live without a word, so this is where it shows.
-// Browser proof of the same path: scratchpad/build/sites/probe-shipped.mjs (an ad-hoc run, not part of the suite).
+// In test/built/: it needs the build output, so CI runs it after `npm run sites:build` (npm run test:sites:built), not with test:sites:ci.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-const dir = fileURLToPath(new URL("../", import.meta.url));
+const dir = fileURLToPath(new URL("../../", import.meta.url));
 const json = (path) => JSON.parse(readFileSync(`${dir}${path}`, "utf8"));
 const WINDOWS = ["390x844", "1440x900"]; // the two windows the build searches (exact-window lookup, NEW-29)
 const MODES = ["lean", "large-simple", "one-step"];
@@ -16,7 +16,7 @@ const MODES = ["lean", "large-simple", "one-step"];
 // The bundle defines custom elements on load; Node has none, so give it two inert ones.
 globalThis.HTMLElement ??= class {};
 globalThis.customElements ??= { define() {}, get() {} };
-const core = await import(new URL("../shapeshift/shapeshift.js", import.meta.url).href);
+const core = await import(new URL("../../shapeshift/shapeshift.js", import.meta.url).href);
 const build = json("attest/build.json");
 const catalogSchema = json("shapeshift/catalog.schema.json");
 const load = (schema = catalogSchema) => core.loadShipped({ readJson: async (name) => json(`attest/${name}`), catalogSchema: schema });

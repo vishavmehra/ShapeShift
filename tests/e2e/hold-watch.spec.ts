@@ -40,6 +40,10 @@ async function heldOnDetails(page: Page): Promise<void> {
 const warnNow = (page: Page): Promise<void> => page.clock.fastForward(HOLD_DURATION_MS - HOLD_WARNING_MS + 1);
 
 test.describe('D-145 hold watch', () => {
+  // These tests move time with page.clock. openInMode does not install the fake clock in WebKit (the sandbox's live audit fails under it,
+  // support/gate.ts), so the first fastForward installs it from time 0 and the hold, timed by the real clock, never nears its end
+  // (probe 2026-12-27: Date.now() went from 1798328013187 to 480004). Chromium and Firefox run all three; WebKit waits on that gap.
+  test.fixme(({ browserName }) => browserName === 'webkit', 'WebKit has no fake clock under openInMode (support/gate.ts), and these tests move time');
   test('the warning comes once, in the one alert region before the screens, and focus stays where it was', async ({ page }) => {
     await heldOnDetails(page);
     const region = page.locator('[data-ss-alert]');
