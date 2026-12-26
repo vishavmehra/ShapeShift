@@ -51,7 +51,8 @@ nav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-
 nav a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 nav a[aria-current="page"] { border-bottom-color: var(--accent); }
 /* Help, and the slot SHAPESHIFT mounts "Personalise this site" in: one group, the same place on every page. An empty slot takes no room. */
-.header-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.25rem; margin-inline: -0.75rem; }
+/* min-height: the row the Personalise button (a 48 px target) fills once scripts run, held from first paint so the page does not shift down (PF-23 CLS). */
+.header-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.25rem; margin-inline: -0.75rem; min-height: 3rem; }
 .header-slot:empty { display: none; }
 .help-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 0.75rem; font-weight: 600;
   color: var(--ink); text-decoration: none; border-bottom: 0.1875rem solid transparent; }

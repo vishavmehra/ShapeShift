@@ -17,8 +17,6 @@
     "packages/core/test/ports/direct-action-port.test.ts | advanceTimersByTimeAsync(150)": 1,
     "packages/core/test/ports/turn-port-circuit.test.ts | advanceTimersByTimeAsync(1_000)": 1,
     "packages/core/test/shell/outcomes.test.ts | advanceTimersByTimeAsync(500)": 1,
-    "packages/core/test/shell/reconcile-not-found.test.ts | advanceTimersByTimeAsync(500)": 1,
-    "packages/core/test/shell/reconcile-unknown.test.ts | advanceTimersByTimeAsync(500)": 1,
     "packages/core/test/shell/room-details.test.ts | real-sleep setTimeout(300)": 1,
     "tests/a11y-semantics/live.pw.ts | waitForTimeout(600)": 1,
     "tests/concierge/concierge.pw.ts | waitForTimeout(150)": 1,
