@@ -59,6 +59,9 @@ export const DEV_ORIGIN = /(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])/i;
 
 /** The reference runtime keeps its own mentions of localhost; it is pinned byte for byte (R1, tools/runtime-integrity.json). */
 export const isRuntimeFile = (file) => file.startsWith('runtime/');
+/** Files whose bytes are pinned elsewhere, so a text scan of them proves nothing: the runtime, and the model weights checked against
+ * tools/models.lock.json (a tokenizer vocabulary has "localhost" as a word). */
+export const isPinnedFile = (file) => isRuntimeFile(file) || file.startsWith('shapeshift/models/');
 
 export const mb = (bytes) => `${(bytes / 1024 / 1024).toFixed(2)} MiB`;
 

@@ -19,7 +19,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isTextFile, prodOrigins } from '../tools/lib/dev-origins.mjs';
-import { DEV_ORIGIN, expectedHeaders, isRuntimeFile, parseHeaders, urlPath, walk } from './lib.mjs';
+import { DEV_ORIGIN, expectedHeaders, isPinnedFile, parseHeaders, urlPath, walk } from './lib.mjs';
 import { runStage1Public } from './stage1-checks.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -77,7 +77,7 @@ async function checkFiles() {
     const local = readFileSync(join(dir, f));
     if (sha(body) !== sha(local)) bad.bytes.push(f);
     for (const [name, want] of expectedHeaders(rules, urlPath(f))) if (res.headers.get(name) !== want) bad.headers.push(`${f} ${name}`);
-    if (!isRuntimeFile(f) && isTextFile(f) && DEV_ORIGIN.test(body.toString('utf8'))) bad.devOrigin.push(f);
+    if (!isPinnedFile(f) && isTextFile(f) && DEV_ORIGIN.test(body.toString('utf8'))) bad.devOrigin.push(f);
   });
   const list = (a) => `${a.length}: ${a.slice(0, 5).join(', ')}`;
   result(bad.status.length === 0, `files served with 200 (${files.length})`, list(bad.status));

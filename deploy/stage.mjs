@@ -23,7 +23,7 @@ import { bundleSizeProblems } from '../tools/lib/bundle-budget.mjs';
 import { isTextFile } from '../tools/lib/dev-origins.mjs';
 import { siteModelProblems } from '../tools/lib/models-lock.mjs';
 import { listSites } from '../tools/lib/sites.mjs';
-import { DEV_ORIGIN, isRuntimeFile, mb, parseHeaders, walk, withReportOnly } from './lib.mjs';
+import { DEV_ORIGIN, isPinnedFile, mb, parseHeaders, walk, withReportOnly } from './lib.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROXY = join(ROOT, 'packages/proxy');
@@ -76,7 +76,7 @@ export function stage(site, { branch = PRODUCTION_BRANCH } = {}) {
   for (const f of files) {
     const bytes = statSync(join(dir, f)).size;
     if (bytes > LIMIT.fileBytes) problems.push(`${f} is ${mb(bytes)}, over the Pages limit of ${mb(LIMIT.fileBytes)}`);
-    if (isRuntimeFile(f) || !isTextFile(f)) continue;
+    if (isPinnedFile(f) || !isTextFile(f)) continue;
     const at = readFileSync(join(dir, f), 'utf8').split('\n').findIndex((line) => DEV_ORIGIN.test(line));
     if (at >= 0) problems.push(`${f}:${at + 1} names a development origin (D-134)`);
   }
