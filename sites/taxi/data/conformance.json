@@ -327,7 +327,7 @@
       },
       {
         "id": "e2e",
-        "name": "e2e (Chromium, Firefox, WebKit)"
+        "name": "e2e (chromium, firefox, webkit)"
       },
       {
         "id": "stage1",

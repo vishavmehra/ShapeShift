@@ -168,7 +168,7 @@
 <thead><tr><th scope="col">Job</th><th scope="col">What it covers</th><th scope="col">Result in the recorded run</th></tr></thead>
 <tbody>
 <tr><th scope="row">check (Node 22)</th><td class="num">Types, lint, the static guards, the licence and hygiene checks, the unit, property and tooling tests, the runtime hash check, and a build that must match the committed files.</td><td class="num">No run recorded</td></tr>
-<tr><th scope="row">e2e (Chromium, Firefox, WebKit)</th><td class="num">The end-to-end tests in Chromium, Firefox and WebKit.</td><td class="num">No run recorded</td></tr>
+<tr><th scope="row">e2e (chromium, firefox, webkit)</th><td class="num">The end-to-end tests in Chromium, Firefox and WebKit.</td><td class="num">No run recorded</td></tr>
 <tr><th scope="row">stage 1 rehearsal (all sites)</th><td class="num">A rehearsal of the judges&#39; automated check on every site folder, with a scripted model. It is not a run against the deployed sites.</td><td class="num">No run recorded</td></tr>
 <tr><th scope="row">secret scan (gitleaks, full history)</th><td class="num">A scan of the whole git history for strings shaped like keys.</td><td class="num">No run recorded</td></tr>
 <tr><th scope="row">evals (mock, in process)</th><td class="num">The evaluations of the assistant&#39;s answers, with a mock model in the same process. No model is called.</td><td class="num">No run recorded</td></tr>
@@ -257,9 +257,9 @@
 <h2 id="h-conf-attest-h">Signed records</h2>
 <p>110 audit records and a public key are present. This page does not verify them.</p>
 <h3>How a plan signature is checked</h3>
-<p>A plan signature can be checked in 3 steps. This page has not run them. Until a release is signed there is nothing to check.</p>
+<p>A plan signature can be checked in 3 steps. This page has not run them.</p>
 <ul class="plain"><li>Read the audit record of the screen on show, in the browser&#39;s developer tools. It holds a plan hash, a catalog hash, a result, a time, a signature and a key id.</li><li>Import the site&#39;s public key. It is the file attest/public-key.json, and nothing in it is secret.</li><li>Check the signature over the record&#39;s plan hash, catalog hash, result and time. The check answers true or false.</li></ul>
-<p>Until a signed record is committed, step 1 has nothing to return. In the code below, base64ToBytes decodes base64 and canonicalize writes JSON with its keys in sorted order: you write both. The code is the procedure, not a result.</p>
+<p>In the code below, base64ToBytes decodes base64 and canonicalize writes JSON with its keys in sorted order: you write both. The code is the procedure, not a result.</p>
 <pre lang="en"><code>const rec = await ShapeShift.debug.currentAuditRecord();   // read only, no personal data
 // rec = { planHash, catalogHash, result: &quot;pass&quot;, ts, sig, keyId }
 const pub = await crypto.subtle.importKey(&quot;raw&quot;, base64ToBytes(ShapeShift.publicKey), { name: &quot;Ed25519&quot; }, false, [&quot;verify&quot;]);
