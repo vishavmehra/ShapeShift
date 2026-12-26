@@ -196,7 +196,7 @@
 </section>
 <section aria-labelledby="h-conf-shaped-h">
 <h2 id="h-conf-shaped-h">Screens SHAPESHIFT builds</h2>
-<p>Each booking screen SHAPESHIFT can show is built by its compiler and audited with axe-core in a sandboxed frame. This table gives what the build-time audit of the hotel found, by mode (catalog 0.3.0, 121 screens in all).</p>
+<p>Each booking screen SHAPESHIFT can show is built by its compiler and audited with axe-core in a sandboxed frame. This table gives what the build-time audit of the hotel found, by mode (catalog 0.4.0, 110 screens in all).</p>
 <table>
 <caption>Audited screens by mode</caption>
 <thead><tr><th scope="col">Mode</th><th scope="col">Screens audited</th><th scope="col">axe violations</th><th scope="col">axe incomplete</th></tr></thead>
@@ -209,7 +209,28 @@
 </section>
 <section aria-labelledby="h-conf-fault-h">
 <h2 id="h-conf-fault-h">Fault tests</h2>
-<p>The last fault run, on 2026-12-26, wrote no results, so nothing is shown here. This does not say that the faults passed.</p>
+<p>Each test injects one fault into a booking on the hotel and checks what the visitor sees and what the site did. These ran in Chromium only. F-01 to F-10 are faults of the engine and its parts, and only those with a browser test are listed. FX-01 to FX-09 are faults of the site and the network. A test that did not run is counted apart: it is not a pass.</p>
+<p>Last run: 2026-12-26.</p>
+<table>
+<caption>Fault tests passed</caption>
+<thead><tr><th scope="col">Fault</th><th scope="col">Tests passed</th></tr></thead>
+<tbody>
+<tr><th scope="row">F-01: the engine throws while it draws a screen</th><td class="num">1 of 1</td></tr>
+<tr><th scope="row">F-02: a screen&#39;s signature is invalid</th><td class="num">2 of 2</td></tr>
+<tr><th scope="row">F-03: a screen fails its live audit</th><td class="num">2 of 2</td></tr>
+<tr><th scope="row">F-07: a hold runs out during a booking</th><td class="num">4 of 4</td></tr>
+<tr><th scope="row">F-10: the model proxy is down</th><td class="num">4 of 4</td></tr>
+<tr><th scope="row">FX-01: a booking call never answers</th><td class="num">5 of 5</td></tr>
+<tr><th scope="row">FX-02: the site answers with a server error</th><td class="num">3 of 3</td></tr>
+<tr><th scope="row">FX-03: the network drops during a call</th><td class="num">4 of 4</td></tr>
+<tr><th scope="row">FX-04: the same button is pressed twice</th><td class="num">11 of 11</td></tr>
+<tr><th scope="row">FX-07: the visitor&#39;s own AI key is rejected</th><td class="num">2 of 2</td></tr>
+<tr><th scope="row">FX-08: the browser is offline</th><td class="num">2 of 2</td></tr>
+<tr><th scope="row">FX-09: the assistant chat fails</th><td class="num">2 of 2</td></tr>
+<tr><th scope="row">FX-10</th><td class="num">7 of 7</td></tr>
+<tr><th scope="row">FX-11</th><td class="num">2 of 2</td></tr>
+</tbody>
+</table>
 </section>
 <section aria-labelledby="h-conf-model-h">
 <h2 id="h-conf-model-h">Model calls during a booking</h2>
@@ -234,7 +255,7 @@
 </section>
 <section aria-labelledby="h-conf-attest-h">
 <h2 id="h-conf-attest-h">Signed records</h2>
-<p>Unsigned. SHAPESHIFT is designed to sign an audit record for each shipped screen with an Ed25519 key. That key does not exist yet, so nothing here is signed. The audit above is unsigned and proves nothing about who made it.</p>
+<p>110 audit records and a public key are present. This page does not verify them.</p>
 <h3>How a plan signature is checked</h3>
 <p>A plan signature can be checked in 3 steps. This page has not run them. Until a release is signed there is nothing to check.</p>
 <ul class="plain"><li>Read the audit record of the screen on show, in the browser&#39;s developer tools. It holds a plan hash, a catalog hash, a result, a time, a signature and a key id.</li><li>Import the site&#39;s public key. It is the file attest/public-key.json, and nothing in it is secret.</li><li>Check the signature over the record&#39;s plan hash, catalog hash, result and time. The check answers true or false.</li></ul>
@@ -257,16 +278,16 @@ await crypto.subtle.verify({ name: &quot;Ed25519&quot; }, pub, base64ToBytes(rec
 <h2 id="h-conf-regress-h">Regression agents</h2>
 <p class="notice">These are not human outcomes. The agents are deterministic code with a modelled limit. They say how much a layout costs that limit, not what any person would do, and no result here is a claim about people.</p>
 <p>4 agents walk the screens of the hotel: a pointer with random click noise, a head pointer with jitter, a reader who holds only a few facts between screens, and a reader who goes through the page in order. Completed is the share of runs that finished. The effort ratio is the effort on the shaped screens divided by the effort on the original page with its targets at the WCAG 2.5.8 minimum size. Under 1 means the shaped screens cost the modelled agent less.</p>
-<p>Seed 20270111, 320 layout families, 8 runs per setting.</p>
+<p>Seed 20270111, 280 layout families, 8 runs per setting.</p>
 <table>
 <caption>Imprecise pointer, by click noise</caption>
 <thead><tr><th scope="col">Setting</th><th scope="col">Completed, shaped screens</th><th scope="col">Completed, original page</th><th scope="col">Effort ratio against the original page</th></tr></thead>
 <tbody>
 <tr><th scope="row">4 px noise</th><td class="num">100%</td><td class="num">100%</td><td class="num">0.92</td></tr>
-<tr><th scope="row">9 px noise</th><td class="num">100%</td><td class="num">98%</td><td class="num">0.80</td></tr>
-<tr><th scope="row">14 px noise</th><td class="num">100%</td><td class="num">88%</td><td class="num">0.59</td></tr>
-<tr><th scope="row">19 px noise</th><td class="num">99%</td><td class="num">72%</td><td class="num">0.50</td></tr>
-<tr><th scope="row">24 px noise</th><td class="num">96%</td><td class="num">57%</td><td class="num">0.49</td></tr>
+<tr><th scope="row">9 px noise</th><td class="num">100%</td><td class="num">98%</td><td class="num">0.79</td></tr>
+<tr><th scope="row">14 px noise</th><td class="num">100%</td><td class="num">87%</td><td class="num">0.59</td></tr>
+<tr><th scope="row">19 px noise</th><td class="num">99%</td><td class="num">70%</td><td class="num">0.50</td></tr>
+<tr><th scope="row">24 px noise</th><td class="num">95%</td><td class="num">55%</td><td class="num">0.49</td></tr>
 </tbody>
 </table>
 <table>
@@ -274,10 +295,10 @@ await crypto.subtle.verify({ name: &quot;Ed25519&quot; }, pub, base64ToBytes(rec
 <thead><tr><th scope="col">Setting</th><th scope="col">Completed, shaped screens</th><th scope="col">Completed, original page</th><th scope="col">Effort ratio against the original page</th></tr></thead>
 <tbody>
 <tr><th scope="row">4 px jitter</th><td class="num">100%</td><td class="num">100%</td><td class="num">0.97</td></tr>
-<tr><th scope="row">9 px jitter</th><td class="num">100%</td><td class="num">100%</td><td class="num">0.91</td></tr>
-<tr><th scope="row">14 px jitter</th><td class="num">100%</td><td class="num">98%</td><td class="num">0.76</td></tr>
-<tr><th scope="row">19 px jitter</th><td class="num">99%</td><td class="num">90%</td><td class="num">0.64</td></tr>
-<tr><th scope="row">24 px jitter</th><td class="num">96%</td><td class="num">76%</td><td class="num">0.62</td></tr>
+<tr><th scope="row">9 px jitter</th><td class="num">100%</td><td class="num">100%</td><td class="num">0.92</td></tr>
+<tr><th scope="row">14 px jitter</th><td class="num">100%</td><td class="num">98%</td><td class="num">0.77</td></tr>
+<tr><th scope="row">19 px jitter</th><td class="num">100%</td><td class="num">90%</td><td class="num">0.64</td></tr>
+<tr><th scope="row">24 px jitter</th><td class="num">96%</td><td class="num">76%</td><td class="num">0.61</td></tr>
 </tbody>
 </table>
 <table>

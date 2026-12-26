@@ -1,0 +1,41 @@
+{
+  "v": 1,
+  "locale": "hi-IN",
+  "drawn": 110,
+  "read": 1075,
+  "failures": [],
+  "findings": [
+    {
+      "reason": "data",
+      "kind": "card",
+      "tag": "ss-choice-cards",
+      "step": "choose_room",
+      "modes": [
+        "large-simple",
+        "one-step"
+      ],
+      "count": 20
+    },
+    {
+      "reason": "data",
+      "kind": "heading",
+      "tag": "ss-heading",
+      "step": "guest_details",
+      "modes": [
+        "lean"
+      ],
+      "count": 3
+    },
+    {
+      "reason": "data",
+      "kind": "heading",
+      "tag": "ss-heading",
+      "step": "room_details",
+      "modes": [
+        "large-simple",
+        "one-step"
+      ],
+      "count": 6
+    }
+  ]
+}

@@ -4,7 +4,7 @@
   "evalsPerStep": 2000,
   "trials": 8,
   "note": "not-human-outcomes",
-  "niches": 320,
+  "niches": 280,
   "agents": [
     {
       "agent": "pointer",
@@ -18,12 +18,12 @@
             "aa": 1
           },
           "effort": {
-            "shaped": 1551.663,
-            "solver": 1551.663,
-            "aa": 1678.638
+            "shaped": 1668.81,
+            "solver": 1668.81,
+            "aa": 1813.579
           },
           "ratio": {
-            "aa": 0.924,
+            "aa": 0.92,
             "solver": 1
           }
         },
@@ -32,32 +32,32 @@
           "completion": {
             "shaped": 1,
             "solver": 1,
-            "aa": 0.984
+            "aa": 0.981
           },
           "effort": {
-            "shaped": 1557.101,
-            "solver": 1557.101,
-            "aa": 1957.77
+            "shaped": 1675.287,
+            "solver": 1675.287,
+            "aa": 2128.701
           },
           "ratio": {
-            "aa": 0.795,
+            "aa": 0.787,
             "solver": 1
           }
         },
         {
           "param": 14,
           "completion": {
-            "shaped": 0.998,
-            "solver": 0.998,
-            "aa": 0.881
+            "shaped": 0.997,
+            "solver": 0.997,
+            "aa": 0.87
           },
           "effort": {
-            "shaped": 1618.264,
-            "solver": 1618.264,
-            "aa": 2747.268
+            "shaped": 1741.169,
+            "solver": 1741.169,
+            "aa": 2967.697
           },
           "ratio": {
-            "aa": 0.589,
+            "aa": 0.587,
             "solver": 1
           }
         },
@@ -66,32 +66,32 @@
           "completion": {
             "shaped": 0.986,
             "solver": 0.986,
-            "aa": 0.717
+            "aa": 0.697
           },
           "effort": {
-            "shaped": 1828.355,
-            "solver": 1828.355,
-            "aa": 3687.245
+            "shaped": 1944.813,
+            "solver": 1944.813,
+            "aa": 3908.819
           },
           "ratio": {
-            "aa": 0.496,
+            "aa": 0.498,
             "solver": 1
           }
         },
         {
           "param": 24,
           "completion": {
-            "shaped": 0.956,
-            "solver": 0.956,
-            "aa": 0.566
+            "shaped": 0.953,
+            "solver": 0.953,
+            "aa": 0.548
           },
           "effort": {
-            "shaped": 2190.033,
-            "solver": 2190.033,
-            "aa": 4480.497
+            "shaped": 2322.075,
+            "solver": 2322.075,
+            "aa": 4715.792
           },
           "ratio": {
-            "aa": 0.489,
+            "aa": 0.492,
             "solver": 1
           }
         }
@@ -109,12 +109,12 @@
             "aa": 1
           },
           "effort": {
-            "shaped": 2982.753,
-            "solver": 2982.753,
-            "aa": 3070.064
+            "shaped": 3223.444,
+            "solver": 3223.444,
+            "aa": 3311.099
           },
           "ratio": {
-            "aa": 0.972,
+            "aa": 0.974,
             "solver": 1
           }
         },
@@ -126,12 +126,12 @@
             "aa": 0.999
           },
           "effort": {
-            "shaped": 2996.451,
-            "solver": 2996.451,
-            "aa": 3298.859
+            "shaped": 3234.21,
+            "solver": 3234.21,
+            "aa": 3525.942
           },
           "ratio": {
-            "aa": 0.908,
+            "aa": 0.917,
             "solver": 1
           }
         },
@@ -140,29 +140,29 @@
           "completion": {
             "shaped": 0.999,
             "solver": 0.999,
-            "aa": 0.978
+            "aa": 0.982
           },
           "effort": {
-            "shaped": 3139.168,
-            "solver": 3139.168,
-            "aa": 4124.229
+            "shaped": 3352.55,
+            "solver": 3352.55,
+            "aa": 4372.381
           },
           "ratio": {
-            "aa": 0.761,
+            "aa": 0.767,
             "solver": 1
           }
         },
         {
           "param": 19,
           "completion": {
-            "shaped": 0.993,
-            "solver": 0.993,
-            "aa": 0.897
+            "shaped": 0.996,
+            "solver": 0.996,
+            "aa": 0.895
           },
           "effort": {
-            "shaped": 3534.32,
-            "solver": 3534.32,
-            "aa": 5486.166
+            "shaped": 3747.786,
+            "solver": 3747.786,
+            "aa": 5815.647
           },
           "ratio": {
             "aa": 0.644,
@@ -172,17 +172,17 @@
         {
           "param": 24,
           "completion": {
-            "shaped": 0.96,
-            "solver": 0.96,
-            "aa": 0.761
+            "shaped": 0.963,
+            "solver": 0.963,
+            "aa": 0.76
           },
           "effort": {
-            "shaped": 4240.74,
-            "solver": 4240.74,
-            "aa": 6887.976
+            "shaped": 4428.132,
+            "solver": 4428.132,
+            "aa": 7272.862
           },
           "ratio": {
-            "aa": 0.616,
+            "aa": 0.609,
             "solver": 1
           }
         }
@@ -200,12 +200,12 @@
             "aa": 1
           },
           "effort": {
-            "shaped": 2952.464,
-            "solver": 2952.464,
-            "aa": 2920.129
+            "shaped": 3078.864,
+            "solver": 3078.864,
+            "aa": 3041.341
           },
           "ratio": {
-            "aa": 1.011,
+            "aa": 1.012,
             "solver": 1
           }
         },
@@ -217,12 +217,12 @@
             "aa": 1
           },
           "effort": {
-            "shaped": 2952.464,
-            "solver": 2952.464,
-            "aa": 2920.129
+            "shaped": 3078.864,
+            "solver": 3078.864,
+            "aa": 3041.341
           },
           "ratio": {
-            "aa": 1.011,
+            "aa": 1.012,
             "solver": 1
           }
         },
@@ -234,12 +234,12 @@
             "aa": 1
           },
           "effort": {
-            "shaped": 2952.464,
-            "solver": 2952.464,
-            "aa": 2920.129
+            "shaped": 3078.864,
+            "solver": 3078.864,
+            "aa": 3041.341
           },
           "ratio": {
-            "aa": 1.011,
+            "aa": 1.012,
             "solver": 1
           }
         },
@@ -251,12 +251,12 @@
             "aa": 1
           },
           "effort": {
-            "shaped": 2952.464,
-            "solver": 2952.464,
-            "aa": 2920.129
+            "shaped": 3078.864,
+            "solver": 3078.864,
+            "aa": 3041.341
           },
           "ratio": {
-            "aa": 1.011,
+            "aa": 1.012,
             "solver": 1
           }
         }
@@ -274,12 +274,12 @@
             "aa": 1
           },
           "effort": {
-            "shaped": 5.025,
-            "solver": 5.025,
-            "aa": 4.875
+            "shaped": 5.229,
+            "solver": 5.229,
+            "aa": 5.057
           },
           "ratio": {
-            "aa": 1.031,
+            "aa": 1.034,
             "solver": 1
           }
         }
