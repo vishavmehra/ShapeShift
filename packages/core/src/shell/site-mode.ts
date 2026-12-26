@@ -10,6 +10,7 @@ import type { HoldView } from '../flow/hold-watch';
 import { refusalKey } from '../flow/reasons';
 import { RECONCILE, indexGraph, type FlowState } from '../flow/state';
 import { openFlowStore } from './flow-log';
+import { undoSucceeded } from './undone';
 import { createIntentBus } from '../input/intent-bus';
 import type { CopyText } from '../ports/dialog-presenters';
 import type { Derived, FlowStep, ScreenPlan, SsError, StepId } from '../types';
@@ -244,9 +245,13 @@ export function startSiteMode(d: SiteModeDeps): SiteMode {
     if (stopped) return;
     showStatus(state);
     if (event.type === 'StepEntered') entered(state);
+    // The reducer returns to the last step before the write; a page that holds several steps starts earlier (lean's room page), so go to its start, as Back does (S-11).
+    const start = undoSucceeded(ix, state, event) ? (d.screens.startOf?.(state.step, derived) ?? state.step) : state.step;
+    if (start !== state.step) queueMicrotask(() => void (!stopped && store.dispatch({ type: 'StepEntered', stepId: start })));
     // A step is built again when it is entered, when the reducer moves the visitor back (a declined booking returns to the review) without entering it,
+    // after an Undo that succeeded (the page may show the same step as before: lean's room page, S-11),
     // and when a reconcile says the booking is not there: the review is drawn again so focus goes to its h1 with the notice (S-13, §14).
-    if (!quiet && hasScreen(state) && (event.type === 'StepEntered' || event.type === 'ReconcileResult' || shownOf(state) !== shownStep)) {
+    if (!quiet && hasScreen(state) && (event.type === 'StepEntered' || event.type === 'ReconcileResult' || undoSucceeded(ix, state, event) || shownOf(state) !== shownStep)) {
       const declined = event.type !== 'StepEntered' && event.type !== 'ReconcileResult' && state.notice === 'declined';
       const action = declined ? [...ix.reviewFor].find(([, review]) => review === state.step)?.[0] : undefined;
       // A new screen starts with an empty status line, so the verdict of a reconcile is said again once it is on show (S-13).

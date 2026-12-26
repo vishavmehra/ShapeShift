@@ -227,6 +227,7 @@ export async function driveTo(page: Page, phase: Phase, resume = false): Promise
   for (let guard = 0; guard < 40; guard += 1) {
     await expect(heading(page).first()).toBeVisible();
     const key = await screenKey(page);
+    if (key === '|') continue; // the screen was replaced as it was read (the result drawn over the review on slow WebKit): read it again
     const title = key.split('|')[0] ?? '';
     if (key !== last) {
       if (!seen.includes(title)) seen.push(title);
@@ -262,8 +263,10 @@ export async function driveTo(page: Page, phase: Phase, resume = false): Promise
       await chooseButtons.click();
     } else if (TITLE.review.test(title)) {
       if ((await surface(page).getByRole('button', { name: BUTTON.book }).count()) === 0) {
-        // large-simple and one-step split the review ("Part 1 of 2"): Book is on a later part, so press Next.
-        await surface(page).getByRole('button', { name: BUTTON.primary }).click();
+        // large-simple and one-step split the review ("Part 1 of 2"): Book is on a later part, so press Next. Mid-booking (Book answered, the result
+        // not yet drawn; slow WebKit) the review has neither: nothing is pressed and the wait below runs until the screen moves on.
+        const next = surface(page).getByRole('button', { name: BUTTON.primary });
+        if ((await next.count()) > 0) await next.click();
       } else {
         if (phase === 'book') return seen;
         const box = await bookNow(page);

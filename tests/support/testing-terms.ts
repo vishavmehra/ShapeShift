@@ -70,6 +70,13 @@ export const TERMS: readonly Evidence[] = [
   { id: 'Flaky test', file: 'playwright.config.ts', mention: 'flaky-test policy' },
   { id: 'Golden file', file: 'tests/regression/gate-journey.spec.ts', mention: 'journey-' },
   { id: 'Mock proxy', file: 'packages/proxy/test/mock.test.ts', mention: 'mock' },
+  { id: 'PR-xx property test', file: flow, mention: 'PR-01' },
+  { id: 'Protected test', file: 'packages/core/test/compile/catalog-only.property.test.ts', mention: 'fc.assert' },
+  { id: 'Fault matrix', file: 'tests/fault/support/matrix.ts', mention: 'One row says which file holds the test' },
+  { id: 'Regression agents', file: 'packages/cli/src/regress.ts', mention: 'agent' },
+  { id: 'Red team', file: 'tests/redteam/byok-state.spec.ts', mention: 'BYOK' },
+  { id: 'Screen-reader job', file: 'tests/sr/screen-change.vo.spec.ts', mention: 'VoiceOver', gap: 'written, never run on a Mac (npm run sr needs one); tests/sr/__transcripts__ is empty (T-431)' },
+  { id: 'Pre-freeze checklist', file: 'tools/pre-freeze.mjs', mention: 'needs a person' },
 ];
 
 /** docs/audit.md §6C: RT-01 to RT-10 and where each runs. RT-05 to RT-07 are the compiler's property tests under their invariant, not named RT. */

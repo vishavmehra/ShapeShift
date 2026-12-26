@@ -16,6 +16,7 @@ import { expectFocusOnScreenHeading } from '../support/focus';
 import { injectFaults } from '../fault/support/inject';
 import { COPY } from '../fault/support/copy';
 import { expectFocusKept, statusOf } from '../fault/support/hotel-flow';
+import { STORE_KEY } from '../support/reconcile';
 import { choose, controllerState, launcher, onboarding, openHotel, openSettings, personaliseAs, profileDbExists, shapedScreenUp, strip, toSummary } from '../support/personalise';
 import { answerDialog, BUTTON, bookNow, CHECKING, driveTo, fillVisible, loseTheAnswer, MODES, openInMode, QUOTE, storeCounts, surface, TITLE, watchModel } from '../support/gate';
 import { GUEST } from '../support/hotel';
@@ -167,7 +168,10 @@ test('Undo: a held room is released with one tap and the runtime dialog, and the
   expect((await storeCounts(page)).holds, 'a room is held before Undo').toBe(1);
   await screen.getByRole('button', { name: 'Undo' }).click();
   await answerDialog(page, /^Release the room$/); // sites/hotel/copy/en.json confirm.release_hold.accept
-  await expect.poll(async () => (await storeCounts(page)).holds, { timeout: 20_000 }).toBe(0);
+  // The hotel keeps a released hold in its store with state "released" (backend/hotel-backend.js release_hold), so count holds still in force.
+  const heldNow = (): Promise<number> =>
+    page.evaluate((key) => Object.values((JSON.parse(localStorage.getItem(key) ?? '{"holds":{}}') as { holds: Record<string, { state?: string }> }).holds).filter((h) => h.state === 'held').length, STORE_KEY);
+  await expect.poll(heldNow, { timeout: 20_000 }).toBe(0);
   await expect(screen.getByRole('button', { name: 'Undo' }), 'Undo is offered only while there is something to undo').toHaveCount(0);
   await expectAxeClean(page, 'state: undo');
 });

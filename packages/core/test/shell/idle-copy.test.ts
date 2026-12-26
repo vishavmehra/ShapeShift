@@ -8,7 +8,7 @@ import { createIdleWarm, type IdleHost } from '../../src/shell/idle-warm';
 import { buildCopyTable } from '../../src/text/tables';
 import type { CopyKey, CopyTableFile } from '../../src/types';
 import { glossary } from '../text/glossary';
-import { hotelCopyFile, macrotask, makeSite } from './fake-site';
+import { hotelCopyFile, makeSite } from './fake-site';
 
 describe('the idle scheduler', () => {
   const host = (idle: boolean) => {
@@ -99,9 +99,9 @@ describe('in the shell (hotel, large-simple, real screens)', () => {
     Object.assign(t.surface, { prime });
     const before = t.engine.streamCalls.length;
     await t.tap('$flow.continue', { checkIn: '2027-02-01', nights: 2 });
-    await macrotask();
-    await macrotask();
-    expect(prime).toHaveBeenCalled();
+    // The warm job runs on a 0 ms timer where there is no requestIdleCallback (idle-warm.ts); Node fires that timer after at least 1 ms,
+    // so under load it can come after two setImmediate turns. Wait for the call itself, not for a count of turns.
+    await vi.waitFor(() => expect(prime).toHaveBeenCalled());
     const [keys, how] = prime.mock.calls[0] as [string[], { locale: string; plain: boolean }];
     expect(keys.length).toBeGreaterThan(0);
     expect(keys.every((key) => key in hotelCopyFile)).toBe(true); // the site's own keys, nothing a model wrote
