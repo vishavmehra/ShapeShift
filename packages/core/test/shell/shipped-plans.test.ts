@@ -79,6 +79,16 @@ describe('elites (the next-best layout rung, T-236)', () => {
     expect(shipped?.elites('dates', LABEL, [f.ka, f.kb])).toEqual([]);
   });
 
+  it('marks every page it serves as shipped, though the build wrote the body as solved live ("Why this screen" and the ss.screen span read it)', async () => {
+    const live = plan('step.dates.title', { source: 'live' });
+    const f = await files({ bodies: { [await planHash(live)]: live } });
+    const shipped = await loadShipped({ readJson: f.readJson, catalogSchema: CATALOG });
+    expect(shipped?.pick('dates', LABEL)?.map((p) => p.source)).toEqual(['shipped']);
+    const two = await twoBins();
+    const elites = (await loadShipped({ readJson: two.readJson, catalogSchema: CATALOG }))?.elites('dates', LABEL, [two.ka]);
+    expect(elites?.flat().map((p) => p.source)).toEqual(['shipped']);
+  });
+
   it('gives nothing for a label that is not a niche or a step with one layout', async () => {
     const f = await twoBins();
     const shipped = await loadShipped({ readJson: f.readJson, catalogSchema: CATALOG });

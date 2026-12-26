@@ -41,7 +41,8 @@ export async function loadShipped(deps: {
     const entries = build['plans'].filter(isEntry);
     const bodies = new Map<string, ScreenPlan>();
     for (const [key, body] of Object.entries(plans['plans'])) {
-      if (isRecord(body) && (await planHash(body as unknown as ScreenPlan, deps.subtle)) === key) bodies.set(key, body as unknown as ScreenPlan);
+      // `source` says where the screen came from, whatever the build wrote in the body ("live", where it was solved). It is not hashed (plan-hash.ts).
+      if (isRecord(body) && (await planHash(body as unknown as ScreenPlan, deps.subtle)) === key) bodies.set(key, { ...(body as unknown as ScreenPlan), source: 'shipped' });
     }
     if (bodies.size === 0) return null;
     return {
