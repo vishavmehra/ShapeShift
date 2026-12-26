@@ -8,8 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const read = (rel) => readFileSync(join(root, rel), 'utf8');
-const ci = read('.github/workflows/ci.yml');
+// A Windows working tree may hold CRLF (an editor wrote it); git stores and CI checks out LF (.gitattributes), and every pattern below expects LF.
+const read = (rel) => readFileSync(join(root, rel), 'utf8').replaceAll('\r\n', '\n');
+const ci =read('.github/workflows/ci.yml');
 const browsers = read('.github/workflows/browsers.yml'); // the browser-suite jobs, split from ci.yml (R12)
 const nightly = read('.github/workflows/nightly.yml');
 const scripts = JSON.parse(read('package.json')).scripts;
@@ -248,6 +249,10 @@ describe('the reused audit frame specs (NEW-12) in every engine', () => {
   });
 });
 
+// The proxy and deploy test folders, the runtime hash file, and exactly one more file: the vendored examples' hash map (a file there is
+// named enter-key.js, which trips the generic rule). The last alternative is the whole path and ends the pattern: no folder or wildcard under sites/ matches.
+const ALLOWED_PATH = /^\^(packages\/proxy\/test\/|deploy\/test\/|tools\/runtime-integrity|sites\/examples\/MANIFEST\\\.json\$$)/;
+
 describe('.gitleaks.toml', () => {
   const toml = read('.gitleaks.toml');
   const code = toml.split('\n').filter((l) => !l.trim().startsWith('#')).join('\n');
@@ -262,7 +267,7 @@ describe('.gitleaks.toml', () => {
       expect(block).toMatch(/targetRules\s*=\s*\["generic-api-key"\]/);
       const paths = [...block.matchAll(/'''([^']*)'''/g)].map((m) => m[1]);
       expect(paths.length).toBeGreaterThan(0);
-      for (const p of paths) expect(p, p).toMatch(/^\^(packages\/proxy\/test\/|deploy\/test\/|tools\/runtime-integrity)/);
+      for (const p of paths) expect(p, p).toMatch(ALLOWED_PATH);
     }
   });
   it('has no global allowlist, regex or stopword that would hide a real key everywhere', () => {

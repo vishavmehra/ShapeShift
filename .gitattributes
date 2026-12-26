@@ -8,6 +8,8 @@ tools/hooks/* text eol=lf
 # holds SHA-256 hashes of the raw bytes, so git must never convert line endings or expand keywords
 # in these files, whatever core.autocrlf says on the machine that checks them out.
 sites/*/runtime/** -text -eol -ident
+# The vendored upstream examples are hash-checked the same way (sites/examples/MANIFEST.json, sites/examples/test/unmodified.test.mjs).
+sites/examples/** -text -eol -ident
 
 # Binary assets
 *.png binary
