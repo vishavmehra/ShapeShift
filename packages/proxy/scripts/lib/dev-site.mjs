@@ -60,6 +60,18 @@ export function realAlias(provider) {
   return JSON.stringify({ 'ss-concierge': { provider, ...(link.model ? { model: link.model } : {}), max_tokens: entry.max_tokens, temperature: entry.temperature } });
 }
 
+// Mock mode: the example's fake values, plus EMPTY values (the proxy reads "" as unset) for the two it leaves to the built-in default:
+// SS_ALIAS_MAP (mock mode serves the built-in ss-concierge alias) and SS_GLOBAL_DAILY_CAP (the per-environment default applies,
+// local: 100, config-and-thresholds.md §11A). Leaving them out is wrong: wrangler fills a missing variable from a real .dev.vars,
+// and a stale one (an alias map naming a removed provider) turned /llm/health into 503 on every dev server (2026-12-26).
+// VERIFY IN WRANGLER: a `--binding NAME=` with an empty value overrides the same name in .dev.vars (checked by `npm run dev` with a stale .dev.vars).
+export function mockVars(origins) {
+  const vars = { ...exampleVars(), SS_ENV: 'local', SS_MOCK_PROVIDER: 'true', SS_SITE_ORIGINS: origins, SS_ALIAS_MAP: '', SS_GLOBAL_DAILY_CAP: '' };
+  const canned = cannedBinding();
+  if (canned) vars.SS_MOCK_CANNED = canned;
+  return vars;
+}
+
 // Starts `wrangler pages dev` for one site and returns the child process.
 export function startSite({ site, ports, real = null, extra = [] }) {
   const out = join(tmpdir(), `ss-dev-site-${site}-${ports[site]}`);
@@ -76,11 +88,7 @@ export function startSite({ site, ports, real = null, extra = [] }) {
     // Only non-secret values. Per-visitor limits at the top of their ranges, because a measuring run is one visitor.
     vars = { SS_ENV: 'local', SS_MOCK_PROVIDER: 'false', SS_SITE_ORIGINS: origins, SS_ALIAS_MAP: realAlias(real), SS_PER_VISITOR_MIN: '10', SS_PER_VISITOR_DAY: '120' };
   } else {
-    vars = { ...exampleVars(), SS_ENV: 'local', SS_MOCK_PROVIDER: 'true', SS_SITE_ORIGINS: origins };
-    delete vars.SS_ALIAS_MAP; // mock mode serves the built-in ss-concierge alias
-    delete vars.SS_GLOBAL_DAILY_CAP; // the per-environment default applies (local: 100, config-and-thresholds.md §11A)
-    const canned = cannedBinding();
-    if (canned) vars.SS_MOCK_CANNED = canned;
+    vars = mockVars(origins);
   }
 
   const wrangler = join(dirname(createRequire(import.meta.url).resolve('wrangler/package.json')), 'bin', 'wrangler.js');

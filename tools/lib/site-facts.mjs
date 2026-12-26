@@ -67,19 +67,30 @@ export function regressionFacts(root) {
   };
 }
 
-/** The jobs of the CI workflow, read from .github/workflows/ci.yml (id and name): what the evidence pages say CI runs. [] if the file is absent. */
+/**
+ * The jobs of the CI workflow, read from .github/workflows/ci.yml (id and name): what the evidence pages list. [] if the file is absent.
+ * A name built from the job's matrix (`e2e (${{ matrix.project }})`) is spelled out from that matrix's list, so the page never shows the template.
+ */
 export function ciFacts(root) {
   const path = join(root, '.github/workflows/ci.yml');
   if (!existsSync(path)) return [];
   const jobs = [];
   let inJobs = false;
+  let inMatrix = false;
   for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
     if (/^jobs:\s*$/.test(line)) inJobs = true;
     else if (inJobs && /^\S/.test(line)) break;
-    else if (inJobs && /^ {2}[a-z0-9_-]+:\s*$/.test(line)) jobs.push({ id: line.trim().slice(0, -1) });
-    else if (inJobs && jobs.length && /^ {4}name:/.test(line)) jobs.at(-1).name ??= line.replace(/^ {4}name:\s*/, '').replace(/^["']|["']$/g, '');
+    else if (inJobs && /^ {2}[a-z0-9_-]+:\s*$/.test(line)) {
+      jobs.push({ id: line.trim().slice(0, -1), matrix: {} });
+      inMatrix = false;
+    } else if (inJobs && jobs.length && /^ {4}name:/.test(line)) jobs.at(-1).name ??= line.replace(/^ {4}name:\s*/, '').replace(/^["']|["']$/g, '');
+    else if (inJobs && jobs.length && /^ {6}matrix:\s*$/.test(line)) inMatrix = true;
+    else if (inMatrix && /^ {8}[a-z0-9_-]+:\s*\[.*\]\s*$/.test(line)) {
+      const [key, list] = /^ {8}([a-z0-9_-]+):\s*\[(.*)\]/.exec(line).slice(1);
+      jobs.at(-1).matrix[key] = list.split(',').map((v) => v.trim()).join(', ');
+    } else if (inMatrix && !/^ {8}/.test(line)) inMatrix = false;
   }
-  return jobs.map((j) => ({ id: j.id, name: j.name ?? j.id }));
+  return jobs.map((j) => ({ id: j.id, name: (j.name ?? j.id).replace(/\$\{\{\s*matrix\.([a-z0-9_-]+)\s*\}\}/g, (all, key) => j.matrix[key] ?? all) }));
 }
 
 /**

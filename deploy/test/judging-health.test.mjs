@@ -38,6 +38,13 @@ describe('judging-health', () => {
     const json = await checkOrigin('taxi', 'https://t.example', stub({ ...OK, '/': () => page({ 'Content-Type': 'application/json' }) }));
     assert.match(json.join(), /not an HTML page/);
   });
+  it('asks for the home page like a browser: the session cookie exists only for Accept: text/html (live, 2026-12-26)', async () => {
+    const middleware = async (url, init) => {
+      if (new URL(url).pathname === '/llm/health') return health();
+      return (init?.headers?.Accept ?? '').includes('text/html') ? page() : new Response(PAGE, { headers: { 'Content-Type': 'text/html' } });
+    };
+    assert.deepEqual(await checkOrigin('hotel', 'https://h.example', middleware), []);
+  });
   it('retries a failing site once; a blip does not fail, a lasting fault does, and a healthy site is not asked twice', async () => {
     let calls = 0;
     const blip = async (url) => {

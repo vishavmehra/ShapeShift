@@ -14,7 +14,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SITES = ['hotel', 'taxi', 'steward'];
 const RETRY_MS = 15_000;
 const REQUEST_MS = 20_000;
-const get = (url, fetchFn) => fetchFn(url, { redirect: 'manual', headers: { 'User-Agent': BROWSER_UA }, signal: AbortSignal.timeout(REQUEST_MS) });
+// The session middleware adds ss_sid only to a request that asks for a page (Accept names text/html), like a browser or the Stage 1 client.
+const get = (url, fetchFn, accept = '*/*') => fetchFn(url, { redirect: 'manual', headers: { 'User-Agent': BROWSER_UA, Accept: accept }, signal: AbortSignal.timeout(REQUEST_MS) });
 
 /** The problems with one origin right now ([] = healthy): strings that name the URL and what was wrong, never a cookie value. */
 export async function checkOrigin(site, origin, fetchFn = fetch) {
@@ -30,7 +31,7 @@ export async function checkOrigin(site, origin, fetchFn = fetch) {
     problems.push(`${site} /llm/health: ${err instanceof Error ? err.name : 'error'} (no answer)`);
   }
   try {
-    const page = await get(`${origin}/`, fetchFn);
+    const page = await get(`${origin}/`, fetchFn, 'text/html');
     const html = page.status === 200 ? await page.text() : '';
     const challenge = challengeProblem(page.headers, html);
     if (page.status !== 200) problems.push(`${site} /: status ${page.status}${challenge ? `, ${challenge}` : ''}`);
