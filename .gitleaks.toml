@@ -22,8 +22,9 @@ paths = [
 ]
 
 [[allowlists]]
-description = "SHA-256 hashes of the pinned reference runtime"
+description = "SHA-256 hashes of the pinned reference runtime and of the vendored upstream examples (a file there is named enter-key.js)"
 targetRules = ["generic-api-key"]
 paths = [
   '''^tools/runtime-integrity\.json$''',
+  '''^sites/examples/MANIFEST\.json$''',
 ]
