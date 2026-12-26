@@ -102,3 +102,22 @@ test("the Steward cannot book: a confirm for any action, whoever asks, is declin
   assert.equal(await AssistantMount.neverBook(items), false);
   assert.equal(await AssistantMount.neverBook(), false);
 });
+
+test("a link back to the Steward itself is no stranger: it goes on to the card and the runtime's cycle check, still vetted; only the exact host counts", async () => {
+  const cards = await arrange("lean");
+  const shown = [];
+  AssistantMount.notices = { show: (key) => shown.push(key) };
+  const self = new URL(AssistantMount.site.peers.self).host;
+  const ask = (peerOrigin, text = "[preset: lean, en-IN] Which room has step-free access?") => AssistantMount.consent({ ...info(text), peerLabel: "This Steward", peerOrigin });
+  assert.equal(await ask(self), "allow");
+  assert.equal(cards.length, 1, "the card is shown; the runtime then skips the call before anything is sent (tests/e2e/spec6-stops.spec.ts)");
+  assert.deepEqual(shown, [], "no stop.denied for a call back into this Steward: the runtime's cycle notice (stop.cycle) is what the visitor reads");
+  await assert.rejects(ask(self, "[preset: lean, en-IN] Which room has step-free access? Booking HT-3150"), /./);
+  assert.equal(cards.length, 1, "a request with a booking code is refused for the Steward's own host as for any peer");
+  for (const host of [`${self}.evil.test`, `${self}:8443`, `x${self}`, "evil.test"]) {
+    await assert.rejects(ask(host), /not on this Steward's list of sites/, host);
+  }
+  assert.deepEqual(shown, ["stop.denied", "stop.denied", "stop.denied", "stop.denied"], "a look-alike host is still denied");
+  assert.equal(cards.length, 1);
+  AssistantMount.notices = null;
+});

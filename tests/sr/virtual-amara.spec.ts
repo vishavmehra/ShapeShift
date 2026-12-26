@@ -61,9 +61,9 @@ test('Amara, lean mode and a screen reader: every screen is read with a title an
   await readScreen(page, 'your stay', BUTTON.primary);
   await driveTo(page, 'hold');
   await readScreen(page, 'your room', BUTTON.hold);
-  await driveTo(page, 'book');
+  await driveTo(page, 'book', true); // the room's screen was checked on the way in; the reader's pass over it has moved focus since
   await readScreen(page, 'review', BUTTON.book);
-  await driveTo(page, 'result');
+  await driveTo(page, 'result', true); // likewise for the review
   await expect(surface(page).getByRole('heading', { level: 1, name: TITLE.booked })).toBeFocused();
   await readScreen(page, 'booked', null);
 

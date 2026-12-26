@@ -75,13 +75,18 @@ test("a stop shows once, however often the runtime reports it", () => {
   assert.deepEqual(said(), [en["stop.budget"].text, en["stop.invalid"].text]);
 });
 
-test("a cycle at the call is read from the tool's result, and only a remote call's", () => {
+test("a cycle at the call is read from the tool's result, and only a call to another network's (a URL or a link slot)", () => {
   const { trace, said } = arrange();
   trace.start("run", {});
-  trace.end(toolSpan(trace, "REST (backend)"), { resultPreview: CALL_CHAIN });
+  for (const kind of ["REST (backend)", "agent", "MCP"]) trace.end(toolSpan(trace, kind), { resultPreview: CALL_CHAIN });
   assert.deepEqual(said(), []);
   trace.end(toolSpan(trace), { resultPreview: CALL_CHAIN });
   assert.deepEqual(said(), [en["stop.cycle"].text]);
+  // A link slot's call is traced as "linked network" (runner.js toolKind), the kind a loop back through a link takes (tests/e2e/stop-notice.spec.ts, cycle).
+  const again = arrange();
+  again.trace.start("run", {});
+  again.trace.end(toolSpan(again.trace, "linked network"), { resultPreview: CALL_CHAIN });
+  assert.deepEqual(again.said(), [en["stop.cycle"].text]);
 });
 
 test("the site's own refusal of an unlisted site shows once, with or without the runtime's error after it", () => {

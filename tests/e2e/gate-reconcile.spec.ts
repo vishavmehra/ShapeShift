@@ -17,6 +17,7 @@
  *   cannot check           the read fails: it says so; pressing Book again opens no dialog and writes no booking
  */
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { dialogOpens } from '../support/assistant';
 import {
   answerDialog, BUTTON, bookNow, CHECKING, MODES, NOT_THROUGH,
@@ -27,6 +28,17 @@ import { expectFocusOnScreenHeading } from '../support/focus';
 import { bookAndLoseTheAnswer } from '../support/reconcile';
 
 const SLACK_MS = 2_000;
+
+/** A review split into parts (one-step) comes back at its first part: walk on to the part that has the Book button. */
+async function onToBook(page: Page): Promise<void> {
+  const book = surface(page).getByRole('button', { name: BUTTON.book });
+  const part = surface(page).getByText(/^Part \d+ of \d+$/);
+  for (let n = 0; n < 5 && (await book.count()) === 0; n += 1) {
+    const here = (await part.first().textContent()) ?? '';
+    await surface(page).getByRole('button', { name: BUTTON.primary }).click();
+    await expect(part.first()).not.toHaveText(here);
+  }
+}
 
 for (const mode of MODES) {
   test.describe(`${mode}`, () => {
@@ -80,6 +92,7 @@ for (const mode of MODES) {
       const { bookingWrites } = await bookAndLoseTheAnswer(page, mode, 'not-committed');
       await expect(page.getByText(NOT_THROUGH)).toBeVisible({ timeout: RECONCILE_FIRST_MS + RECONCILE_SECOND_MS + SLACK_MS });
       const opens = await dialogOpens(page);
+      await onToBook(page);
       await bookNow(page); // one-step: the teach-back first; the dialog is open
       expect(await dialogOpens(page), 'a second irreversible action is confirmed again (R3)').toBe(opens + 1);
       await answerDialog(page, BUTTON.yes);

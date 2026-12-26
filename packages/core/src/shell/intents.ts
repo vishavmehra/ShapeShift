@@ -34,7 +34,9 @@ export function listenForTaps(root: HTMLElement, onTap: (tap: Tap) => void): voi
     const name = button?.getAttribute('data-ss-action');
     if (name === null || name === undefined) return;
     // Going back saves nothing the visitor did not choose to keep, and More time is not an answer (D-145b: the page keeps what was typed).
-    onTap(name === 'back' || name === 'extend' ? { action: flowAction(name) } : { action: flowAction(name), values: valuesIn(root) });
+    // Undo (ss-undo, whose button carries the undo write's own name) is not an answer either: it releases the write from any later screen (S-11).
+    const answers = name !== 'back' && name !== 'extend' && button?.closest('ss-undo') == null;
+    onTap(answers ? { action: flowAction(name), values: valuesIn(root) } : { action: flowAction(name) });
   });
   root.addEventListener('ss-choose', (event) => {
     const host = (event.target as Element | null)?.closest('[data-ss-field]');

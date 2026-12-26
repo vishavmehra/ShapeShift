@@ -15,6 +15,8 @@ const BY_ERROR = [
   [/allowed_peers; refusing/, "stop.denied"],
 ];
 const CYCLE_RESULT = /^Skipped .+: that network is already in this request's call chain\./;
+/** The tool spans that call another network: a URL ("remote network") or a published link slot ("linked network", runner.js toolKind). */
+const NETWORK_CALL = /^(remote|linked) network$/;
 
 /**
  * The copy key for a stop that one trace event reports, or null for any other event.
@@ -34,7 +36,7 @@ export function stopOf(e) {
   if (e.status === "error") return BY_ERROR.find(([mark]) => mark.test(String(e.error ?? "")))?.[1] ?? null;
   // ponytail: a peer's own answer is the result text of the call to it, so a peer could write this sentence; the only effect is
   // a true-looking cycle notice in our own words. Add a runtime-side marker (an upstream note) if that ever matters.
-  return e.kind === "tool" && e.toolKind === "remote network" && CYCLE_RESULT.test(String(e.resultPreview ?? "")) ? "stop.cycle" : null;
+  return e.kind === "tool" && NETWORK_CALL.test(String(e.toolKind)) && CYCLE_RESULT.test(String(e.resultPreview ?? "")) ? "stop.cycle" : null;
 }
 
 /**

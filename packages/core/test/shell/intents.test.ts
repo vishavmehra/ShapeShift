@@ -68,3 +68,24 @@ describe('ss-choose', () => {
     expect(tapsOf({ target: target({}), detail: {} })).toEqual([]);
   });
 });
+
+describe('click', () => {
+  const clicked = (attrs: Record<string, string>, inUndo: boolean): Tap[] => {
+    const taps: Tap[] = [];
+    const t = fakeRoot();
+    listenForTaps(t.host, (tap) => taps.push(tap));
+    const button = { getAttribute: (n: string) => attrs[n] ?? null, closest: (sel: string) => (sel === 'ss-undo' && inUndo ? {} : null) };
+    t.fire('click', { target: { closest: (sel: string) => (sel.includes('data-ss-action') ? button : null) } });
+    return taps;
+  };
+  it('Undo carries no values, so empty fields on a later screen cannot block the release (S-11)', () => {
+    expect(clicked({ 'data-ss-action': 'release_hold' }, true)).toEqual([{ action: '$flow.release_hold' }]);
+  });
+  it('the same action name outside ss-undo is an ordinary tap with the screen values', () => {
+    expect(clicked({ 'data-ss-action': 'continue' }, false)).toEqual([{ action: '$flow.continue', values: {} }]);
+  });
+  it('back and More time carry no values', () => {
+    expect(clicked({ 'data-ss-action': 'back' }, false)).toEqual([{ action: '$flow.back' }]);
+    expect(clicked({ 'data-ss-action': 'extend' }, false)).toEqual([{ action: '$flow.extend' }]);
+  });
+});
