@@ -6,13 +6,22 @@
 import { loadSite } from "./site.js";
 import { dialogContent, hasDialog, openDialog } from "./assistant-review.js";
 import { gate, ledger } from "./write-gate.js";
+import { announceReturn, takeReturn, watchPanel } from "./assistant-panel.js";
 
 export class AssistantMount {
   static site = null;
+  /** What the runtime's boot() resolved with ({ engine, trace, actions }), for js/shaped.js; null until it has, or if it failed. */
+  static booted = null;
 
   /** Boot the runtime and report the result in the status line. Returns the engine, or null. */
   static async start() {
     const status = document.querySelector("#assistant-status");
+    // Read before the runtime boots: it takes a sign-in code out of the address and reloads on Save and start (D-116).
+    const returned = takeReturn({
+      storage: sessionStorage,
+      navigation: performance.getEntriesByType("navigation")[0]?.type,
+      search: location.search,
+    });
     try {
       const site = await loadSite();
       AssistantMount.site = site;
@@ -24,6 +33,7 @@ export class AssistantMount {
         originUrl: siteBase,
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
+      AssistantMount.booted = booted;
       AssistantMount.markChat();
       // mountApp installs a default onActionConfirm, so ours goes in after boot() resolves (seams.txt 3.1).
       // VERIFY IN RUNTIME: engine.onActionConfirm(items) -> Promise<boolean>, and a throw reaches the agent as "Error from tool" (engine.js:136; seams.txt 3.6)
@@ -33,6 +43,8 @@ export class AssistantMount {
       const needsKey = AssistantMount.needsKey(booted.engine);
       status.textContent = site.t(needsKey ? "assistant.status.needsKey" : "assistant.status.ready");
       if (!needsKey) AssistantMount.greet();
+      watchPanel(document, sessionStorage);
+      if (returned) announceReturn(document, returned, { status, appliedText: site.t("assistant.status.applied"), neededKey: needsKey });
       return booted.engine;
     } catch (error) {
       // The page must keep working without the assistant.

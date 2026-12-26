@@ -6,7 +6,7 @@ import type { FlowEvent } from '../../src/types';
 import { prepareSite } from '../../src/shell/prepare';
 import { deriveFor } from '../../src/shell/modes';
 import { FakeHost } from '../ports/fake-dialog';
-import { FakeSurface, GUEST, fieldsOf, makeSite, realContracts, siteOptions, toGuest, toReview, type TestSite } from './fake-site';
+import { FakeSurface, GUEST, LISTED, fieldsOf, makeSite, realContracts, siteOptions, toGuest, toReview, type TestSite } from './fake-site';
 
 const MODES = ['lean', 'large-simple', 'one-step'] as const;
 const TRAIL = ['dates', 'nights', 'guests', 'search', 'policies', 'choose_room', 'room_details', 'hold', 'quote', 'guest_details', 'review', 'commit', 'result'];
@@ -33,7 +33,16 @@ describe.each(MODES)('hotel booking in %s mode', (mode) => {
     const t = await makeSite({ mode });
     await bookIt(t);
     const steps = t.surface.shown.map((s) => s.plan.step);
-    expect(steps).toEqual(['dates', 'nights', 'guests', 'choose_room', 'room_details', 'guest_details', 'review', 'result']);
+    // A screen is named by its first step (D-156): lean asks arrival, nights and guests on one, large-simple the arrival with
+    // the nights and then the guests, one-step a question each (design-doc §28). Lean also chooses, holds and asks the guest
+    // on one room page, whose details have no screen of their own; one-step asks the hold alone after the details.
+    const asked = { lean: ['dates'], 'large-simple': ['dates', 'guests'], 'one-step': ['dates', 'nights', 'guests'] }[mode];
+    const room = {
+      lean: ['choose_room', 'guest_details'],
+      'large-simple': ['choose_room', 'room_details', 'guest_details'],
+      'one-step': ['choose_room', 'room_details', 'hold', 'guest_details'],
+    }[mode];
+    expect(steps).toEqual([...asked, ...room, 'review', 'result']);
   });
 
   it('calls no model on any tap (R2)', async () => {
@@ -46,7 +55,7 @@ describe.each(MODES)('hotel booking in %s mode', (mode) => {
   it('asks once for the hold and once for the booking, and never for a read (D-47, D-34)', async () => {
     const t = await makeSite({ mode });
     await bookIt(t);
-    expect(t.engine.actions.ran.map((r) => r.name)).toEqual(['search_rooms', 'get_policies', 'get_room_details', 'hold_room', 'quote_stay', 'book_room']);
+    expect(t.engine.actions.ran.map((r) => r.name)).toEqual(['search_rooms', 'get_policies', ...(mode === 'lean' ? LISTED : []), 'get_room_details', 'hold_room', 'quote_stay', 'book_room']);
     expect(t.host.requests).toHaveLength(2);
   });
 

@@ -9,6 +9,7 @@ import type {
   CopyKey,
   Derived,
   ItemTemplate,
+  MoreDetail,
   PlanParams,
   PlanSource,
   ReviewGroup,
@@ -107,8 +108,8 @@ export interface TextBlockSpec {
 export interface InfoDetails {
   /** Copy key of the disclosure, with one token `⟦N1⟧` for the count. */
   readonly text: CopyKey;
-  /** Data field paths, for example `get_room_details.accessibility`. At least one. */
-  readonly fields: readonly string[];
+  /** Data field paths, for example `get_room_details.accessibility`, each alone or with the copy key of its label (D-98). At least one. */
+  readonly fields: readonly MoreDetail[];
 }
 
 /**
@@ -123,8 +124,35 @@ export interface InfoSpec extends ScreenBase {
   readonly submit?: ButtonSpec;
 }
 
-/** What the solver is given for one step. */
+/** The nearest alternatives of an empty choice: a list whose every row is one tap that answers `field`. */
+export interface AltSpec {
+  /** The flow field a tap answers, for example `checkIn` (a question of an earlier step). */
+  readonly field: string;
+  /** The flow intent a tap fires: `$flow.alternative`. */
+  readonly action: BindingPath;
+  /** Legend of the list, a copy key. */
+  readonly legend: CopyKey;
+  readonly itemsFrom: BindingPath;
+  /** `value` is the leaf that holds the answer; `label` is the site's words for one alternative. */
+  readonly row: RowTemplate;
+  /** The most alternatives; used for cost only. */
+  readonly n: number;
+}
+
+/**
+ * A choose step whose list has no options (design-doc §18 "Empty", T-742): the heading, the nearest alternatives as
+ * one-tap choices, and Back. It has no primary button: a tap on an alternative is the action. One page, always.
+ */
+export interface EmptySpec extends ScreenBase {
+  readonly kind: 'empty';
+  readonly alt: AltSpec;
+}
+
+/** What the flow adapter gives the solver for one step. */
 export type ScreenSpec = StepSpec | ReviewSpec | InfoSpec;
+
+/** Everything the solver can lay out: a `ScreenSpec`, or the empty screen of a choice (which the flow asks for only from the data, never from a step alone). */
+export type SolverSpec = ScreenSpec | EmptySpec;
 
 /**
  * A hold is live (WCAG 2.2.1 Timing Adjustable, flow.md S-54). Every screen of every step then
@@ -140,13 +168,13 @@ export interface HoldSpec {
 
 /** The components the loaded catalog offers; anything not listed is unavailable (I1). */
 export interface CatalogView {
-  /** The catalog.schema.json version, for example `0.3.0`. Pinned into every plan (D-72). */
+  /** The catalog.schema.json version, for example `0.4.0`. Pinned into every plan (D-72). */
   readonly version: string;
   readonly components: ReadonlySet<ComponentName>;
 }
 
 export interface SolveInput {
-  readonly step: ScreenSpec;
+  readonly step: SolverSpec;
   readonly derived: Derived;
   /** Present exactly while a hold is live. Absent, the plans are as if holds did not exist. */
   readonly hold?: HoldSpec;

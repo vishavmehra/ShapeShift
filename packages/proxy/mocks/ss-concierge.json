@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "alias": "ss-concierge",
+  "note": "Canned answers for a local run (npm run dev, npm run dev:mock). The key is the hash of the normalised last user message (trim, lower-case, single spaces); the proxy hashes each prompt below when it loads the file. Answers are samples, never real prices or policies. Nothing here is bundled into a deployed Function.",
+  "answers": [
+    {
+      "prompt": "What would the Garden room cost for two guests for two nights from 10 April 2027?",
+      "text": "(canned mock) This is a sample answer for local development. The real Concierge reads the room and price actions of the hotel before it answers, so a price you see in a booking always comes from the hotel."
+    },
+    {
+      "prompt": "What time is check-in and check-out, and are taxes included?",
+      "text": "(canned mock) This is a sample answer for local development. The real Concierge reads the hotel's policy page before it answers."
+    },
+    {
+      "prompt": "Reply with the single word ok.",
+      "text": "ok"
+    }
+  ]
+}

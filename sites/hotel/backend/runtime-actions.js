@@ -212,6 +212,6 @@ export function buildActions(site, { origin, ledger, askWrite }) {
     define("book_room", `Book a held room. Call it only when the visitor asks to book, with the holdId, room, checkIn, nights and guests of that hold. The guest's name and email are private: never ask for them in the chat and never put them in arguments. The browser shows the visitor the room cost, cleaning fee, total and cancellation term and asks them to confirm. If the result is unknown, call find_booking with the holdId and never book again. Returns bookingId, total and status.`, ["holdId", "room", "checkIn", "nights", "guests"], {
       slyData: { reads: backend.contracts.book_room.slyReads },
     }),
-    define("find_booking", `Check whether a hold was booked, by holdId. Use it after an unknown outcome. Returns found, and bookingId when found. Changes nothing.`, ["holdId"]),
+    define("find_booking", `Check whether a hold was booked, by holdId. Use it after an unknown outcome. Returns found, and when found the bookingId, total and status of the stored booking. Changes nothing.`, ["holdId"]),
   ];
 }

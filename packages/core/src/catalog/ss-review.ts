@@ -2,8 +2,9 @@
  * <ss-review [heading="..."]> with the `groups` property.
  *
  * Contract: docs/accessibility.md §5.7. Light DOM. Renders an optional <h1> (through
- * <ss-heading level="1">, so it is the step's focus target, flow.md §14) and, per group, one
- * <dl> of term/value pairs followed by an optional "Change" button.
+ * <ss-heading level="1">, so it is the step's focus target, flow.md §14) and, per group, an
+ * <ss-heading level="2"> with the group's `label` (when it has one: SC 2.4.10 section headings, accessibility.md §9A),
+ * one <dl> of term/value pairs and an optional "Change" button.
  *
  *  - I8: every line of every group is rendered, in order. Nothing is dropped, merged, folded
  *    or clipped; there is no "show more" here (more-details is a separate, counted element).
@@ -109,6 +110,13 @@ export class SsReview extends HTMLElement {
   #buildGroup(group: ReviewGroup): HTMLElement {
     const section = document.createElement('div');
     section.className = 'ss-review-group';
+    if (group.label !== undefined && group.label !== '') {
+      // A group with a name is a section: it gets its own heading below the screen's h1 (SC 2.4.10, accessibility.md §9A).
+      const heading = document.createElement('ss-heading');
+      heading.setAttribute('level', '2');
+      heading.setAttribute('text', group.label);
+      section.append(heading);
+    }
     section.append(buildLineList(group.lines));
     if (group.changeLabel !== undefined && group.changeLabel !== '') {
       const change = document.createElement('ss-button');

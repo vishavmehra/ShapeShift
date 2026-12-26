@@ -13,8 +13,11 @@
  *    VERIFY IN SCREEN READER: the description is read when the dialog opens with focus on the h2
  *    (NVDA + Firefox/Chrome, JAWS, VoiceOver + Safari).
  *  - Focus goes to the h2 on open (never to "Yes"/"Allow"); on close it returns to the
- *    opener, if that element is still in the page (flow.md §14). When it is gone the flow
- *    moves focus to the new screen's h1 after the returned promise settles.
+ *    opener, if that element is still in the page (flow.md §14). The opener is the focused element or, when a
+ *    press did not focus it (WebKit, a script click), the last control pressed (dialog-opener.ts). When it is gone
+ *    the flow moves focus to the new screen's h1 after the returned promise settles.
+ *  - `realGesture` marks the <dialog> data-ss-real-gesture: its accept opens a window, which a browser allows only for
+ *    a real tap or key, so voice and the head pointer leave it alone (shell-hook.txt item 8).
  *  - "No / Don't allow" is FIRST in the DOM and in reading order; there is no default button
  *    (nothing is autofocused, no <form method="dialog">, no submit button); the two buttons
  *    are separated by at least twice the mode gap (components-dialog.css).
@@ -24,6 +27,9 @@
  *    (accessibility.md §5.8). Contract for the head adapter: skip any target for which
  *    target.closest('[data-ss-no-dwell]') is not null.
  *    VERIFY IN INPUT: the head pointer adapter does not exist yet; honour that attribute.
+ *  - Armed after DIALOG_ARM_MS (NEW-16): a click on either button in the first 500 ms after the dialog opens is ignored, not
+ *    queued, whoever made it (touch, key, switch, a head dwell, a voice "yes": they all end as a click on the real button).
+ *    A held key (event.repeat) never presses a button. No countdown, no visual change, focus as before. Esc is not a press.
  *  - One dialog at a time: a second present() while one is open rejects (the port then falls
  *    back to the runtime's own dialog, architecture.md §6).
  *
@@ -32,6 +38,9 @@
  *
  * R4: all text through textContent; strings arrive resolved (never a model's string, I4).
  */
+import { DIALOG_ARM_MS } from '../config/thresholds';
+import { createArm, type Arm } from './dialog-arm';
+import { returnTarget, trackPresses } from './dialog-opener';
 import { buildLineList } from './review-lines';
 import type { ReviewLine } from './review-lines';
 
@@ -50,8 +59,10 @@ export interface DialogRequest {
   readonly declineLabel: string;
   /** The affirmative choice, for example "Yes, book it" or "Allow". Placed second. */
   readonly acceptLabel: string;
-  /** Element to refocus on close. Defaults to the element focused when present() is called. */
+  /** Element to refocus on close. Defaults to the element focused when present() is called (dialog-opener.ts). */
   readonly opener?: HTMLElement | null;
+  /** Accepting opens a browser window, so only a real tap, click or key may do it: voice and head dwell skip this dialog. */
+  readonly realGesture?: boolean;
 }
 
 export type DialogRefusal = 'busy' | 'not-connected' | 'invalid-request';
@@ -109,6 +120,7 @@ function build(request: DialogRequest): Built {
   heading.setAttribute('autofocus', '');
   heading.textContent = request.heading;
   dialog.setAttribute('aria-labelledby', heading.id);
+  if (request.realGesture === true) dialog.setAttribute('data-ss-real-gesture', '');
   dialog.append(heading);
   const body = document.createElement('div');
   body.className = 'ss-dialog-body';
@@ -137,10 +149,16 @@ function build(request: DialogRequest): Built {
 
 export class SsDialogPresenter extends HTMLElement {
   #settle: ((decision: DialogDecision) => void) | null = null;
+  #arm: Arm | null = null;
 
   /** True while a dialog is on screen. */
   get isOpen(): boolean {
     return this.#settle !== null;
+  }
+
+  /** True when a dialog is open and its buttons answer (the arming window has passed). For tests and the shell's own waits; never shown. */
+  get armed(): boolean {
+    return this.#arm?.ready === true;
   }
 
   present(request: DialogRequest): Promise<DialogDecision> {
@@ -149,37 +167,48 @@ export class SsDialogPresenter extends HTMLElement {
     if (request.heading === '' || request.declineLabel === '' || request.acceptLabel === '' || !printable(request)) {
       return Promise.reject(new DialogPresenterError('invalid-request'));
     }
-    const opener =
-      request.opener !== undefined
-        ? request.opener
-        : document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null;
+    const opener = request.opener !== undefined ? request.opener : returnTarget();
     const { dialog, heading, decline, accept } = build(request);
 
+    const arm = createArm(() => performance.now(), DIALOG_ARM_MS);
     return new Promise<DialogDecision>((resolve, reject) => {
       let done = false;
       const settle = (decision: DialogDecision): void => {
         if (done) return;
         done = true;
         this.#settle = null;
+        this.#arm = null;
         if (dialog.open) dialog.close();
         dialog.remove();
         if (opener?.isConnected === true) opener.focus();
         resolve(decision);
       };
-      decline.addEventListener('click', () => settle('decline'));
-      accept.addEventListener('click', () => settle('accept'));
+      decline.addEventListener('click', () => {
+        if (arm.ready) settle('decline');
+      });
+      accept.addEventListener('click', () => {
+        if (arm.ready) settle('accept');
+      });
+      dialog.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.repeat) event.preventDefault(); // a held Enter is not a second press
+        },
+        true,
+      );
       // Esc fires cancel, then close. Any close that did not come from the accept button is a no.
       dialog.addEventListener('close', () => settle('decline'));
       this.#settle = settle;
+      this.#arm = arm;
       this.append(dialog);
       try {
         dialog.showModal();
+        arm.start();
         heading.focus();
       } catch (error) {
         done = true;
         this.#settle = null;
+        this.#arm = null;
         dialog.remove();
         reject(error instanceof Error ? error : new DialogPresenterError('invalid-request'));
       }
@@ -197,6 +226,7 @@ export class SsDialogPresenter extends HTMLElement {
 }
 
 export function defineSsDialogPresenter(): void {
+  trackPresses(); // before any dialog can open: the element is created lazily, after the click that asks for it
   if (!customElements.get('ss-dialog-presenter')) {
     customElements.define('ss-dialog-presenter', SsDialogPresenter);
   }

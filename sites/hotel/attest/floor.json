@@ -1,0 +1,86 @@
+{
+  "v": 1,
+  "site": "hotel",
+  "engine": "axe-core 4.14.1",
+  "viewports": [
+    "390x844",
+    "1440x900"
+  ],
+  "pages": [
+    {
+      "page": "accessibility.html",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "page": "book.html",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "page": "confirmation.html",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "page": "conformance.html",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "page": "find-booking.html",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "page": "help.html",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "page": "index.html",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "page": "licenses.html",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "page": "privacy.html",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "page": "review.html",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "page": "room-budget.html",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "page": "room-garden.html",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "page": "room-harbour.html",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "page": "room-seaview.html",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "page": "rooms.html",
+      "violations": [],
+      "incomplete": []
+    }
+  ]
+}

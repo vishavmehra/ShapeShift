@@ -18,7 +18,7 @@ import { createSpans } from './obs/spans';
 import { createActionQueue } from './ports/action-queue';
 import { createActivity } from './ports/activity';
 import { createAskGauge } from './ports/ask-guards';
-import { createConfirmHandler } from './ports/confirm-port';
+import { createConfirmHandler, type ConfirmOpts } from './ports/confirm-port';
 import { createConsentHandler } from './ports/consent-port';
 import { findDialogHost } from './ports/dialog-host';
 import { createDialogConfirm, createDialogConsent } from './ports/dialog-presenters';
@@ -41,7 +41,7 @@ export function attachRuntime(booted: AttachOptions, options: PortOptions = {}):
   // Proven by tests/e2e/seams.spec.ts (a): boot() resolves { engine, trace, actions }; the first two are used.
   const engine = booted.engine as RuntimeEngine;
   const actionNames = new Set<string>(); // filled by the direct-action port; spans name only these
-  const spans = createSpans(booted.trace, { actions: actionNames, ...(options.steps ? { steps: options.steps } : {}) });
+  const spans = createSpans(booted.trace, { actions: actionNames, ...(options.steps ? { steps: options.steps } : {}), ...(options.prompt === undefined ? {} : { prompts: new Set([options.prompt]) }) });
   const gauge = createAskGauge();
   const host = options.dialogHost ?? (() => findDialogHost());
   // Closing a dialog never creates the element.
@@ -58,7 +58,7 @@ export function attachRuntime(booted: AttachOptions, options: PortOptions = {}):
     (options.copy ? createDialogConsent(host, options.copy) : undefined);
 
   const activity = createActivity(); // taps in flight (D-79)
-  const turn = createTurnPort({ engine, gauge, spans, onAbandon: dismiss });
+  const turn = createTurnPort({ engine, gauge, spans, onAbandon: dismiss, ...(options.prompt === undefined ? {} : { prompt: options.prompt }) });
   const confirmHandler =
     confirmPresenter && options.reviewDetails
       ? createConfirmHandler({
@@ -68,9 +68,10 @@ export function attachRuntime(booted: AttachOptions, options: PortOptions = {}):
           // The page is the origin of the runtime's top network unless the site says otherwise (D-76).
           pageOrigin: () => options.pageOrigin ?? engine.top?.base,
           ...(options.allowedPeers ? { allowedPeers: options.allowedPeers } : {}),
+          ...(options.declineModelWrites ? { declineModelWrites: true } : {}),
           stale: {
             directInFlight: activity.active,
-            turnCurrent: () => options.untrackedTurns === true || turn.isCurrent(),
+            turnCurrent: () => (typeof options.untrackedTurns === 'function' ? options.untrackedTurns() : options.untrackedTurns === true) || turn.isCurrent(),
           },
           gauge,
           spans,
@@ -81,7 +82,7 @@ export function attachRuntime(booted: AttachOptions, options: PortOptions = {}):
   if (confirmHandler) {
     // `opts` is ours, not the runtime's: the direct port passes {disclosed} so an undo and the new write share
     // one dialog (D-67, D-91). The runtime's own callers pass only items.
-    engine.onActionConfirm = async (items, opts?: { disclosed?: number }) => {
+    engine.onActionConfirm = async (items, opts?: ConfirmOpts) => {
       const ok = await confirmHandler(items, opts);
       // An undo first: the direct port notes each item just before it runs (D-91), not all at once here.
       if (ok && opts?.disclosed === undefined) {
@@ -101,6 +102,7 @@ export function attachRuntime(booted: AttachOptions, options: PortOptions = {}):
     onTimeout: dismiss,
     ...(consentPresenter ? { presenter: consentPresenter } : {}),
     ...(options.vetRequest ? { vetRequest: options.vetRequest } : {}),
+    ...(options.refuseConsent ? { refuse: options.refuseConsent } : {}),
     ...(options.consentTimeoutMs !== undefined ? { timeoutMs: options.consentTimeoutMs } : {}),
   });
 

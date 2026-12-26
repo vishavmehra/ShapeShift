@@ -2,6 +2,7 @@
 import { arch } from "./art.js";
 import { assistantSection } from "./assistant-section.js";
 import { esc, layout, stayForm } from "./layout.js";
+import { shapedSection } from "./shaped-section.js";
 
 const li = (items) => items.map((text) => `<li>${esc(text)}</li>`).join("");
 
@@ -41,6 +42,7 @@ ${stayForm(ctx, { button: t("step.search.button") })}
 </div>
 ${arch("seaview", "arch hero-art")}
 </div>
+${shapedSection(ctx)}
 <section aria-labelledby="rooms-h">
 <h2 id="rooms-h">${esc(t("home.rooms.title"))}</h2>
 <ul class="tiles">
@@ -56,6 +58,7 @@ ${li([
   t("home.policy.cancel"),
 ])}
 <li>${esc(t("home.policy.find"))} <a href="find-booking.html">${esc(t("home.policy.find.link"))}</a></li>
+<li>${esc(t("home.policy.help"))} <a href="help.html">${esc(t("home.policy.help.link"))}</a></li>
 </ul>
 </section>
 ${assistantSection(ctx)}`;
@@ -63,8 +66,8 @@ ${assistantSection(ctx)}`;
     file: "index.html",
     title: t("home.title"),
     page: "home",
-    script: ["search", "assistant"],
-    styles: ["assistant"],
+    script: ["search", "assistant", "shaped"],
+    styles: ["assistant", "shaped"],
     main,
   });
 }
@@ -100,6 +103,10 @@ ${arch(room.id)}
 ${stayForm(ctx, { button: t("step.search.button") })}
 </section>
 <p class="notice" id="no-rooms" hidden></p>
+<div id="no-rooms-alts" hidden>
+<h2>${esc(t("rooms.none.alt.title"))}</h2>
+<ul class="alt-list"></ul>
+</div>
 <ul class="rooms">
 ${items}
 </ul>`;

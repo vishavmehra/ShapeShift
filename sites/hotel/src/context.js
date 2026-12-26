@@ -20,6 +20,8 @@ export function loadContext() {
     t,
     tn,
     fmt: makeFormat(hotel),
+    // The production origin (deploy/pages/hotel.toml): a share image needs an absolute address.
+    origin: json("data/origin.json").origin,
     name: (id) => glossary.names[id].en,
     term: (id) => glossary.locked[id].en,
     maxCapacity: Math.max(...rooms.map((r) => r.maxGuests)),

@@ -8,7 +8,8 @@ export interface Env {
   SS_SITE_ORIGINS?: string;
   SS_ALIAS_MAP?: string;
   SS_MOCK_PROVIDER?: string; // "true" is honoured only when SS_ENV=local
-  GEMINI_API_KEY?: string;
+  SS_MOCK_CANNED?: string; // local mock only: canned answers by prompt hash (packages/proxy/mocks/), set by the dev scripts
+  SS_MAX_TOKENS_CONCIERGE?: string; // optional output cap for ss-concierge, 400 to 800 (config-and-thresholds.md §7)
   CF_ACCOUNT_ID?: string;
   CF_AI_TOKEN?: string;
   NEBIUS_API_KEY?: string;

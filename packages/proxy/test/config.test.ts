@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseAliasMap } from '../src/alias';
 import { parseConfig } from '../src/config-parse';
-import { DEFAULTS, PROPOSED } from '../src/config';
+import { DEFAULTS, ENV_VALUES, PROPOSED } from '../src/config';
 import type { Env } from '../src/env';
 import { ALIAS_MAP, KEY, SALT, SECRET, envWithout, testEnv } from './helpers';
 
@@ -15,7 +15,7 @@ describe('parseConfig', () => {
     const r = parseConfig(testEnv());
     if (!r.ok) throw new Error('expected ok');
     expect(r.cfg.limits).toMatchObject({
-      perMin: DEFAULTS.perVisitorMin, perDay: DEFAULTS.perVisitorDay, cap: DEFAULTS.globalDailyCap,
+      perMin: DEFAULTS.perVisitorMin, perDay: DEFAULTS.perVisitorDay, cap: ENV_VALUES.local.globalDailyCap, // testEnv is SS_ENV=local; the other two environments are in env-values.test.ts
       breakerMs: DEFAULTS.breakerMs, breakerFails: DEFAULTS.breakerFails,
       rpm: PROPOSED.providerRpm, ipMult: PROPOSED.ipMult,
     });
@@ -97,7 +97,7 @@ describe('parseConfig', () => {
   });
 
   it('honours the mock provider only in local, and then needs no alias map or keys', () => {
-    const r = parseConfig(envWithout({ SS_MOCK_PROVIDER: 'true' }, 'SS_ALIAS_MAP', 'GEMINI_API_KEY'));
+    const r = parseConfig(envWithout({ SS_MOCK_PROVIDER: 'true' }, 'SS_ALIAS_MAP', 'NEBIUS_API_KEY'));
     expect(r.ok && r.cfg.mock).toBe(true);
     expect(r.ok && [...r.cfg.aliases.keys()]).toEqual(['ss-concierge']); // D-43: concierge only
     expect(missing({ SS_ENV: 'preview', SS_MOCK_PROVIDER: 'true' })).toContain('SS_MOCK_PROVIDER');
@@ -108,7 +108,7 @@ describe('parseConfig', () => {
   it('D-43: serves ss-concierge only; other valid aliases in the map are kept out, and a map without it is refused', () => {
     const r = parseConfig(testEnv()); // test map names ss-concierge and ss-writer
     expect(r.ok && [...r.cfg.aliases.keys()]).toEqual(['ss-concierge']);
-    const writerOnly = JSON.stringify({ 'ss-writer': { provider: 'gemini', model: 'm', max_tokens: 800, temperature: 0.2 } });
+    const writerOnly = JSON.stringify({ 'ss-writer': { provider: 'nebius', model: 'm', max_tokens: 800, temperature: 0.2 } });
     expect(missing({ SS_ALIAS_MAP: writerOnly })).toContain('SS_ALIAS_MAP');
   });
 
@@ -119,12 +119,12 @@ describe('parseConfig', () => {
 });
 
 describe('parseAliasMap (api-contracts.md §10L)', () => {
-  const entry = { provider: 'gemini', model: 'm', max_tokens: 600, temperature: 0.3 };
+  const entry = { provider: 'nebius', model: 'm', max_tokens: 600, temperature: 0.3 };
   const parse = (v: unknown) => parseAliasMap(JSON.stringify(v));
 
   it('accepts the documented example', () => {
     const m = parseAliasMap(ALIAS_MAP);
-    expect(m?.get('ss-concierge')).toMatchObject({ provider: 'gemini', maxTokens: 600, fallbacks: [{ provider: 'workers-ai' }] });
+    expect(m?.get('ss-concierge')).toMatchObject({ provider: 'nebius', maxTokens: 600, fallbacks: [{ provider: 'workers-ai' }] });
   });
 
   it('rejects unknown alias names, providers, out-of-range caps and bad fallbacks', () => {

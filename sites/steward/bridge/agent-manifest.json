@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "steward"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

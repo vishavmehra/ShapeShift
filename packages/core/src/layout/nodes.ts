@@ -5,7 +5,7 @@
 import { CARDS_MAX } from '../config/thresholds';
 import type { ComponentName, CopyKey, ScreenNode, StructClass } from '../types';
 import type { FieldMetric } from './chunk';
-import type { ButtonSpec, CatalogView, FieldKind, FieldSpec, HoldSpec, ScreenSpec, SolveError } from './spec';
+import type { AltSpec, ButtonSpec, CatalogView, FieldKind, FieldSpec, HoldSpec, SolveError, SolverSpec } from './spec';
 
 // VERIFY IN CATALOG: a component is used only if the loaded CatalogView lists it, so a catalog
 // without ss-choice-cards, ss-choice-list or ss-more-details degrades (list, no hiding) or errors.
@@ -76,6 +76,8 @@ function planChoice(f: FieldSpec, cls: StructClass, cat: CatalogView): FieldChoi
               legend: f.label,
               hint: f.hint,
               bind,
+              // Without it the catalog ends the legend with "(optional)" on a list that is required.
+              required: f.required,
               items_from: ch.itemsFrom,
               item: ch.row,
             }),
@@ -110,13 +112,21 @@ function planChoice(f: FieldSpec, cls: StructClass, cat: CatalogView): FieldChoi
   return fail('no-component', `${COMPONENT.cards}|${COMPONENT.list}`);
 }
 
+/** The nearest alternatives of an empty choice: an immediate list, so the tap on a row is the answer (T-742). Never cards: one short row each. */
+export function planAlt(a: AltSpec, cat: CatalogView): FieldChoice {
+  if (!cat.components.has(COMPONENT.list)) return fail('no-component', COMPONENT.list);
+  const n = Math.max(1, Math.floor(a.n) || 0);
+  const list = node(COMPONENT.list, { legend: a.legend, mode: 'immediate', bind: { action: a.action, field: a.field }, items_from: a.itemsFrom, item: a.row });
+  return { ok: true, plan: { node: list, metric: { rows: n, options: n } } };
+}
+
 export function planField(f: FieldSpec, cls: StructClass, cat: CatalogView): FieldChoice {
   if (f.kind === 'choice') return planChoice(f, cls, cat);
   const c = INPUT_COMPONENT[f.kind];
   return cat.components.has(c) ? planInput(f, c) : fail('no-component', c);
 }
 
-export function headingNode(step: ScreenSpec): ScreenNode {
+export function headingNode(step: SolverSpec): ScreenNode {
   return node(COMPONENT.heading, { level: 1, text: step.title, params: step.titleParams });
 }
 

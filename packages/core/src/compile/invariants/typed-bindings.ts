@@ -103,6 +103,7 @@ function dataFaults(node: ScreenNode, at: string, ctx: BindingContext): string[]
       out.push(`${at}: data binding ${lastSegment(p)} does not resolve in an output schema`);
     }
   }
+  if (node.c === 'ss-chart') out.push(...chartFaults(node, at, ctx));
   if (node.items_from !== undefined) {
     const list = node.items_from.startsWith('$data.') ? outputOf(node.items_from, ctx) : undefined;
     if (list?.['type'] !== 'array') out.push(`${at}: items_from is not a list`);
@@ -113,6 +114,16 @@ function dataFaults(node: ScreenNode, at: string, ctx: BindingContext): string[]
     out.push(`${at}: item template or $item binding outside a list`);
   }
   return out;
+}
+
+/** `ss-chart` (0.4.0): its data is a `$data` path that resolves to an object holding `labels` and `series` (an unresolved path is reported above). */
+function chartFaults(node: ScreenNode, at: string, ctx: BindingContext): string[] {
+  if (node.data === undefined || !node.data.startsWith('$data.')) return [`${at}: chart data is not a $data path`];
+  const schema = outputOf(node.data, ctx);
+  if (schema === undefined) return [];
+  const props = schema['properties'];
+  const shaped = schema['type'] === 'object' && typeof props === 'object' && props !== null && 'labels' in props && 'series' in props;
+  return shaped ? [] : [`${at}: chart data is not an object with labels and series`];
 }
 
 /**

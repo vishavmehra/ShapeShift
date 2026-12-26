@@ -65,6 +65,10 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 export function createActionQueue(deps: { readonly run: RunDirect }): ActionQueue {
   const { run } = deps;
   const keys = new Map<string, Promise<QueueOutcome>>();
+  // An unknown non-read call keeps its key (a repeat press joins it, R3). A reconcile that proves it did not happen releases it (S-13),
+  // and the next attempt gets a new key: the old one counted `retired` times.
+  const unknown = new Map<string, string>(); // key -> its base key
+  const retired = new Map<string, number>(); // base key -> attempts proven not made
   let tail: Promise<unknown> = Promise.resolve();
   // ponytail: one global lane. Per-flow lanes only if two sites ever share a page.
   const exclusive = <T>(fn: () => Promise<T>): Promise<T> => {
@@ -84,7 +88,9 @@ export function createActionQueue(deps: { readonly run: RunDirect }): ActionQueu
   };
 
   async function enqueue(job: ActionJob): Promise<QueueOutcome> {
-    const key = await keyInOrder(job);
+    const base = await keyInOrder(job);
+    const attempt = retired.get(base) ?? 0;
+    const key = attempt === 0 ? base : `${base}:${attempt}`;
     const earlier = keys.get(key);
     if (earlier) return { ...(await earlier), duplicate: true };
     const p = exclusive(() => run(job.action, job.args, job.slyData, job.first)).then(
@@ -98,6 +104,7 @@ export function createActionQueue(deps: { readonly run: RunDirect }): ActionQueu
     keys.set(key, p);
     p.then(
       (o) => {
+        if (o.needsReconcile) unknown.set(key, base);
         if (!stays(o.receipt)) keys.delete(key);
       },
       () => keys.delete(key),
@@ -113,6 +120,12 @@ export function createActionQueue(deps: { readonly run: RunDirect }): ActionQueu
       if (receipt.status !== 'succeeded') return 'unknown'; // StillUnknown: the read itself failed
       if (read.found(receipt.output)) return 'succeeded';
     }
+    // Two empty reads: the unknown call did not happen. The visitor may book again, asked again by the runtime's dialog, and never automatically (R3).
+    for (const [key, base] of unknown) {
+      keys.delete(key);
+      retired.set(base, (retired.get(base) ?? 0) + 1);
+    }
+    unknown.clear();
     return 'not_found';
   }
 

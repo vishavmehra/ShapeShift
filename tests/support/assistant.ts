@@ -12,7 +12,7 @@ import type { Locator, Page } from '@playwright/test';
 
 export const MODEL_PATH = '/llm/v1/chat/completions';
 /** How long the runtime may take to mount the chat: it loads its modules and the site's JSON first. */
-const BOOT_MS = 20_000;
+export const BOOT_MS = 20_000;
 
 export function chat(page: Page): { input: Locator; send: Locator } {
   return {
@@ -40,8 +40,8 @@ export const dialogOpens = (page: Page): Promise<number> =>
   page.evaluate(() => (window as unknown as { __dialogOpens?: number }).__dialogOpens ?? 0);
 
 /** Open the home page and wait until the assistant's chat box is there. */
-export async function openAssistant(page: Page): Promise<void> {
-  await page.goto('index.html', { waitUntil: 'networkidle' });
+export async function openAssistant(page: Page, query = ''): Promise<void> {
+  await page.goto(`index.html${query}`, { waitUntil: 'networkidle' });
   // networkidle can fire between the runtime's module fetches; booting is slow under load in Firefox/WebKit.
   await expect(chat(page).input).toBeVisible({ timeout: BOOT_MS });
 }
@@ -119,6 +119,60 @@ export async function stubModel(page: Page, steps: ToolStep[], reply = 'Done.'):
       contentType: 'text/event-stream',
       body: sse(delta, step ? 'tool_calls' : 'stop'),
     });
+  });
+  return stub;
+}
+
+export interface WriteProposal {
+  /** One of the site's write actions, by name (hold_room, release_hold, extend_hold, book_room). */
+  action: string;
+  args: object;
+  /** The button's label in the chat. */
+  label: string;
+}
+export interface ProposalStub {
+  /** Every tool name the runtime offered the model, over all requests (without duplicates). */
+  offered: string[];
+  /** How many times the model was asked. */
+  calls: () => number;
+}
+
+/**
+ * Script a model that proposes one of the hotel's writes as a button in the chat (a CRUSE "action" component
+ * through render_cruse), then answers with `reply` once the runtime has accepted the proposal. A write is
+ * never a tool of the hotel's Concierge (D-158), so a proposal is the only way a model can raise one; the
+ * visitor presses the button, and the site declines it. The action's reference is the page's origin plus the
+ * network name (runtime/actions.js `ref`).
+ */
+export async function stubWriteProposal(page: Page, proposal: WriteProposal, reply = 'Done.'): Promise<ProposalStub> {
+  let count = 0;
+  const stub: ProposalStub = { offered: [], calls: () => count };
+  await page.route(`**${MODEL_PATH}`, async (route) => {
+    count += 1;
+    const body = JSON.parse(route.request().postData() ?? '{}') as {
+      messages: { role: string }[];
+      tools?: { function?: { name?: string } }[];
+    };
+    for (const tool of body.tools ?? []) {
+      const name = tool.function?.name;
+      if (name && !stub.offered.includes(name)) stub.offered.push(name);
+    }
+    const answered = body.messages.some((m) => m.role === 'tool');
+    const action = `${new URL(route.request().url()).origin}/seabreeze_hotel#${proposal.action}`;
+    const component = { kind: 'action', id: 'write', action, label: proposal.label, arguments: proposal.args };
+    const delta = answered
+      ? { content: reply }
+      : {
+          tool_calls: [
+            {
+              index: 0,
+              id: 'call-1',
+              type: 'function',
+              function: { name: 'render_cruse', arguments: JSON.stringify({ presentation: { version: 1, components: [component] } }) },
+            },
+          ],
+        };
+    await route.fulfill({ status: 200, contentType: 'text/event-stream', body: sse(delta, answered ? 'stop' : 'tool_calls') });
   });
   return stub;
 }

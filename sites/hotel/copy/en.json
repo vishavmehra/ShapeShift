@@ -7,6 +7,7 @@
 
   "step.dates.title": { "text": "When do you arrive?" },
   "step.dates.title.plain": { "text": "Your arrival day" },
+  "step.dates.title.run": { "text": "Your stay" },
   "step.dates.hint": { "text": "For example, 14 March" },
   "step.nights.title": { "text": "How many nights?" },
   "step.nights.title.plain": { "text": "Number of nights" },
@@ -19,16 +20,23 @@
   "step.room.title": { "text": "⟦N1⟧ rooms are free", "params": ["count"] },
   "step.room.title.one": { "text": "⟦N1⟧ room is free", "params": ["count"] },
   "step.room.title.plain": { "text": "⟦N1⟧ free rooms", "params": ["count"] },
+  "step.room.title.hold": { "text": "Your room" },
   "step.room.card.price": { "text": "⟦N1⟧ a night", "params": ["pricePerNight"], "noModel": true },
+  "step.room.row": { "text": "⟦P1⟧, ⟦N1⟧ a night, sleeps up to ⟦N2⟧", "params": ["name", "pricePerNight", "maxGuests"], "noModel": true },
   "step.room.more": { "text": "More rooms (⟦N1⟧)", "params": ["count"] },
+  "step.room.details": { "text": "More about ⟦P1⟧", "params": ["name"] },
   "step.room.legend": { "text": "Choose a room" },
+  "conv.suggest.review": { "text": "Check your booking" },
+  "conv.suggest.choose_room": { "text": "Choose a room" },
   "action.search.label": { "text": "Show free rooms", "boundTo": "continue" },
   "action.search.label.plain": { "text": "Show rooms", "boundTo": "continue" },
   "action.review.label": { "text": "Check your booking", "boundTo": "continue" },
   "action.room.choose.label": { "text": "Choose ⟦P1⟧", "params": ["name"], "boundTo": "choose" },
   "step.details.title": { "text": "⟦P1⟧", "params": ["roomName"] },
   "step.details.moreCount": { "text": "⟦N1⟧ more details", "params": ["count"] },
+  "step.details.accessibility": { "text": "Accessibility" },
   "step.details.floor": { "text": "Floor ⟦N1⟧", "params": ["floor"] },
+  "action.hold.label": { "text": "Hold this room", "boundTo": "hold_room", "noModel": true },
   "action.hold_room.label": { "text": "Hold this room", "boundTo": "hold_room", "noModel": true },
   "step.hold.done": { "text": "Held until ⟦D1⟧.", "params": ["expiresAt"] },
   "action.undo.label": { "text": "Undo", "boundTo": "release_hold", "noModel": true },
@@ -37,7 +45,7 @@
   "step.email.title": { "text": "Your email" },
   "step.email.why": { "text": "We send the booking confirmation here." },
   "step.email.why.plain": { "text": "We send your booking here." },
-  "step.review.title": { "text": "Check everything" },
+  "step.review.title": { "text": "Check your booking" },
   "step.review.title.plain": { "text": "Check your booking" },
   "review.room": { "text": "Room: ⟦P1⟧", "params": ["roomName"], "noModel": true },
   "review.dates": { "text": "⟦D1⟧ to ⟦D2⟧, ⟦N1⟧ nights", "params": ["checkIn", "checkOut", "nights"], "noModel": true },
@@ -55,7 +63,8 @@
   "review.change": { "text": "Change your details", "noModel": true },
   "review.share": { "text": "Ask someone I trust", "noModel": true },
   "review.group.stay": { "text": "Your stay", "noModel": true },
-  "review.group.price": { "text": "Price", "noModel": true },
+  "review.group.price": { "text": "Room and price", "noModel": true },
+  "review.group.guest": { "text": "Your details", "noModel": true },
   "action.book_room.label": { "text": "Book ⟦P1⟧", "boundTo": "book_room", "params": ["roomName"], "noModel": true },
   "action.book_room.commit": { "text": "Book this room", "boundTo": "book_room", "noModel": true },
   "confirm.title": { "text": "Book this room?", "noModel": true },
@@ -66,7 +75,11 @@
   "confirm.no.plain": { "text": "No", "noModel": true },
   "teachback.nights": { "text": "How many nights are you booking?" },
   "teachback.nights.plain": { "text": "How many nights?" },
-  "result.title": { "text": "Booked", "noModel": true },
+  "teachback.nights.again": { "text": "Not quite. You are booking ⟦N1⟧ nights.", "params": ["nights"] },
+  "teachback.nights.again.one": { "text": "Not quite. You are booking ⟦N1⟧ night.", "params": ["nights"] },
+  "teachback.nights.explain": { "text": "You are booking ⟦N1⟧ nights. That is what you will be asked to confirm.", "params": ["nights"] },
+  "teachback.nights.explain.one": { "text": "You are booking ⟦N1⟧ night. That is what you will be asked to confirm.", "params": ["nights"] },
+  "result.title": { "text": "Room booked", "noModel": true },
   "result.ref": { "text": "Your reference is ⟦P1⟧.", "params": ["bookingId"], "noModel": true },
   "result.ref.plain": { "text": "Reference: ⟦P1⟧", "params": ["bookingId"], "noModel": true },
   "result.status": { "text": "Status: ⟦P1⟧", "params": ["status"], "noModel": true },
@@ -76,23 +89,52 @@
 "hold.warning.one": { "text": "Your room is held for ⟦N1⟧ more minute. Choose More time to keep it.", "params": ["minutes"], "noModel": true },
   "hold.more": { "text": "More time", "boundTo": "extend", "noModel": true },
   "hold.until": { "text": "Your room is held until ⟦D1⟧. Choose More time if you need longer.", "params": ["expiresAt"], "noModel": true },
-  "step.room.row": { "text": "⟦P1⟧, ⟦N1⟧ a night, sleeps up to ⟦N2⟧", "params": ["name", "pricePerNight", "maxGuests"], "noModel": true },
-  "action.hold.label": { "text": "Hold this room", "boundTo": "hold_room", "noModel": true },
   "error.date.full": {
     "text": "That date is full. The nearest free dates are ⟦D1⟧ and ⟦D2⟧.",
     "params": ["alt1", "alt2"]
   },
 
   "title.page": { "text": "⟦P1⟧ – ⟦P2⟧", "params": ["page", "hotelName"] },
+  "meta.og.alt": { "text": "An arched window onto a calm sea, with the sun above it." },
   "a11y.skip": { "text": "Skip to main content" },
   "nav.label": { "text": "Main" },
   "nav.home": { "text": "Home" },
   "nav.rooms": { "text": "Rooms" },
   "nav.find": { "text": "Find a booking" },
+
+  "header.help": { "text": "Help" },
+  "help.title": { "text": "Help" },
+  "help.lede": { "text": "Short answers about booking a room at ⟦P1⟧.", "params": ["hotelName"] },
+  "help.book.title": { "text": "Book a room" },
+  "help.book.1": { "text": "Choose your arrival day, how many nights and how many guests." },
+  "help.book.2": { "text": "Choose a room. Every fee is shown before you book." },
+  "help.book.3": { "text": "Hold the room. We keep it for ⟦N1⟧ minutes.", "params": ["holdMinutes"] },
+  "help.book.4": { "text": "Check every line on the review page. Then book." },
+  "help.wrong.title": { "text": "If something goes wrong" },
+  "help.wrong.text": { "text": "If a page says it could not finish, do not book again. Look up your booking first." },
+  "help.wrong.link": { "text": "Find a booking" },
+  "help.easier.title": { "text": "Make the booking steps easier to use" },
+  "help.easier.text": { "text": "The steps can be larger, simpler or one question at a time. The normal pages are always one step away." },
+  "help.easier.link": { "text": "Choose how the steps look" },
+  "help.trust.title": { "text": "Ask someone you trust" },
+  "help.trust.text": { "text": "Not sure about something? You can ask someone you trust to look at this with you." },
+
+  "rooms.none.alt.title": { "text": "Nearest free dates" },
+  "rooms.none.alt.link": { "text": "Show rooms from ⟦D1⟧", "params": ["checkIn"] },
+  "error.guests.tooMany": { "text": "This room fits up to ⟦N1⟧ guests. Choose another room or fewer guests.", "params": ["maxGuests"] },
+  "error.guests.tooMany.plain": { "text": "Up to ⟦N1⟧ guests in this room. Pick another room or fewer guests.", "params": ["maxGuests"] },
+  "book.privacy.plain": { "text": "Your name and email stay in this tab. They are removed when you book, start again or your hold ends." },
+  "assistant.note.plain": { "text": "Your messages go to an AI service run for this site. The assistant is not given your name or email. Do not type them in this chat. The details page keeps them in this tab. They are removed when you book, start again or your hold ends. If you add your own AI key, your messages go to that provider. The key stays in this browser." },
   "footer.fiction": {
     "text": "⟦P1⟧ is a fictional hotel made for a demonstration. No real bookings are made.",
     "params": ["hotelName"]
   },
+  "assistant.note.privacy": { "text": "Read the privacy notice." },
+  "footer.nav.label": { "text": "About this site" },
+  "footer.conformance": { "text": "Conformance and evidence" },
+  "footer.accessibility": { "text": "Accessibility statement" },
+  "footer.privacy": { "text": "Privacy" },
+  "footer.licenses": { "text": "Licences and notices" },
   "noscript": {
     "text": "This demonstration needs JavaScript to search, hold and book rooms. Turn it on, then reload this page."
   },
@@ -110,7 +152,7 @@
   },
   "home.search.title": { "text": "Find a free room" },
   "home.rooms.title": { "text": "Our rooms" },
-  "home.policies.title": { "text": "Good to know" },
+  "home.policies.title": { "text": "Before you book" },
   "home.policy.times": {
     "text": "Check in from ⟦D1⟧. Check out by ⟦D2⟧.",
     "params": ["checkInFrom", "checkOutBy"]
@@ -119,6 +161,8 @@
   "home.policy.cancel": { "text": "Cancellation depends on the room. Each room page states it." },
   "home.policy.find": { "text": "If you are not sure a booking went through, you can check it." },
   "home.policy.find.link": { "text": "Find a booking" },
+  "home.policy.help": { "text": "If you are not sure how to book, there is a short guide." },
+  "home.policy.help.link": { "text": "Read the help" },
 
   "form.search.legend": { "text": "Your stay" },
   "form.date.window": { "text": "Choose a day from ⟦D1⟧ to ⟦D2⟧.", "params": ["from", "to"] },
@@ -132,6 +176,15 @@
   "error.name.required": { "text": "Enter your full name." },
   "error.email.required": { "text": "Enter your email." },
   "error.email.invalid": { "text": "Enter an email like name@example.com." },
+  "error.checkIn.required": { "text": "Choose your arrival day: pick the day, the month and the year." },
+  "error.nights.required": { "text": "Enter how many nights you are staying." },
+  "error.nights.invalid": { "text": "Enter the nights as a whole number. For example, 2." },
+  "error.guests.required": { "text": "Enter how many guests are staying." },
+  "error.guests.invalid": { "text": "Enter the guests as a whole number. For example, 2." },
+  "error.room.required": { "text": "Choose a room to continue." },
+  "error.guestName.required": { "text": "Enter your full name." },
+  "error.guestEmail.required": { "text": "Enter your email." },
+  "error.guestEmail.invalid": { "text": "Enter an email like name@example.com." },
   "error.ref.required": { "text": "Enter a hold reference. For example, H-1001." },
   "error.hold.missing": { "text": "No room is held. Choose a room first." },
   "error.details.missing": { "text": "We need your name and email before you can check your booking." },
@@ -163,7 +216,7 @@
   "room.about.title": { "text": "About this room" },
   "room.fact.maxGuests": { "text": "Sleeps up to ⟦N1⟧", "params": ["maxGuests"] },
   "room.fact.cleaning": { "text": "Cleaning fee: ⟦N1⟧ for the whole stay", "params": ["cleaningFee"], "noModel": true },
-  "room.access.title": { "text": "Access" },
+  "room.access.title": { "text": "Access features" },
   "room.access.floor.0": { "text": "Ground floor" },
   "room.access.floor.1": { "text": "1st floor" },
   "room.access.floor.2": { "text": "2nd floor" },
@@ -208,46 +261,35 @@
   "find.submit": { "text": "Find booking" },
   "find.none": { "text": "We found no booking for ⟦P1⟧.", "params": ["holdId"] },
 
+  "shaped.title": { "text": "Book in your own way" },
+  "shaped.intro": {
+    "text": "Choose how the booking steps look. Each choice asks the same questions and shows the same prices before you book. The menu above takes you back to the normal pages at any time."
+  },
+  "shaped.status.starting": { "text": "Starting your booking steps." },
+  "shaped.status.unavailable": { "text": "The booking steps could not start. The normal pages still work." },
+
   "nav.assistant": { "text": "Ask the assistant" },
   "assistant.title": { "text": "Ask the assistant" },
   "assistant.intro": {
-    "text": "The assistant can look up rooms, fees and times, and hold a room for you. It asks you before it holds, extends, releases or books a room."
+    "text": "The assistant can look up rooms, fees and times. To hold or book a room, use the booking steps on the Rooms page."
   },
   "assistant.note": {
-    "text": "Your messages go to an AI service run for this site. The assistant is not given your name or email. Do not type them in this chat. The details page keeps them in this tab until you book, start again or your hold ends."
+    "text": "Your messages go to an AI service run for this site. The assistant is not given your name or email. Do not type them in this chat. The details page keeps them in this tab until you book, start again or your hold ends. If you add your own AI key in AI model settings, your messages go to that provider instead, and the key stays in this browser."
   },
   "assistant.status.loading": {
     "text": "Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly."
   },
-  "assistant.status.needsKey": { "text": "The assistant is not available right now. You can still use the page directly." },
+  "assistant.status.needsKey": { "text": "The assistant is not available right now. To use your own AI key, open AI model settings. You can also use the page directly." },
+  "assistant.status.applied": { "text": "Your AI settings are saved in this tab. The assistant is connected to this page." },
+  "assistant.settings.summary": { "text": "AI model settings" },
   "assistant.status.ready": { "text": "The assistant is connected to this page." },
   "assistant.status.failed": { "text": "The assistant could not load. You can still use the page directly." },
   "assistant.greeting": {
-    "text": "I can look up rooms, fees and times, and hold a room for you. I ask before I hold or book anything. You enter your name and email on the booking page, not here."
+    "text": "I can look up rooms, fees and times. To hold or book a room, use the booking steps on the Rooms page. You enter your name and email on the booking page, not here."
   },
-  "assistant.bundle": {
-    "text": "Nothing ran. \"⟦P1⟧\" needs its own confirmation, so ask the assistant to do that on its own.",
-    "params": ["button"]
+  "assistant.noChatWrite": {
+    "text": "This chat cannot hold or book a room. Choose a room on the Rooms page and follow the steps there."
   },
-  "assistant.technical": { "text": "Technical details" },
-  "assistant.dialog.hold_room.title": { "text": "Hold this room?" },
-  "assistant.dialog.hold_room.sentence": {
-    "text": "We will hold this room for you for ⟦N1⟧ minutes. If you already hold a room, we release that hold. Nothing is charged.",
-    "params": ["minutes"]
-  },
-  "assistant.dialog.hold_room.confirm": { "text": "Hold the room" },
-  "assistant.dialog.hold_room.decline": { "text": "Don't hold" },
-  "assistant.dialog.release_hold.title": { "text": "Release this room?" },
-  "assistant.dialog.release_hold.sentence": { "text": "The room goes back to the free rooms." },
-  "assistant.dialog.release_hold.confirm": { "text": "Release the room" },
-  "assistant.dialog.release_hold.decline": { "text": "Keep the hold" },
-  "assistant.dialog.extend_hold.title": { "text": "Hold the room for longer?" },
-  "assistant.dialog.extend_hold.sentence": {
-    "text": "We will hold it for ⟦N1⟧ minutes from now.",
-    "params": ["minutes"]
-  },
-  "assistant.dialog.extend_hold.confirm": { "text": "Hold for longer" },
-  "assistant.dialog.extend_hold.decline": { "text": "Don't extend" },
   "confirm.hold_room.heading": { "text": "Hold this room?", "noModel": true },
   "confirm.hold_room.body": { "text": "If you already hold a room, we release that hold. Nothing is charged.", "noModel": true },
   "confirm.hold_room.accept": { "text": "Hold the room", "noModel": true },
@@ -268,6 +310,8 @@
   "assistant.label.checkIn": { "text": "Check-in" },
   "assistant.label.nights": { "text": "Nights" },
   "assistant.label.guests": { "text": "Guests" },
+  "assistant.label.guestName": { "text": "Name" },
+  "assistant.label.guestEmail": { "text": "Email" },
   "assistant.label.roomCost": { "text": "Room cost", "noModel": true },
   "assistant.label.cleaningFee": { "text": "Cleaning fee", "noModel": true },
   "assistant.label.total": { "text": "Total", "noModel": true },
@@ -277,6 +321,17 @@
   "assistant.label.extraMinutes": { "text": "Held for, from now" },
   "count.minutes": { "text": "⟦N1⟧ minutes", "params": ["minutes"] },
   "count.minutes.one": { "text": "⟦N1⟧ minute", "params": ["minutes"] },
+
+  "status.reason.VALIDATION": { "text": "That did not go through. Check your answers, then try again." },
+  "status.reason.DATE_RANGE": { "text": "That arrival day is not available. Choose another day." },
+  "status.reason.DATE_FULL": { "text": "Some of those nights are full. Choose other dates." },
+  "status.reason.GUESTS_EXCEEDED": { "text": "This room does not take that many guests. Choose fewer guests or another room." },
+  "status.reason.ROOM_UNKNOWN": { "text": "That room is no longer listed. Go back and choose a room." },
+  "status.reason.HOLD_UNKNOWN": { "text": "We could not find your hold. Go back and hold a room again." },
+  "status.reason.HOLD_ENDED": { "text": "Your hold has ended. Go back and hold the room again." },
+  "status.reason.HOLD_USED": { "text": "That hold was already used for a booking. Nothing more was booked." },
+  "status.reason.HOLD_MISMATCH": { "text": "The room, dates or guests changed after the hold, so nothing was booked. Go back and check them." },
+  "status.reason.DETAILS_INVALID": { "text": "Your name or email is missing. Go back, enter them, then try again." },
 
   "reason.VALIDATION": { "text": "The request was refused. Check ⟦P1⟧ and try again.", "params": ["field"] },
   "reason.DATE_RANGE": {

@@ -9,8 +9,8 @@ import { PLAN_MAX_BYTES } from '../../src/config/thresholds';
 import { schemaSet, validators } from './schemas';
 
 const plan = {
-  v: 1,
-  catalog: '0.3.0',
+  v: 2,
+  catalog: '0.4.0',
   step: 'choose_room',
   class: 'C3',
   nodes: [
@@ -22,7 +22,8 @@ const plan = {
 };
 
 const bad: [string, (p: Record<string, unknown>) => void][] = [
-  ['wrong version', (p) => (p['v'] = 2)],
+  ['previous version (migrate it first)', (p) => (p['v'] = 1)],
+  ['future version', (p) => (p['v'] = 3)],
   ['non-numeric catalog major', (p) => (p['catalog'] = 'x')],
   ['unknown class', (p) => (p['class'] = 'C11')],
   ['unknown source', (p) => (p['source'] = 'model')],
@@ -32,6 +33,9 @@ const bad: [string, (p: Record<string, unknown>) => void][] = [
   ['unknown component (I1)', (p) => (p['nodes'] = [{ c: 'div' }])],
   ['literal text (I4)', (p) => (p['nodes'] = [{ c: 'ss-heading', level: 1, text: 'Pick a room' }])],
   ['duplicate moreDetails', (p) => (p['moreDetails'] = ['a.b', 'a.b'])],
+  ['more detail with no term', (p) => (p['moreDetails'] = [{ path: 'a.b' }])],
+  ['more detail with a literal term (I4)', (p) => (p['moreDetails'] = [{ path: 'a.b', term: 'Floor' }])],
+  ['more detail with an extra field', (p) => (p['moreDetails'] = [{ path: 'a.b', term: 'a.term', html: 'x' }])],
 ];
 
 describe('validatePlan', () => {
@@ -45,6 +49,11 @@ describe('validatePlan', () => {
     const r = validatePlan(copy, validators.plan);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors.every((e) => e.code === 'VALIDATION')).toBe(true);
+  });
+
+  it('accepts a path and a { path, term } entry side by side (D-98)', () => {
+    const mixed = { ...plan, moreDetails: ['room.floor', { path: 'room.accessibilityNotes', term: 'assistant.label.accessibility' }] };
+    expect(validatePlan(mixed, validators.plan).ok).toBe(true);
   });
 
   it('accepts a page of a split step and rejects a malformed or out-of-range page (D-64)', () => {
@@ -66,11 +75,11 @@ describe('validatePlan', () => {
     }
   });
 
-  it('pins the plan to a catalog version string like 0.3.0, not a bare major (D-72)', () => {
+  it('pins the plan to a catalog version string like 0.4.0, not a bare major (D-72)', () => {
     const pin = (catalog: unknown) => validatePlan({ ...plan, catalog }, validators.plan).ok;
-    expect(pin('0.3.0')).toBe(true);
+    expect(pin('0.4.0')).toBe(true);
     expect(pin('12.0.4')).toBe(true);
-    for (const bad of ['1', '0.3', 'v0.3.0', '0.3.0-beta', '', 3]) expect(pin(bad), String(bad)).toBe(false);
+    for (const bad of ['1', '0.3', 'v0.4.0', '0.4.0-beta', '', 3]) expect(pin(bad), String(bad)).toBe(false);
   });
 
   it('rejects a plan over the size limit', () => {
@@ -94,6 +103,7 @@ describe('copy table, glossary and audit record schemas', () => {
     'action.book_room.label': { text: 'Book ⟦P1⟧', boundTo: 'book_room', params: ['roomName'] },
   };
   const glossary = {
+    version: 1,
     names: { garden: { en: 'Garden room', hi: 'Garden room' } },
     locked: { 'T.nonRefundable': { en: 'Non-refundable', hi: 'वापसी योग्य नहीं' } },
   };
@@ -139,7 +149,7 @@ describe('copy table, glossary and audit record schemas', () => {
 
 describe('schema set', () => {
   it('compiles in strict mode with the catalog under its alias', () => {
-    expect(Object.keys(schemaSet).sort()).toEqual(['auditRecord', 'catalog', 'copyTable', 'flowGraph', 'glossary', 'plan', 'siteSpec']);
+    expect(Object.keys(schemaSet).sort()).toEqual(['auditRecord', 'catalog', 'copyTable', 'flowGraph', 'glossary', 'plan', 'profile', 'siteSpec']);
     expect(typeof validators.flowGraph).toBe('function');
     expect(typeof validators.siteSpec).toBe('function');
     expect(typeof validators.plan).toBe('function');

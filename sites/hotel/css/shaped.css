@@ -1,0 +1,31 @@
+/* The mode chooser on the home page (src/shaped-section.js). Only index.html loads this file.
+   It uses the site's own tokens, so the pairs test/contrast.test.js already checks are the ones used here. */
+.shaped { margin-block: 2rem; }
+.shaped-modes { list-style: none; padding: 0; display: grid; gap: 1rem; max-width: 40rem; }
+.shaped-modes li { display: grid; gap: 0.25rem; justify-items: start; }
+.shaped-modes .hint { margin: 0; }
+/* Screens the engine draws in place of the page (#ss-root): headings in the site's display face. The colour stays the engine's. */
+#ss-root ss-heading > h1 { font-family: var(--display); }
+
+/* The strips SHAPESHIFT puts around the screens (shell extensions): the header strip before #ss-root, the footer strip (the
+   Concierge, the head and voice controls) after it. They sit in the page's flex column, so they get the same width and centring
+   as #ss-root, and every size, gap and colour is the engine's token (--ss-*): the three modes, the dark scheme, high contrast
+   and forced colours all reach them through the tokens. Nothing here is a fixed pixel size, so it reflows at 320 px and at 200% text. */
+[data-ss-header], [data-ss-footer] {
+  box-sizing: border-box; width: min(100% - 2rem, 70rem); margin-inline: auto; min-width: 0;
+  color: var(--ss-fg, var(--ink)); font-size: var(--ss-text-base, 1rem); line-height: var(--ss-line-height, 1.5);
+  overflow-wrap: anywhere;
+}
+[data-ss-header] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ss-gap, 1rem); padding-block: var(--ss-gap, 1rem) 0; }
+[data-ss-footer] {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--ss-gap, 1rem);
+  margin-block: 0 2rem; padding-block: var(--ss-gap, 1rem);
+  border-block-start: var(--ss-border-width, 1px) solid var(--ss-border, var(--line));
+}
+[data-ss-footer] > *, [data-ss-header] > * { max-width: 100%; min-width: 0; }
+[data-ss-concierge-host], [data-ss-concierge] { width: 100%; }
+[data-ss-concierge] { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ss-gap, 1rem); max-width: var(--ss-max-line, 44rem); }
+[data-ss-concierge] > * { max-width: 100%; min-width: 0; }
+[data-ss-concierge] > h2 { margin: 0; font-size: 1.25em; line-height: 1.3; }
+[data-ss-concierge] > p { margin: 0; }
+[data-ss-concierge] > ss-text, [data-ss-concierge] > ss-log { width: 100%; }

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "names": {
+    "steward": { "en": "Steward", "hi": "Steward" },
+    "hotel": { "en": "Seabreeze Hotel", "hi": "Seabreeze Hotel" },
+    "taxi": { "en": "Harbour Taxis", "hi": "Harbour Taxis" },
+    "listing": { "en": "Rental listing", "hi": "Rental listing" }
+  },
+  "locked": {}
+}

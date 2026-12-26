@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Static fixture for the catalog contract harness (*.pw.ts), opened over file://. Built by global-setup.ts:
+       npx esbuild tests/catalog/fixture/entry.ts --bundle --format=iife --target=es2022 --outfile=tests/catalog/fixture/dist/contract.js
+     The specs set data-ss-mode / data-ss-theme on <html> and mount nodes into #ss-fixture-root. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SHAPESHIFT catalog contract fixture</title>
+    <link rel="stylesheet" href="../../../packages/core/src/catalog/catalog.css" />
+    <link rel="stylesheet" href="../../../packages/core/src/catalog/ss-chrome.css" />
+    <link rel="stylesheet" href="../../../packages/core/src/catalog/ss-onboard.css" />
+    <link rel="stylesheet" href="../../../packages/core/src/catalog/ss-calibrate.css" />
+    <style>
+      /* Stands in for the host page: paints the theme colours and spaces siblings by the mode gap. */
+      body {
+        margin: 0;
+        background: var(--ss-bg);
+        color: var(--ss-fg);
+        font-family: var(--ss-font);
+        font-size: var(--ss-text-base);
+        line-height: var(--ss-line-height);
+      }
+      main {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--ss-gap);
+        padding: var(--ss-gap);
+      }
+      p {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="ss-fixture-root"></main>
+    <script src="./dist/contract.js"></script>
+  </body>
+</html>

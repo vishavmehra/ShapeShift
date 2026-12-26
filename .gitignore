@@ -26,9 +26,13 @@ scratchpad/
 .env.*
 !.env.example
 .dev.vars
+.dev.vars.*
+!.dev.vars.example
 *.pem
 *.key
 signing/*.key
+# signing.key.b64 and any other suffix (env.template.md 10D); `*.key` alone would not catch them
+signing.key*
 
 # ------------------------------------------------------------
 # Dependencies and builds
@@ -44,6 +48,8 @@ build/
 /sites/*/shapeshift/audit-axe.js
 /sites/*/shapeshift/catalog.schema.json
 /sites/*/shapeshift/en.json
+/sites/*/shapeshift/hi.json
+/sites/*/shapeshift/build-info.json
 coverage/
 *.tsbuildinfo
 
@@ -70,3 +76,6 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 *.swp
+/sites/*/shapeshift/shapeshift-head.js
+/sites/*/shapeshift/shapeshift-voice.js
+/sites/*/shapeshift/shapeshift-voice-worker.js

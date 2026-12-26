@@ -4,7 +4,9 @@ declare module '*?raw' {
   export default text;
 }
 
-// Vite's import.meta.glob, used only to list shipped files by name (test/shipped-tree.test.ts); no Node types needed.
+// Vite's import.meta.glob, used only to list shipped files by name (test/shipped-tree.test.ts, test/routes-json.test.ts); no Node types needed.
 interface ImportMeta {
-  glob(pattern: string): Record<string, () => Promise<unknown>>;
+  glob(pattern: string | string[]): Record<string, () => Promise<unknown>>;
+  // Eager text read of files by path (test/byok-origins.test.ts): the values are the file contents.
+  glob(pattern: string | string[], opts: { query: '?raw'; import: 'default'; eager: true }): Record<string, unknown>;
 }

@@ -46,16 +46,56 @@ export function changeTarget(graph: FlowGraph, state: FlowState, arg: string): S
   return why(graph, state, { type: 'StepEntered', stepId: arg }) === null ? arg : null;
 }
 
-/** The interactive step "back" returns to, or null. */
-export function previousStep(graph: FlowGraph, state: FlowState): StepId | null {
+/**
+ * The interactive step "back" returns to, or null. `screenStart` maps a step to the first step of the screen that
+ * shows it (a run of collect steps on one screen, or the lean room page, D-156): Back then leaves that screen whole,
+ * and a step of the screen the visitor is on is never where Back lands.
+ */
+export function previousStep(graph: FlowGraph, state: FlowState, screenStart?: (id: StepId) => StepId): StepId | null {
   const ix = indexGraph(graph);
+  const here = screenStart?.(state.step) ?? state.step;
   for (let i = state.trail.length - 1; i >= 0; i--) {
     const id = state.trail[i] ?? '';
     const kind = ix.byId.get(id)?.kind;
     const interactive = kind === 'collect' || kind === 'choose' || kind === 'info' || kind === 'review';
-    if (interactive && why(graph, state, { type: 'StepEntered', stepId: id }) === null) return id;
+    if (!interactive || why(graph, state, { type: 'StepEntered', stepId: id }) !== null) continue;
+    const start = screenStart?.(id) ?? id;
+    if (start === here && here !== state.step) continue; // still the screen the visitor is on
+    return start !== id && why(graph, state, { type: 'StepEntered', stepId: start }) === null ? start : id;
   }
   return null;
+}
+
+/** Where an alternative leads (`alternativeRoute`). */
+export interface AlternativeRoute {
+  /** Steps to enter after the event, in order: on from the step that asks the field, up to the first step that is not a question. */
+  readonly steps: readonly StepId[];
+  /** The last of them is a read that runs by itself on entry: the visitor goes straight to the new answer, with no screen between. */
+  readonly runs: boolean;
+}
+
+/**
+ * `$flow.alternative` (T-742, design-doc §18): the visitor took one of the nearest alternatives of an empty choice. The flow
+ * goes back to the step that asks `field` with the new answer; then, with every other answer kept, on through the questions
+ * to the read that came up empty, which runs again. Null while the reducer would refuse the event. A dry run of the reducer
+ * the whole way, so the route and the rule that finally accepts each step cannot disagree.
+ */
+export function alternativeRoute(graph: FlowGraph, state: FlowState, field: string, value: string | number | boolean, ctx: GuardContext = {}): AlternativeRoute | null {
+  const first = apply(graph, state, { ...PROBE, type: 'AlternativeChosen', field, value, via: 'touch' });
+  if (first.rejected) return null;
+  const ix = indexGraph(graph);
+  const steps: StepId[] = [];
+  let at = first.state;
+  for (let i = 0; i < graph.steps.length; i++) {
+    const to = canAdvance(graph, at, ctx);
+    if (to === null) break;
+    const entered = apply(graph, at, { ...PROBE, type: 'StepEntered', stepId: to, at: 0 });
+    if (entered.rejected) break;
+    steps.push(to);
+    at = entered.state;
+    if (ix.byId.get(to)?.kind !== 'collect') break;
+  }
+  return { steps, runs: autoRun(graph, at) !== null };
 }
 
 /** May `action` be requested now? Never true for an action whose outcome is unknown (R3). */

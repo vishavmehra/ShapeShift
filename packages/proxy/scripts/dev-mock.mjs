@@ -1,44 +1,21 @@
-// `npm run dev:mock -w @shapeshift/proxy [site] [extra wrangler args]`: serves one site (default hotel, port 8881) with
-// the proxy functions in MOCK mode. No provider key, no Durable Object: the in-memory limiter is used (SS_ENV=local).
-// The site is copied into a temp dir with _routes.json, as a Pages build output would be (a dir under .wrangler is
-// served as 404 by wrangler's asset server, so the copy lives in the OS temp dir).
-// Variables come from .dev.vars.example (fake values) and are passed as bindings, so a real .dev.vars is not read for
-// them. For the real Durable Object locally, see wrangler.limiter.toml. Node only; wrangler is a dev tool, never shipped.
-import { spawn } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// `npm run dev:mock -w @shapeshift/proxy [site] [--real <provider>] [extra wrangler args]`: serves ONE site (default hotel,
+// port 8881; taxi 8882, steward 8883) with the proxy functions. No Durable Object: the in-memory limiter is used (SS_ENV=local).
+//   no flag             MOCK mode: no provider key; answers come from src/providers/mock.ts and packages/proxy/mocks/
+//   --real <provider>   ONE real provider (nebius or anthropic) from the production chain, keys from packages/proxy/.dev.vars.
+//                       It spends that provider's quota: use it for scripts/measure-latency.mjs, never in a loop.
+// Shared code, and what the copied site and the bindings are: scripts/lib/dev-site.mjs. All three sites at once: npm run dev.
+import { MOCK_BASE, SITES, portsFor, startSite } from './lib/dev-site.mjs';
 
-// The e2e suite's ports (tests/support/sites.ts) plus 100: Playwright reuses whatever answers on 8781-8783, so this
-// server must never sit there.
-const PORTS = { hotel: 8881, taxi: 8882, steward: 8883 };
-const here = dirname(fileURLToPath(import.meta.url));
-const proxy = resolve(here, '..');
-const site = process.argv[2] ?? 'hotel';
-if (!(site in PORTS)) {
-  console.error(`usage: dev-mock.mjs [${Object.keys(PORTS).join('|')}]`);
+const args = process.argv.slice(2);
+const at = args.indexOf('--real');
+const real = at >= 0 ? (args[at + 1] ?? '') : null;
+const rest = args.filter((_, i) => at < 0 || (i !== at && i !== at + 1));
+const site = rest[0] && !rest[0].startsWith('-') ? rest[0] : 'hotel';
+if (!SITES.includes(site)) {
+  console.error(`usage: dev-mock.mjs [${SITES.join('|')}] [--real nebius|anthropic] [wrangler args]`);
   process.exit(2);
 }
-
-const out = join(tmpdir(), `ss-dev-site-${site}`);
-rmSync(out, { recursive: true, force: true });
-mkdirSync(out, { recursive: true });
-const src = resolve(proxy, '..', '..', 'sites', site);
-cpSync(src, out, { recursive: true, filter: (p) => !/^[\\/](test|node_modules)([\\/]|$)/.test(p.slice(src.length)) });
-cpSync(join(proxy, '_routes.json'), join(out, '_routes.json'));
-
-const vars = {};
-for (const line of readFileSync(join(proxy, '.dev.vars.example'), 'utf8').split(/\r?\n/)) {
-  const m = /^([A-Z0-9_]+)=(.*)$/.exec(line);
-  if (m && m[2]) vars[m[1]] = m[2];
-}
-Object.assign(vars, { SS_ENV: 'local', SS_MOCK_PROVIDER: 'true', SS_SITE_ORIGINS: `http://localhost:${PORTS[site]},http://127.0.0.1:${PORTS[site]}` });
-delete vars['SS_ALIAS_MAP']; // mock mode serves the built-in ss-concierge alias
-
-const wrangler = join(dirname(createRequire(import.meta.url).resolve('wrangler/package.json')), 'bin', 'wrangler.js');
-const args = [wrangler, 'pages', 'dev', out, '--port', String(PORTS[site]), '--ip', '127.0.0.1', ...process.argv.slice(3)];
-for (const [k, v] of Object.entries(vars)) args.push('--binding', `${k}=${v}`);
-console.log(`proxy mock mode: http://localhost:${PORTS[site]}/  (health: /llm/health)`);
-spawn(process.execPath, args, { cwd: proxy, stdio: 'inherit' }).on('exit', (c) => process.exit(c ?? 1));
+const ports = portsFor(MOCK_BASE);
+const child = startSite({ site, ports, real, extra: rest.filter((a) => a !== site) });
+console.log(`proxy ${real ? `REAL provider ${real}` : 'mock mode'}: http://localhost:${ports[site]}/  (health: /llm/health)`);
+child.on('exit', (c) => process.exit(c ?? 1));

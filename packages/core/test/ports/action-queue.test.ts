@@ -241,6 +241,33 @@ describe('reconcile: reads at RECONCILE_FIRST_MS and RECONCILE_SECOND_MS (S-13)'
     expect(run.mock.calls.map((c) => c[0])).toEqual(['find_booking', 'find_booking']);
   });
 
+  it('none twice releases the unknown call: the same job may run again under a new key, and two quick presses still join one attempt (S-13, R3)', async () => {
+    const { run, q } = setup([outcome('unknown', 'irreversible'), found, found, outcome('succeeded', 'irreversible')]);
+    const first = await q.enqueue(job());
+    expect(first.needsReconcile).toBe(true);
+    expect((await q.enqueue(job())).duplicate).toBe(true); // while the outcome is unknown a repeat press joins it
+    const p = q.reconcile(read(false));
+    await vi.advanceTimersByTimeAsync(RECONCILE_SECOND_MS);
+    expect(await p).toBe('not_found');
+    const [again, twice] = await Promise.all([q.enqueue(job()), q.enqueue(job())]);
+    expect([again.duplicate, twice.duplicate]).toEqual([false, true]);
+    expect(again.idemKey).not.toBe(first.idemKey);
+    expect(twice.idemKey).toBe(again.idemKey);
+    expect(run.mock.calls.map((c) => c[0])).toEqual(['book_room', 'find_booking', 'find_booking', 'book_room']);
+  });
+
+  it('found, or unreadable, keeps the key: the write is never run again (R3)', async () => {
+    for (const [reads, verdict] of [[[found], 'succeeded'], [[outcome('error', 'read', 'find_booking')], 'unknown']] as const) {
+      const { run, q } = setup([outcome('unknown', 'irreversible'), ...reads]);
+      await q.enqueue(job());
+      const p = q.reconcile(read(true));
+      await vi.advanceTimersByTimeAsync(RECONCILE_FIRST_MS);
+      expect(await p).toBe(verdict);
+      expect((await q.enqueue(job())).duplicate).toBe(true);
+      expect(run.mock.calls.map((c) => c[0])).toEqual(['book_room', 'find_booking']);
+    }
+  });
+
   it('a read that errors or is unknown gives unknown (StillUnknown), with no second read', async () => {
     for (const status of ['error', 'unknown'] as const) {
       const { run, q } = setup([outcome(status, 'read', 'find_booking')]);

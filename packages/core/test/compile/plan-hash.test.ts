@@ -18,7 +18,7 @@ describe('planHash', () => {
 
   it('ignores key order (JCS)', async () => {
     const shuffled = JSON.parse(
-      JSON.stringify({ nodes: base.nodes, source: 'x', class: base.class, v: 1, step: base.step, moreDetails: [], catalog: '0.3.0' }),
+      JSON.stringify({ nodes: base.nodes, source: 'x', class: base.class, v: 2, step: base.step, moreDetails: [], catalog: '0.4.0' }),
     );
     expect(await planHash(shuffled)).toBe(await planHash(base));
   });

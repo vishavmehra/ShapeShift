@@ -1,0 +1,94 @@
+/* The assistant on the home page: the skill's templates/assistant.css, with the site's colour tokens.
+   Only index.html loads this file. White text sits on --ns-primary and --ns-accent (the visitor's
+   messages, Send, the chat form and settings buttons), so both stay a dark violet in light and dark. */
+.assistant { max-width: 62rem; }
+.assistant-note { color: var(--soft); max-width: 44rem; }
+
+#agent-app {
+  --ns-font: var(--body);
+  --ns-bg: var(--bg);
+  --ns-fg: var(--ink);
+  --ns-primary: #46307a;
+  --ns-accent: #46307a;
+  --ns-border: var(--line);
+  --ns-panelbg: var(--bg);
+  --ns-msgbg: var(--surface);
+  --ns-muted: var(--soft);
+}
+.assistant-panels { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 1rem; margin-top: 1rem; }
+/* Set the height once the runtime has mounted the chat, so a failed load leaves no empty box. */
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: min(45rem, 80vh); }
+#agent-app .ns-chat { background: var(--ns-bg); }
+
+/* The page's form, label and button rules also reach the runtime's controls. Undo the common ones. */
+#agent-app input[type="checkbox"], #agent-app input[type="radio"] { width: auto; height: auto; }
+#agent-app .ns-header { flex-wrap: wrap; }
+#agent-app .ns-settings-body label { margin: 0.25rem 0; font-weight: 400; }
+#agent-app .ns-w-label { font-family: inherit; }
+#agent-app .ns-widget label { margin: 0; }
+#agent-app .ns-w-radio label, #agent-app .ns-w-multi label, #agent-app .ns-w-toggle { font-weight: 400; }
+#agent-app .ns-w-toggle { font-size: inherit; }
+#agent-app button { margin: 0; }
+#agent-app .ns-w-choice { color: var(--ns-fg); }
+#agent-app .ns-devtoggle:not(.on):hover, #agent-app .ns-modal-close:hover { background: transparent; }
+#agent-app .ns-msg { overflow-wrap: break-word; }
+/* The runtime paints some surfaces white and leaves their text to the page. Follow the site tokens, so
+   the text stays readable in the dark and high-contrast schemes too. */
+#agent-app .ns-anode, #agent-app .ns-tbox, #agent-app .ns-row pre,
+#agent-app .ns-w-choice:hover:not(:disabled) { background: var(--surface); color: var(--ink); }
+#agent-app .ns-modal-card { background: var(--bg); color: var(--ink); }
+#agent-app .ns-modal-card pre, #agent-app .ns-mact { background: var(--surface); color: var(--ink); }
+#agent-app .ns-modal-close { color: var(--soft); }
+/* The runtime renders Export JSON as an unstyled button, so a browser's own button colours decide its text. */
+#agent-app #ns-export { color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
+/* The consent card: the visitor's one decision before a listed site is contacted. Keep it plain and readable. */
+#agent-app .ns-consent { background: var(--surface); color: var(--ink); border-color: var(--accent); }
+#agent-app .ns-consent-sub { color: var(--soft); }
+
+/* A stopped request (js/stop-notices.js): one short notice per stop, in a polite live region. */
+.assistant-stops p { margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border-left: 0.25rem solid var(--accent); background: var(--surface); color: var(--ink); max-width: 44rem; }
+@media (forced-colors: active) {
+  .assistant-stops p { border-color: CanvasText; }
+}
+
+/* The "From <site>" screen (js/peer-screens.js): a listed site's answer drawn again in the form the visitor chose.
+   The screen's own look comes from the engine's stylesheet; this is only the frame around it. */
+.peer-region { margin-top: 1.5rem; padding: 1rem clamp(1rem, 3vw, 1.5rem); background: var(--surface); color: var(--ink); border-left: 0.25rem solid var(--accent); }
+.peer-region-label { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 700; color: var(--soft); }
+.peer-links { list-style: none; margin: 1rem 0 0.5rem; padding: 0; }
+.peer-links li { margin-bottom: 0.25rem; }
+@media (forced-colors: active) {
+  .peer-region { border-color: CanvasText; }
+}
+
+@media (max-width: 47.5rem) {
+  .assistant-panels { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The runtime's key panel (D-116, a11y audit). Its warning orange was 3.37:1 on the dark panel: use the site's danger
+   token, which has its own value in each scheme. Its text is 11 to 12 px and its controls are small: bring both up to
+   the site's own sizes. The drawer shows only once the runtime has mounted it (it adds ns-settings). */
+#agent-app .ns-hint.warn { color: var(--danger); }
+#agent-app .ns-settings, #agent-app .ns-settings-body, #agent-app .ns-hint, #agent-app small,
+#agent-app .ns-settings-body :is(input, select, button) { font-size: var(--ss-text-base, 1rem); }
+#agent-app :is(button, summary, input:not([type="checkbox"], [type="radio"]), select) { min-block-size: var(--ss-target, 44px); }
+
+/* The shaped mode's look (T-721; B-069, B-070, B-089). Core writes the mode tokens (data-ss-mode, data-ss-theme,
+   --ss-target, --ss-text-scale; tokens.css turns the mode and the scale into --ss-text-base and --ss-h1-size, and the theme into the colours; --ss-target is read as it is) on an ancestor of this
+   panel and of the dialogs; scratchpad/integration/b15/shell-hook.txt says where. Until a mode is on, the rules
+   below do not match and the panel looks as before. The runtime sets 10 to 14 px text in its own class rules (ui.js);
+   :where(*) keeps this rule at the specificity of "#agent-app" plus the attribute, so it beats those. Checkboxes
+   and radios keep their size: their label is the target. */
+[data-ss-mode] #agent-app :where(*) { font-size: var(--ss-text-base, 1rem); }
+[data-ss-mode] #agent-app .ns-title { font-size: calc(var(--ss-text-base, 1rem) * 1.125); }
+[data-ss-mode] #agent-app :is(button, summary, select) { min-inline-size: var(--ss-target, 44px); }
+/* High contrast (7:1): the panel's own colours come from the site tokens, so point those at the mode's pair. */
+[data-ss-theme="high-contrast"] :is(#agent-app, .assistant-review) {
+  --bg: var(--ss-bg); --surface: var(--ss-bg); --ink: var(--ss-fg); --soft: var(--ss-fg);
+  --line: var(--ss-border, var(--ss-fg)); --danger: var(--ss-danger, var(--ss-fg)); --accent: var(--ss-accent, var(--ss-fg));
+  background: var(--ss-bg); color: var(--ss-fg);
+}
+/* The runtime paints the model badge in four fixed colour pairs (ui.js); their lowest is below 7:1. */
+[data-ss-theme="high-contrast"] #agent-app .ns-llmbadge { background: var(--surface); color: var(--ink); border-color: var(--ink); }
+.assistant-settings:not(.ns-settings) { display: none; }
+.assistant-settings > summary { cursor: pointer; padding: 0.5rem 0; }

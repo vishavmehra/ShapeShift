@@ -6,7 +6,10 @@
 //  - origin (D-76): a write or irreversible item for an origin other than the page's, unless it is an
 //    allowed peer, is never shown, so a peer's `book_room` cannot borrow the site's own wording;
 //  - stale turn (D-79): a confirm with no tap in flight and no current turn comes from a turn the
-//    port abandoned (the runtime cannot cancel it) and is declined.
+//    port abandoned (the runtime cannot cancel it) and is declined;
+//  - model write (D-158, opt-in): a write or irreversible item that did not come from our direct port is a
+//    button a model proposed; it is declined for good, so the model has no path to a write.
+import { faultConfirm } from '../debug/shell-faults';
 import { NO_SPANS, type Spans } from '../obs/spans';
 import type {
   ConfirmPresenter,
@@ -40,6 +43,13 @@ export interface ConfirmPortOptions {
     readonly directInFlight: () => boolean;
     readonly turnCurrent: () => boolean;
   };
+  /**
+   * D-158: a write or irreversible item that did not come from the direct port (so: a button a model proposed)
+   * is declined for good, before any dialog. The runtime's own callers pass no second argument; only the direct
+   * port passes `direct: true`. Off when absent. A site that keeps write tools (the taxi) must leave it off: a
+   * tool's confirm has no second argument either.
+   */
+  readonly declineModelWrites?: boolean;
   readonly gauge?: AskGauge;
   readonly spans?: Spans;
 }
@@ -58,16 +68,22 @@ const originOf = (url: string | undefined): string | undefined => {
  * port passes it) says the first n items are run first and are covered by the dialog of the item
  * after them (D-67, D-91): they appear in that dialog as words, not as dialogs of their own.
  */
+/** What only our own direct port passes: how many leading items are disclosed, and that the call is the model-free flow's (D-158). */
+export interface ConfirmOpts {
+  readonly disclosed?: number;
+  readonly direct?: boolean;
+}
+
 export type DisclosingConfirmHandler = (
   items: readonly RuntimeConfirmItem[],
-  opts?: { readonly disclosed?: number },
+  opts?: ConfirmOpts,
 ) => Promise<boolean>;
 
 export function createConfirmHandler(o: ConfirmPortOptions): DisclosingConfirmHandler {
   const spans = o.spans ?? NO_SPANS;
   const track = <T>(ask: () => Promise<T>): Promise<T> => (o.gauge ? o.gauge.track(ask) : ask());
   const allowed = new Set((o.allowedPeers ?? []).flatMap((p) => originOf(p) ?? []));
-  const decline = (reason: 'foreign_origin' | 'stale_turn'): Promise<boolean> => {
+  const decline = (reason: 'foreign_origin' | 'stale_turn' | 'model_write'): Promise<boolean> => {
     spans.note('ss.fallback', { tier: 'guard', reason });
     return Promise.resolve(false);
   };
@@ -77,6 +93,7 @@ export function createConfirmHandler(o: ConfirmPortOptions): DisclosingConfirmHa
     if (items.some((i) => i.effect !== 'read' && foreign(i) && !allowed.has(originOf(i.origin) ?? ''))) {
       return decline('foreign_origin');
     }
+    if (o.declineModelWrites === true && opts?.direct !== true && items.some((i) => i.effect !== 'read')) return decline('model_write');
     if (o.stale && !o.stale.directInFlight() && !o.stale.turnCurrent()) return decline('stale_turn');
     return track(async () => {
       const requests: ConfirmRequest[] = items.map((item, i) => {
@@ -85,7 +102,7 @@ export function createConfirmHandler(o: ConfirmPortOptions): DisclosingConfirmHa
         return foreign(item) ? { ...base, reviewDetails: {}, foreign: true } : { ...base, reviewDetails: o.reviewDetails(item) };
       });
       try {
-        const answer = await withTimeout(o.presenter(requests), o.timeoutMs);
+        const answer = await withTimeout(faultConfirm(o.presenter)(requests), o.timeoutMs);
         if (answer === TIMED_OUT) o.onTimeout?.();
         return answer === true;
       } catch {

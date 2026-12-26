@@ -10,7 +10,7 @@ pages_build_output_dir = "./site"
 [env.production.vars]
 SS_ENV = "production"
 SS_SITE_ORIGINS = "https://shapeshift-taxi.pages.dev"
-SS_ALIAS_MAP = '{"ss-concierge":{"provider":"gemini","model":"gemini-flash-lite-latest","max_tokens":600,"temperature":0.3,"fallback":[{"provider":"nebius","model":"Qwen/Qwen3-30B-A3B-Instruct-2507"},{"provider":"anthropic"}]}}'
+SS_ALIAS_MAP = '{"ss-concierge":{"provider":"nebius","model":"Qwen/Qwen3-30B-A3B-Instruct-2507","max_tokens":600,"temperature":0.3,"fallback":[{"provider":"anthropic"}]}}'
 
 [[env.production.durable_objects.bindings]]
 name = "LIMITER"

@@ -9,7 +9,7 @@ import type { Tree } from '../../../src/compile/render';
 import { registerCatalog } from '../../../src/catalog/register';
 import { createDataStore } from '../../../src/data/store';
 import { buildCopyTable } from '../../../src/text/tables';
-import type { CopyTableFile, JsonValue, SafeText, ScreenPlan } from '../../../src/types';
+import type { CopyTableFile, JsonValue, SafeText, ScreenPlan, VaultRef } from '../../../src/types';
 import core from '../../../src/copy/en.json';
 
 export interface ShowSpec {
@@ -17,6 +17,9 @@ export interface ShowSpec {
   readonly copy: Readonly<Record<string, unknown>>;
   readonly data: Readonly<Record<string, JsonValue>>;
   readonly generation: number;
+  /** What the FlowStore holds for the step's fields (pre-fill), and the vault's values behind its `$vault` pointers. */
+  readonly answers?: Readonly<Record<string, JsonValue | VaultRef>>;
+  readonly vaultValues?: Readonly<Record<string, string>>;
   readonly glossary?: { names: object; locked: Record<string, { en: string; hi: string }> };
 }
 export interface ShowResult {
@@ -50,6 +53,8 @@ window.ssRender = {
     const rendered = renderPlan(spec.plan, {
       copy: built.table, glossary, locale: 'en-IN', data: store,
       currencyOf: (leaf) => (['pricePerNight', 'roomCost', 'cleaningFee', 'total'].includes(leaf) ? 'INR' : undefined),
+      ...(spec.answers === undefined ? {} : { answers: spec.answers }),
+      ...(spec.vaultValues === undefined ? {} : { vault: { reveal: (k) => spec.vaultValues?.[k] } }),
     });
     if (!rendered.ok) return { outcome: 'render-error', errors: rendered.errors.map((e) => e.detail) };
     const mounted = mountScreen(document, rendered.value);

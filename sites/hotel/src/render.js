@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { loadContext, siteRoot } from "./context.js";
 import { home, rooms, roomPage } from "./pages-browse.js";
 import { book, review, confirmation, findBooking } from "./pages-book.js";
+import { help } from "./pages-help.js";
 
 /** { "index.html": "<!doctype html>...", ... } */
 export function renderAll(ctx = loadContext()) {
@@ -17,6 +18,7 @@ export function renderAll(ctx = loadContext()) {
     "review.html": review(ctx),
     "confirmation.html": confirmation(ctx),
     "find-booking.html": findBooking(ctx),
+    "help.html": help(ctx),
   };
 }
 

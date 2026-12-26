@@ -19,7 +19,7 @@ const drain = async (r: Rig) => {
 describe('what reaches the provider', () => {
   it('alias params win; the client cannot set model, caps, response_format or extra fields', async () => {
     const p = okProvider();
-    const r = rig({ gemini: p.call });
+    const r = rig({ nebius: p.call });
     const res = await go(r, {
       model: 'ss-concierge', stream: true, max_tokens: 99_999, temperature: 2,
       response_format: { type: 'json_object' }, user: 'x', n: 5,
@@ -27,17 +27,17 @@ describe('what reaches the provider', () => {
     });
     await res.text();
     expect(p.seen).toHaveLength(1);
-    expect(p.seen[0]).toEqual({ model: 'gemini-test', maxTokens: 600, temperature: 0.3, messages: [{ role: 'user', content: 'q' }] });
+    expect(p.seen[0]).toEqual({ model: 'nebius-test', maxTokens: 600, temperature: 0.3, messages: [{ role: 'user', content: 'q' }] });
   });
 
-  it('passes tools, tool_choice and unknown message fields (Gemini extra_content) through untouched', async () => {
+  it('passes tools, tool_choice and unknown message fields (an extra_content field) through untouched', async () => {
     const p = okProvider();
-    const r = rig({ gemini: p.call });
+    const r = rig({ nebius: p.call });
     const messages = [
       { role: 'user', content: 'q' },
       {
         role: 'assistant', content: null,
-        tool_calls: [{ id: 'c1', type: 'function', function: { name: 'f', arguments: '{}' }, extra_content: { google: { thought_signature: 'SIG' } } }],
+        tool_calls: [{ id: 'c1', type: 'function', function: { name: 'f', arguments: '{}' }, extra_content: { vendor: { note: 'SIG' } } }],
       },
       { role: 'tool', tool_call_id: 'c1', name: 'f', content: 'r' },
     ];
@@ -50,7 +50,7 @@ describe('what reaches the provider', () => {
 
   it('D-43: only ss-concierge is served; ss-writer and ss-planner get 400 even when the map names them', async () => {
     const p = okProvider();
-    const r = rig({ gemini: p.call }); // test map names ss-concierge and ss-writer
+    const r = rig({ nebius: p.call }); // test map names ss-concierge and ss-writer
     for (const model of ['ss-writer', 'ss-planner']) {
       const res = await go(r, { model, stream: true, messages: [{ role: 'user', content: 'q' }] });
       expect(res.status, model).toBe(400);
@@ -65,7 +65,7 @@ describe('failover: once, and only before the first byte', () => {
   it('primary 500 -> fallback serves; each provider called exactly once', async () => {
     const a = statusProvider(500);
     const b = okProvider('from fallback');
-    const r = rig({ gemini: a.call, 'workers-ai': b.call });
+    const r = rig({ nebius: a.call, 'workers-ai': b.call });
     const { status, text } = await drain(r);
     expect(status).toBe(200);
     expect(text).toContain('from fallback');
@@ -83,7 +83,7 @@ describe('failover: once, and only before the first byte', () => {
     ['stream that ends before any byte', () => fake(() => sseResponse([]))],
   ])('fails over on %s', async (_n, make) => {
     const b = okProvider('B');
-    const r = rig({ gemini: make().call, 'workers-ai': b.call });
+    const r = rig({ nebius: make().call, 'workers-ai': b.call });
     expect((await drain(r)).text).toContain('B');
     expect(b.seen).toHaveLength(1);
   });
@@ -91,7 +91,7 @@ describe('failover: once, and only before the first byte', () => {
   it('fails over when the primary stays silent past SS_FIRST_BYTE_MS', async () => {
     const a = hangingProvider();
     const b = okProvider('B');
-    const r = rig({ gemini: a.call, 'workers-ai': b.call }, { SS_FIRST_BYTE_MS: '30' });
+    const r = rig({ nebius: a.call, 'workers-ai': b.call }, { SS_FIRST_BYTE_MS: '30' });
     expect((await drain(r)).text).toContain('B');
     expect(a.seen).toHaveLength(1);
   });
@@ -99,7 +99,7 @@ describe('failover: once, and only before the first byte', () => {
   it('both providers failing -> 503, and no third attempt', async () => {
     const a = statusProvider(503);
     const b = statusProvider(502);
-    const r = rig({ gemini: a.call, 'workers-ai': b.call });
+    const r = rig({ nebius: a.call, 'workers-ai': b.call });
     const { status } = await drain(r);
     expect(status).toBe(503);
     expect(a.seen.length + b.seen.length).toBe(2);
@@ -109,7 +109,7 @@ describe('failover: once, and only before the first byte', () => {
   it('NO failover after the first byte: the stream carries an error frame, then errors', async () => {
     const a = midStreamFailProvider();
     const b = okProvider('B');
-    const r = rig({ gemini: a.call, 'workers-ai': b.call });
+    const r = rig({ nebius: a.call, 'workers-ai': b.call });
     const res = await go(r);
     expect(res.status).toBe(200);
     const reader = res.body?.getReader();
@@ -120,12 +120,12 @@ describe('failover: once, and only before the first byte', () => {
     expect(dec.decode(second?.value)).toContain('"type":"stream_error"');
     await expect(reader?.read()).rejects.toThrow(); // the runtime's read throws: no silent truncation
     expect(b.seen).toHaveLength(0); // the fallback was never asked
-    expect(r.logs.at(-1)).toMatchObject({ status: 200, outcome: 'stream_error', provider: 'gemini' });
-    expect(r.core.snapshot().breakers['gemini']?.fails).toBe(1); // counted against the breaker
+    expect(r.logs.at(-1)).toMatchObject({ status: 200, outcome: 'stream_error', provider: 'nebius' });
+    expect(r.core.snapshot().breakers['nebius']?.fails).toBe(1); // counted against the breaker
   });
 
   it('the runtime ignores the error frame (no choices) rather than mistaking it for content', async () => {
-    const r = rig({ gemini: midStreamFailProvider().call });
+    const r = rig({ nebius: midStreamFailProvider().call });
     const res = await go(r);
     const reader = res.body?.getReader();
     let text = '';
@@ -141,14 +141,14 @@ describe('failover: once, and only before the first byte', () => {
       start(c) { c.enqueue(new TextEncoder().encode(textFrame('x'))); },
       cancel() { cancelled = true; },
     })));
-    const r = rig({ gemini: slow.call });
+    const r = rig({ nebius: slow.call });
     const res = await go(r);
     const reader = res.body?.getReader();
     await reader?.read();
     await reader?.cancel();
     expect(cancelled).toBe(true);
     expect(r.logs.at(-1)?.outcome).toBe('client_abort');
-    expect(r.core.snapshot().breakers['gemini']?.fails).toBe(0);
+    expect(r.core.snapshot().breakers['nebius']?.fails).toBe(0);
   });
 });
 
@@ -156,7 +156,7 @@ describe('circuit breaker through the handler', () => {
   it('3 failures open it; the provider is skipped; half-open probes once; success closes', async () => {
     const bad = statusProvider(500);
     const good = okProvider('B');
-    const r = rig({ gemini: bad.call, 'workers-ai': good.call });
+    const r = rig({ nebius: bad.call, 'workers-ai': good.call });
     for (let i = 0; i < 3; i++) await drain(r);
     expect(bad.seen).toHaveLength(3);
     await drain(r); // breaker open: primary is not even tried
@@ -171,7 +171,7 @@ describe('circuit breaker through the handler', () => {
 
     r.clock.t += 60_000;
     const healed = okProvider('A');
-    r.deps.providers.gemini = healed.call;
+    r.deps.providers.nebius = healed.call;
     expect((await drain(r)).text).toContain('A'); // probe succeeds
     expect((await drain(r)).text).toContain('A'); // closed: primary serves again
     expect(healed.seen).toHaveLength(2);
@@ -179,10 +179,10 @@ describe('circuit breaker through the handler', () => {
 
   it('request-shaped 400s fail over but never trip the breaker', async () => {
     const picky = statusProvider(400);
-    const r = rig({ gemini: picky.call, 'workers-ai': okProvider().call });
+    const r = rig({ nebius: picky.call, 'workers-ai': okProvider().call });
     for (let i = 0; i < 5; i++) await drain(r);
     expect(picky.seen).toHaveLength(5); // still being tried
-    expect(r.core.snapshot().breakers['gemini']?.openedAt ?? null).toBeNull();
+    expect(r.core.snapshot().breakers['nebius']?.openedAt ?? null).toBeNull();
   });
 });
 
@@ -214,10 +214,10 @@ describe('logging: counts and latency only (docs/security.md §9H)', () => {
   const SECRET_ANSWER = 'ANSWER-TEXT-7771';
 
   it('no request or response text, cookie, IP or key reaches any log entry, on any path', async () => {
-    const dead = rig({ gemini: statusProvider(500).call, 'workers-ai': statusProvider(500).call }); // the 503 path
+    const dead = rig({ nebius: statusProvider(500).call, 'workers-ai': statusProvider(500).call }); // the 503 path
     await go(dead, { model: 'ss-concierge', stream: true, messages: [{ role: 'user', content: MARKER }] });
     const r = rig({
-      gemini: fake((req) => (req.tools ? statusProvider(500).call(req, new AbortController().signal) : sseResponse([textFrame(SECRET_ANSWER), 'data: [DONE]\n\n']))).call,
+      nebius: fake((req) => (req.tools ? statusProvider(500).call(req, new AbortController().signal) : sseResponse([textFrame(SECRET_ANSWER), 'data: [DONE]\n\n']))).call,
       'workers-ai': midStreamFailProvider().call,
     });
     const ck = await cookie(r.clock.t);
@@ -251,7 +251,7 @@ describe('logging: counts and latency only (docs/security.md §9H)', () => {
     const lines: string[] = [];
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) => vi.spyOn(console, m).mockImplementation((...a: unknown[]) => void lines.push(`${m}:${a.join(' ')}`)));
     try {
-      const r = rig({ gemini: okProvider(SECRET_ANSWER).call });
+      const r = rig({ nebius: okProvider(SECRET_ANSWER).call });
       r.deps.log = makeLog();
       await (await go(r)).text();
       await go(r, undefined, { cookie: null });
@@ -264,10 +264,10 @@ describe('logging: counts and latency only (docs/security.md §9H)', () => {
   });
 
   it('logs the allowed fields: alias, provider, status, latency, token counts, hashed visitor', async () => {
-    const r = rig({ gemini: fake(() => sseResponse([textFrame('a'), frameWithUsage(11, 5), 'data: [DONE]\n\n'])).call });
+    const r = rig({ nebius: fake(() => sseResponse([textFrame('a'), frameWithUsage(11, 5), 'data: [DONE]\n\n'])).call });
     await (await go(r)).text();
     expect(r.logs.at(-1)).toMatchObject({
-      event: 'chat', alias: 'ss-concierge', provider: 'gemini', status: 200, tokensIn: 11, tokensOut: 5, outcome: 'ok', attempts: 1,
+      event: 'chat', alias: 'ss-concierge', provider: 'nebius', status: 200, tokensIn: 11, tokensOut: 5, outcome: 'ok', attempts: 1,
     });
     expect(typeof r.logs.at(-1)?.latencyMs).toBe('number');
   });

@@ -34,6 +34,9 @@ export const contracts = {
           maxGuests: { type: "integer", minimum: 1 },
         }),
       },
+      // The nearest free check-in days before and after, only when count is 0 (an empty list otherwise). Records, not strings:
+      // the shaped empty screen reads each row's day from the leaf named checkIn (shapeshift-spec.json choices.room.empty).
+      nearestDates: { type: "array", maxItems: 2, items: strictObject({ checkIn: date }) },
     }),
   },
   get_room_details: {
@@ -111,12 +114,18 @@ export const contracts = {
       guestName: { type: "string", minLength: 1, maxLength: 100 },
       guestEmail: { type: "string", maxLength: 254, pattern: "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" },
     }),
-    // Fields the runtime confirmation dialog shows, in order (api-contracts §10C, D-39; every fee is shown, I8).
-    reviewDetails: ["room", "checkIn", "nights", "guests", "roomCost", "cleaningFee", "total", "cancellation"],
+    // Fields the booking is reviewed by, in order (api-contracts §10C, D-39; every fee is shown, I8). The runtime
+    // dialog lists all but the slyReads: the guest's name and email are read from the vault by the review screen
+    // only (D-111, WCAG 3.3.4) and never pass through the dialog or the agent (R6).
+    reviewDetails: ["room", "checkIn", "nights", "guests", "roomCost", "cleaningFee", "total", "cancellation", "guestName", "guestEmail"],
   },
   find_booking: {
     effect: "read", // reconcile target after an unknown book_room outcome
     inputSchema: strictObject({ holdId }),
-    outputSchema: strictObject({ found: { type: "boolean" }, bookingId: { type: "string" } }, ["found"]),
+    // When found, the booking as it was stored: the result screen shows the same fields as after a direct booking (D-160).
+    outputSchema: strictObject(
+      { found: { type: "boolean" }, bookingId: { type: "string" }, total: price, status: { type: "string", enum: ["confirmed"] } },
+      ["found"],
+    ),
   },
 };

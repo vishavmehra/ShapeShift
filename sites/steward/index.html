@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Ask other sites for you | Steward</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/assistant.css">
+</head>
+<body data-page="home">
+<a class="skip" href="#main">Skip to the main content</a>
+<header class="site-header">
+<div class="wrap bar">
+<a class="wordmark" href="index.html">Steward</a>
+<nav aria-label="Main"><ul><li><a href="index.html" aria-current="page">Home</a></li><li><a href="index.html#prefs">My settings</a></li><li><a href="index.html#sites">Listed sites</a></li><li><a href="privacy.html">What is shared</a></li><li><a href="index.html#assistant">Ask your Steward</a></li></ul></nav>
+<span class="header-slot" id="ss-header-slot" data-ss-slot="personalise"></span>
+</div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+<noscript><p class="notice">Choosing a presentation and the chat need scripts. The listed sites below work on their own.</p></noscript>
+<section class="intro">
+<h1>Your Steward asks other sites for you</h1>
+<p class="lede">Steward is your own helper. It asks the sites listed below, only after you say yes, and tells you what they answered.</p>
+</section>
+<section id="prefs" class="panel" aria-labelledby="prefs-h">
+<h2 id="prefs-h">How you like answers shown</h2>
+<p id="prefs-intro">Pick one. A listed site is told only 2 things: the name of your choice and the language of this page, for example en-IN (English, India). Nothing else about you. You see both before anything is sent.</p>
+<fieldset class="prefs" aria-describedby="prefs-intro">
+<legend>How you like answers shown</legend>
+<div class="choice">
+<input type="radio" id="preset-none" name="preset" value="none" aria-describedby="preset-none-hint" checked>
+<label for="preset-none">Tell sites nothing</label>
+<p class="hint" id="preset-none-hint">Nothing is added to what Steward sends.</p>
+</div>
+<div class="choice">
+<input type="radio" id="preset-lean" name="preset" value="lean" aria-describedby="preset-lean-hint">
+<label for="preset-lean">Standard</label>
+<p class="hint" id="preset-lean-hint">Short answers with little around them.</p>
+</div>
+<div class="choice">
+<input type="radio" id="preset-large-simple" name="preset" value="large-simple" aria-describedby="preset-large-simple-hint">
+<label for="preset-large-simple">Large and simple</label>
+<p class="hint" id="preset-large-simple-hint">Big text and plain words.</p>
+</div>
+<div class="choice">
+<input type="radio" id="preset-one-step" name="preset" value="one-step" aria-describedby="preset-one-step-hint">
+<label for="preset-one-step">One step at a time</label>
+<p class="hint" id="preset-one-step-hint">One small thing on each screen.</p>
+</div>
+</fieldset>
+<p id="prefs-status" class="result" role="status">Sites would be told nothing about how you like things shown.</p>
+</section>
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+<h2 id="assistant-heading">Ask your Steward</h2>
+<p>Ask about anything a listed site can answer. Steward asks you before it contacts any of them.</p>
+<p class="assistant-note">Your questions are sent to an AI service to answer them: Nebius first, then Anthropic&#39;s Claude if Nebius cannot. If you add your own key in the settings below, your browser sends them to the provider you chose instead. This site does not keep them. Do not type your name, email or phone number in this chat. <a href="privacy.html">What is shared and kept</a></p>
+<p id="assistant-status" role="status">Connecting the assistant. If this message stays, the assistant could not load. You can still open the listed sites yourself.</p>
+<div id="agent-app">
+<div data-ns-slot="header"></div>
+<details class="assistant-settings">
+<summary><span aria-hidden="true">⚙ </span>AI model settings</summary>
+<div data-ns-slot="settings"></div>
+</details>
+<div class="assistant-panels">
+<div data-ns-slot="chat"></div>
+<div data-ns-slot="agents"></div>
+</div>
+</div>
+<div id="assistant-stops" class="assistant-stops" role="status" aria-atomic="false"></div>
+<section id="peer-region" class="peer-region" aria-labelledby="peer-region-label" hidden>
+<p id="peer-region-label" class="peer-region-label"></p>
+<p id="peer-language-note" class="hint" hidden></p>
+<div id="peer-screen"></div>
+<ul id="peer-links" class="peer-links"></ul>
+<p id="peer-links-note" class="hint"></p>
+</section>
+</section>
+<section id="sites" aria-labelledby="sites-h">
+<h2 id="sites-h">Listed sites</h2>
+<p>Steward asks only these sites. Each time, it shows you the site and the first words it will send, and waits for your answer.</p>
+<ul class="ledger">
+<li>
+<h3>Seabreeze Hotel</h3>
+<p>Rooms, prices, fees and access features, and which rooms are free on a date.</p>
+<p><a href="https://shapeshift-hotel.pages.dev/">Open Seabreeze Hotel itself</a></p>
+</li>
+<li>
+<h3>Harbour Taxis</h3>
+<p>Fares between the harbour stops, the notice a wheelchair-accessible vehicle needs, and the cancellation rule.</p>
+<p><a href="https://shapeshift-taxi.pages.dev/">Open Harbour Taxis itself</a></p>
+</li>
+<li>
+<h3>Rental listing</h3>
+<p>Places to stay: which are free for your dates, and what a stay costs. Steward only asks; it does not reserve.</p>
+<p><a href="https://shapeshift-listing.vercel.app/">Open Rental listing itself</a></p>
+</li>
+</ul>
+</section>
+<section aria-labelledby="how-h">
+<h2 id="how-h">How it works</h2>
+<ol class="steps">
+<li>You ask in the chat below, in your own words.</li>
+<li>Steward writes a short request and shows you a card with the site&#39;s name and the start of the request. You choose Allow or Decline, every time.</li>
+<li>The site answers and Steward tells you what it said, and shows the answer again below the chat in the form you chose. Steward cannot book, hold or pay. For that, open the site itself.</li>
+</ol>
+</section>
+</main>
+<footer class="site-footer">
+<div class="wrap">
+<p>Steward is a demonstration of SHAPESHIFT, not a real service. The listed sites are made-up businesses.</p>
+<p id="evidence-lead">Evidence and licence notices are kept on the Seabreeze Hotel site:</p>
+<ul class="evidence" aria-labelledby="evidence-lead"><li><a href="https://shapeshift-hotel.pages.dev/conformance.html">Conformance and evidence</a></li><li><a href="https://shapeshift-hotel.pages.dev/accessibility.html">Accessibility statement</a></li><li><a href="https://shapeshift-hotel.pages.dev/licenses.html">Licences and notices</a></li></ul>
+</div>
+</footer>
+<script type="module" src="js/home.js"></script>
+<script type="module" src="js/assistant.js"></script>
+<script type="module" src="js/profile-strip.js"></script>
+</body>
+</html>

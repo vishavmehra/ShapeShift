@@ -1,0 +1,25 @@
+/* The public pages (conformance, accessibility, licences, privacy). Uses only the colour tokens of site.css, so
+   test/contrast.test.js and the originals-axe run already cover the pairs. No motion, no third-party origin. */
+.public { max-width: 52rem; }
+.public section { margin-block: 2rem; }
+.public h2 { margin-top: 0; }
+.public h3 { font-size: 1.25rem; margin-top: 1.5rem; }
+.public .lede { max-width: 42rem; }
+.public p, .public li { overflow-wrap: anywhere; }
+.public .stamp { color: var(--soft); font-size: 1rem; }
+.public table { width: 100%; border-collapse: collapse; margin-block: 1rem; font-size: 1rem; }
+.public caption { text-align: left; font-weight: 700; padding-bottom: 0.5rem; }
+.public th, .public td { padding: 0.5rem 0.75rem 0.5rem 0; text-align: left; vertical-align: top; border-bottom: 2px solid var(--rule); overflow-wrap: anywhere; }
+.public thead th { border-bottom-color: var(--line); }
+.public .num { font-variant-numeric: tabular-nums; }
+.public code { font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace; font-size: 0.9375rem; overflow-wrap: anywhere; }
+/* A code sample wraps instead of scrolling sideways (320 px, 1.4.10): a scrolling box would need its own keyboard stop. */
+.public pre { margin: 1rem 0; padding: 1rem; background: var(--surface); color: var(--ink); border-left: 0.375rem solid var(--accent);
+  font: 0.9375rem/1.5 ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.public pre code { font: inherit; }
+.public dl.hashes { margin: 1rem 0; }
+.public dl.hashes dt { margin-top: 0.75rem; font-weight: 700; overflow-wrap: anywhere; }
+.public dl.hashes dd { margin: 0; padding-bottom: 0.5rem; border-bottom: 2px solid var(--rule); }
+.public .status { display: inline-block; padding: 0.125rem 0.625rem; font-weight: 700; border: 2px solid var(--line); border-radius: 0.25rem; }
+.public .more { margin-top: 3rem; padding-top: 1rem; border-top: 2px solid var(--rule); }
+.public .more ul { padding-left: 1.25rem; }

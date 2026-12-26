@@ -34,8 +34,8 @@ test("callerOrigins are exact origins: no wildcard, no path, no trailing slash; 
     assert.notEqual(origin, "*");
     assert.equal(new URL(origin).origin, origin, `${origin} is not an exact origin`);
   }
-  // sites/steward serves from port 8783 in development (SS_E2E_PORT_BASE 8781: hotel 8781, taxi 8782, steward 8783).
-  assert.ok(CALLERS.includes("http://localhost:8783"), "the Steward cannot call the taxi service");
+  // The Steward's production origin (D-134); a local run swaps it for its port when it serves the file.
+  assert.ok(CALLERS.includes("https://shapeshift-steward.pages.dev"), "the Steward cannot call the taxi service");
 });
 
 test("a listed caller sees the reads; any other origin sees none (the hotel does not call the taxi service)", async () => {

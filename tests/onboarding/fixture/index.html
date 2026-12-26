@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Control surface fixture</title>
+    <link rel="stylesheet" href="/catalog/catalog.css" />
+    <link rel="stylesheet" href="/catalog/ss-onboard.css" />
+    <link rel="stylesheet" href="/catalog/ss-calibrate.css" />
+    <link rel="stylesheet" href="/catalog/ss-preferences.css" />
+    <link rel="stylesheet" href="/host.css" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header id="site-header">
+      <p class="brand">Seabreeze fixture</p>
+    </header>
+    <div id="content" tabindex="-1">
+    <main id="original">
+      <h1 id="original-h1" tabindex="-1">Book a room</h1>
+      <p>This is the original page, as the site wrote it.</p>
+      <form action="/index.html" method="get">
+        <label for="guest">Guest name</label>
+        <input id="guest" name="guest" type="text" autocomplete="name" />
+        <button type="submit">Check availability</button>
+      </form>
+    </main>
+    <main id="ss-root" hidden></main>
+    </div>
+    <script type="module" src="/dist/page.js"></script>
+  </body>
+</html>

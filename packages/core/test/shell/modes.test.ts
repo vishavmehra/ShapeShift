@@ -37,9 +37,8 @@ describe('deriveFor and applyTokens', () => {
 describe('switching mode in the middle of a booking', () => {
   it('re-solves the current step for the new class, keeps the answers, and finishes in the new mode', async () => {
     const t = await makeSite({ mode: 'lean' });
-    await t.tap('$flow.continue', { checkIn: '2027-01-20' });
-    await t.tap('$flow.continue', { nights: 2 });
-    expect(t.at()).toBe('guests');
+    await t.tap('$flow.continue', { checkIn: '2027-01-20', nights: 2, guests: 1 });
+    expect(t.at()).toBe('choose_room');
     const shown = t.surface.shown.length;
     const leanPx = px(t.surface);
     const leanClass = t.surface.last.plan.class;
@@ -50,14 +49,13 @@ describe('switching mode in the middle of a booking', () => {
     expect(px(t.surface)).toBeGreaterThan(leanPx);
     expect(t.site.mode()).toBe('large-simple');
     expect(t.surface.shown).toHaveLength(shown + 1); // one new `show`, which is where focus goes to the h1
-    expect(t.surface.last.plan.step).toBe('guests');
+    expect(t.surface.last.plan.step).toBe('choose_room');
     expect(t.surface.last.plan.class).not.toBe(leanClass);
-    expect(t.site.store.state().answers).toMatchObject({ checkIn: '2027-01-20', nights: 2 });
+    expect(t.site.store.state().answers).toMatchObject({ checkIn: '2027-01-20', nights: 2, guests: 1 });
     const changed = t.site.store.events().filter((e) => e.type === 'ModeChanged');
     expect(changed).toHaveLength(1);
     expect(changed[0]).toMatchObject({ preset: MODE_PRESET['large-simple'] });
 
-    await t.tap('$flow.continue', { guests: 1 });
     await t.tap('$flow.choose', { room: 'garden' });
     await t.tap('$flow.hold_room');
     await t.tap('$flow.continue', { ...GUEST });
@@ -79,6 +77,20 @@ describe('switching mode in the middle of a booking', () => {
     expect(px(t.surface)).toBe(startPx);
   });
 
+  it('measured needs given to setMode reach this and every later render; the answers stay and the language follows', async () => {
+    const t = await makeSite({ mode: 'lean' });
+    await t.tap('$flow.continue', { checkIn: '2027-01-20', nights: 2, guests: 1 });
+    const before = Number.parseFloat(t.surface.styles.get('--ss-text-scale') ?? 'NaN');
+    await t.site.setMode('lean', { 'presentation.text_scale': { value: 2, src: 'user' }, 'language.read': { value: 'hi-IN', src: 'user' } });
+    expect(Number.parseFloat(t.surface.styles.get('--ss-text-scale') ?? 'NaN')).toBeGreaterThan(before);
+    expect(t.surface.attrs.get('lang')).toBe('hi-IN');
+    expect(t.site.locale()).toBe('hi-IN');
+    expect(t.site.store.state().answers).toMatchObject({ checkIn: '2027-01-20', nights: 2, guests: 1 });
+    await t.site.setMode('large-simple'); // no needs this time: the earlier ones stay
+    expect(t.surface.attrs.get('lang')).toBe('hi-IN');
+    expect(Number.parseFloat(t.surface.styles.get('--ss-text-scale') ?? 'NaN')).toBeGreaterThan(before);
+  });
+
   it('on the review it shows the review again and does not touch the booking', async () => {
     const t = await makeSite({ mode: 'lean' });
     await toReview(t);
@@ -93,9 +105,7 @@ describe('switching mode in the middle of a booking', () => {
   it('does not draw a screen for a step that has none (a switch while an action runs keeps the old screen)', async () => {
     const t = await makeSite({ mode: 'lean' });
     // park the flow on the hold: the action is asked, the visitor has not answered yet
-    await t.tap('$flow.continue', { checkIn: '2027-01-20' });
-    await t.tap('$flow.continue', { nights: 2 });
-    await t.tap('$flow.continue', { guests: 1 });
+    await t.tap('$flow.continue', { checkIn: '2027-01-20', nights: 2, guests: 1 });
     await t.tap('$flow.choose', { room: 'garden' });
     let answer!: (d: 'accept' | 'decline') => void;
     t.host.answer = () => 'accept';

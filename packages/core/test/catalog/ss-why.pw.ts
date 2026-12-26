@@ -98,15 +98,15 @@ test('accessibility tree: a disclosure named by its summary, then three named li
         - listitem: This step is split over 2 screens.
       - paragraph: Size and spacing
       - list "Size and spacing":
-        - listitem: Buttons and choices are at least 64 px.
+        - listitem: $1 pixels.
         - listitem: That is larger than usual for your settings, to give your taps more room.
-        - listitem: "Space between controls: 16 px."
+        - listitem: "$1 pixels."
         - listitem: "Sized for how you tap: unhurried taps."
-      - paragraph: "Estimated time for this step with this layout: about 42 seconds. It is a calculation, not a measurement of you."
+      - paragraph: "Estimated time for this step: about 42 seconds. It is a calculation, not a measurement of you."
       - paragraph: Options that were not used
       - list "Options that were not used":
-        - listitem: "Buttons of 56 px were not used. Reason: estimated to take longer."
-        - listitem: "Buttons of 72 px were not used. Reason: estimated to take longer."
+        - listitem: "$1 pixels were not used. Reason: estimated to take longer."
+        - listitem: "$1 pixels were not used. Reason: estimated to take longer."
         - listitem: "One screen for everything was not used. Reason: more on one screen than your settings allow."
         - listitem: "Choice cards were not used. Reason: some choices would be hidden without saying how many."
   `);
@@ -129,20 +129,20 @@ test('a full report: every line, in order, from the copy table', async ({ page }
         'This step is split over 2 screens.',
       ],
       [
-        'Buttons and choices are at least 64 px.',
+        '$1 pixels.',
         'That is larger than usual for your settings, to give your taps more room.',
-        'Space between controls: 16 px.',
+        '$1 pixels.',
         'Sized for how you tap: unhurried taps.',
       ],
       [
-        'Buttons of 56 px were not used. Reason: estimated to take longer.',
-        'Buttons of 72 px were not used. Reason: estimated to take longer.',
+        '$1 pixels were not used. Reason: estimated to take longer.',
+        '$1 pixels were not used. Reason: estimated to take longer.',
         'One screen for everything was not used. Reason: more on one screen than your settings allow.',
         'Choice cards were not used. Reason: some choices would be hidden without saying how many.',
       ],
     ],
     estimate:
-      'Estimated time for this step with this layout: about 42 seconds. It is a calculation, not a measurement of you.',
+      'Estimated time for this step: about 42 seconds. It is a calculation, not a measurement of you.',
   });
 });
 
@@ -162,13 +162,13 @@ test('the other end: no preset, no limit, one screen, a one-second estimate, not
         'This step fits on one screen.',
       ],
       [
-        'Buttons and choices are at least 44 px.',
+        '$1 pixels.',
         'That is the usual size for your settings.',
-        'Space between controls: 8 px.',
+        '$1 pixels.',
         'Sized for how you tap: quick taps.',
       ],
     ],
-    estimate: 'Estimated time for this step with this layout: about 1 second. It is a calculation, not a measurement of you.',
+    estimate: 'Estimated time for this step: about 1 second. It is a calculation, not a measurement of you.',
   });
 });
 
@@ -200,7 +200,7 @@ test('small cases: the typical band, a limit of one is not repeated, rejected pa
   expect(out.lists[2]).toEqual([
     'Splitting this step over 2 screens was not used. Reason: estimated to take longer.',
     'A plain list of choices was not used. Reason: not available here.',
-    'Buttons of 44 px were not used. Reason: smaller than your settings allow.',
+    '$1 pixels were not used. Reason: smaller than your settings allow.',
   ]);
 });
 

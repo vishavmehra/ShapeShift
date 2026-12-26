@@ -2,7 +2,7 @@
 // rule a mapping breaks (empty when it keeps them all). The real mapper must break none, over
 // everything `arbCruse` makes; each negative mapper in `mapper.property.test.ts` must break at
 // least one. The checks use the shipped validators and the real renderer, not the mapper's own types.
-import { PEER_CHOICE_CARDS_MAX, PEER_NAME_MAX_CHARS, PEER_TEXT_MAX_CHARS, PEER_TOTAL_MAX_CHARS } from '../../src/config/thresholds';
+import { PEER_CHOICE_CARDS_MAX, PEER_NAME_MAX_CHARS, PEER_OPTIONS_MAX, PEER_TEXT_MAX_CHARS, PEER_TOTAL_MAX_CHARS } from '../../src/config/thresholds';
 import { catalogAllowlist } from '../../src/compile/catalog-allowlist';
 import { checkPlan } from '../../src/compile/check-plan';
 import * as generated from '../../src/compile/generated/validators.generated';
@@ -31,7 +31,7 @@ const copy: CopyMap = new Map(Object.entries(en).filter(([k]) => k !== 'meta').m
 const catalog = catalogAllowlist(realCatalog());
 
 export const CTX: MapContext = {
-  catalog: '0.3.0',
+  catalog: '0.4.0',
   class: 'C3',
   step: 'peer',
   join: { field: en['peer.join.field'].text, option: en['peer.join.option'].text },
@@ -132,6 +132,7 @@ export function violations(map: Mapper, presentation: unknown): string[] {
   if (choices.length !== (m.data.options.length > 0 ? 1 : 0)) errs.push('choices do not match the options');
   const wantC = m.data.options.length <= PEER_CHOICE_CARDS_MAX ? 'ss-choice-cards' : 'ss-choice-list';
   if (m.data.options.length > 0 && choices[0] !== wantC) errs.push('wrong choice component for the count');
+  if (m.data.options.length > PEER_OPTIONS_MAX) errs.push('more options than the limit');
   if (m.choiceComponent !== undefined && m.data.options.length === 0) errs.push('a choice component with no choice');
   const first = m.plan.nodes[0];
   if (first?.c !== 'ss-heading' || first.level !== 1 || first.text !== 'peer.heading') errs.push('the screen is not named after the peer');

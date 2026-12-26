@@ -7,9 +7,14 @@
 export interface DurableObjectStubLike {
   fetch(input: string, init?: RequestInit): Promise<Response>;
 }
+// VERIFIED FROM TYPES (@cloudflare/workers-types 5.20261216.1 in node_modules, not a dependency of this package):
+// DurableObjectNamespace.get(id, options?: { locationHint?: DurableObjectLocationHint }) and these eleven hint names.
+// VERIFY IN CLOUDFLARE: a hint only places an object when it is first created and is best effort (docs/technical-doc.md §12);
+// wrangler dev (workerd) accepts and ignores it, so placement can only be seen on the deployed project.
+export type LocationHint = 'wnam' | 'enam' | 'sam' | 'weur' | 'eeur' | 'apac' | 'apac-ne' | 'apac-se' | 'oc' | 'afr' | 'me';
 export interface DurableObjectNamespaceLike {
   idFromName(name: string): unknown;
-  get(id: unknown): DurableObjectStubLike;
+  get(id: unknown, options?: { locationHint?: LocationHint }): DurableObjectStubLike;
 }
 export interface DurableObjectStateLike {
   storage: {

@@ -9,7 +9,7 @@ import { hotelJson } from '../flow/hotel';
 
 const shipped: Validators = generated;
 const plan = {
-  v: 1, catalog: '0.3.0', step: 'review', class: 'C2',
+  v: 2, catalog: '0.4.0', step: 'review', class: 'C2',
   nodes: [{ c: 'ss-heading', level: 1, text: 'review.title' }, { c: 'ss-status' }],
   moreDetails: [], source: 'cache',
 };
@@ -35,7 +35,7 @@ describe('shipped (generated) validators', () => {
 
   it('accept and reject the other three contracts', () => {
     const table = { meta: { locale: 'en-IN', version: 1 }, 'a.b': { text: 'x ⟦N1⟧', params: ['n'] } };
-    const glossary = { names: {}, locked: { 'T.a': { en: 'A', hi: 'B' } } };
+    const glossary = { version: 1, names: {}, locked: { 'T.a': { en: 'A', hi: 'B' } } };
     const record = {
       planHash: 'c'.repeat(64), catalogHash: 'd'.repeat(64), result: 'pass',
       checks: { axe: { violations: 0, incomplete: 0, rulesVersion: '4.14.1' }, analytic: 'pass' },

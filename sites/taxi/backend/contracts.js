@@ -71,7 +71,7 @@ export const contracts = {
       passengerPhone: { type: "string", minLength: 7, maxLength: 20, pattern: "^\\+?[0-9][0-9 ()-]{5,18}[0-9]$" },
     }),
     // Fields the confirmation dialog shows, in order (D-39: every fee is shown, I8). Labels are copy keys.
-    reviewDetails: ["pickup", "dropoff", "pickupAt", "passengers", "vehicle", "baseFare", "distanceFare", "total", "cancellation"],
+    reviewDetails: ["pickup", "dropoff", "pickupAt", "passengers", "vehicle", "baseFare", "perKm", "distanceFare", "total", "cancellation"],
   },
   get_booking: {
     effect: "read", // the reconcile read: by quoteId after an unknown book_ride, by bookingId after an unknown cancel_booking

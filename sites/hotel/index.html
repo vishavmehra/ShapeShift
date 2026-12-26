@@ -6,8 +6,17 @@
 <meta name="color-scheme" content="light dark">
 <title>Book a room – Seabreeze Hotel</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Seabreeze Hotel">
+<meta property="og:image" content="https://shapeshift-hotel.pages.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="An arched window onto a calm sea, with the sun above it.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/assistant.css">
+<link rel="stylesheet" href="css/shaped.css">
 </head>
 <body data-page="home">
 <a class="skip" href="#main">Skip to main content</a>
@@ -15,6 +24,7 @@
 <div class="wrap bar">
 <a class="wordmark" href="index.html">Seabreeze Hotel</a>
 <nav aria-label="Main"><ul><li><a href="index.html" aria-current="page">Home</a></li><li><a href="rooms.html">Rooms</a></li><li><a href="find-booking.html">Find a booking</a></li><li><a href="index.html#assistant">Ask the assistant</a></li></ul></nav>
+<div class="header-tools"><span class="header-slot" id="ss-header-slot" data-ss-slot="personalise" data-ss-chooser="index.html#shaped"></span><a class="help-link" href="help.html">Help</a></div>
 </div>
 </header>
 <main id="main" class="wrap" tabindex="-1">
@@ -53,6 +63,25 @@
 </div>
 <svg class="arch hero-art" viewBox="0 0 120 150" aria-hidden="true" focusable="false"><path d="M6 150V62a54 54 0 0 1 108 0V150Z" fill="#BFE0E6"/><circle cx="84" cy="46" r="11" fill="#F2C14E"/><rect x="6" y="78" width="108" height="72" fill="#2F7FA3"/><rect x="6" y="96" width="108" height="4" fill="#4C9BBE"/><rect x="6" y="112" width="108" height="4" fill="#4C9BBE"/><rect x="6" y="130" width="108" height="4" fill="#4C9BBE"/><path d="M6 150V62a54 54 0 0 1 108 0V150Z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M60 8V150M6 100H114" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>
 </div>
+<section id="shaped" class="shaped" aria-labelledby="shaped-h" hidden>
+<h2 id="shaped-h">Book in your own way</h2>
+<p>Choose how the booking steps look. Each choice asks the same questions and shows the same prices before you book. The menu above takes you back to the normal pages at any time.</p>
+<ul class="plain shaped-modes">
+<li>
+<button class="btn" type="button" data-shaped-mode="lean" aria-describedby="shaped-lean-hint">Standard</button>
+<span class="hint" id="shaped-lean-hint">Everything on one page with clear headings.</span>
+</li>
+<li>
+<button class="btn" type="button" data-shaped-mode="large-simple" aria-describedby="shaped-large-simple-hint">Large and simple</button>
+<span class="hint" id="shaped-large-simple-hint">Big buttons, few at a time, plain words.</span>
+</li>
+<li>
+<button class="btn" type="button" data-shaped-mode="one-step" aria-describedby="shaped-one-step-hint">One step at a time</button>
+<span class="hint" id="shaped-one-step-hint">One question per screen with a quick check before booking.</span>
+</li>
+</ul>
+<p id="shaped-status" role="status" data-unavailable="The booking steps could not start. The normal pages still work."></p>
+</section>
 <section aria-labelledby="rooms-h">
 <h2 id="rooms-h">Our rooms</h2>
 <ul class="tiles">
@@ -79,31 +108,39 @@
 </ul>
 </section>
 <section id="policies" aria-labelledby="policies-h">
-<h2 id="policies-h">Good to know</h2>
+<h2 id="policies-h">Before you book</h2>
 <ul class="plain">
 <li>Check in from 14:00. Check out by 11:00.</li><li>Taxes included. Each room has a cleaning fee for the whole stay.</li><li>Cancellation depends on the room. Each room page states it.</li>
 <li>If you are not sure a booking went through, you can check it. <a href="find-booking.html">Find a booking</a></li>
+<li>If you are not sure how to book, there is a short guide. <a href="help.html">Read the help</a></li>
 </ul>
 </section>
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
 <h2 id="assistant-heading">Ask the assistant</h2>
-<p>The assistant can look up rooms, fees and times, and hold a room for you. It asks you before it holds, extends, releases or books a room.</p>
-<p class="assistant-note">Your messages go to an AI service run for this site. The assistant is not given your name or email. Do not type them in this chat. The details page keeps them in this tab until you book, start again or your hold ends.</p>
+<p>The assistant can look up rooms, fees and times. To hold or book a room, use the booking steps on the Rooms page.</p>
+<p class="assistant-note">Your messages go to an AI service run for this site. The assistant is not given your name or email. Do not type them in this chat. The details page keeps them in this tab until you book, start again or your hold ends. If you add your own AI key in AI model settings, your messages go to that provider instead, and the key stays in this browser. <a href="privacy.html">Read the privacy notice.</a></p>
 <p id="assistant-status" role="status">Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly.</p>
 <div id="agent-app">
 <div data-ns-slot="header"></div>
+<details class="assistant-settings">
+<summary><span aria-hidden="true">⚙ </span>AI model settings</summary>
+<div data-ns-slot="settings"></div>
+</details>
 <div class="assistant-panels">
 <div data-ns-slot="chat"></div>
 <div data-ns-slot="agents"></div>
 </div>
-<div data-ns-slot="settings"></div>
 </div>
 </section>
 </main>
 <footer class="site-footer">
-<div class="wrap"><p>Seabreeze Hotel is a fictional hotel made for a demonstration. No real bookings are made.</p></div>
+<div class="wrap">
+<p>Seabreeze Hotel is a fictional hotel made for a demonstration. No real bookings are made.</p>
+<nav aria-label="About this site"><ul><li><a href="conformance.html">Conformance and evidence</a></li><li><a href="accessibility.html">Accessibility statement</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="licenses.html">Licences and notices</a></li></ul></nav>
+</div>
 </footer>
 <script type="module" src="js/search.js"></script>
 <script type="module" src="js/assistant.js"></script>
+<script type="module" src="js/shaped.js"></script>
 </body>
 </html>

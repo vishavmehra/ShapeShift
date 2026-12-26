@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:shapeshift:schema:proxy-chat-request:1",
+  "title": "Proxy chat request v1 (api-contracts.md section 8.1)",
+  "description": "The body of POST /llm/v1/chat/completions: the OpenAI-compatible subset the reference runtime sends (runtime/llm.js). The proxy validates it by hand in src/request.ts (it has no dependencies, so no Ajv); test/chat-request-schema.test.ts keeps this file and that code in agreement. Not expressible here: the whole body is at most SS_MAX_BODY_KB (64 KB by default; a larger one is a 413, counted while it streams), and the model name is checked against the served aliases of the environment. Message and tool contents are never inspected, copied or logged.",
+  "type": "object",
+  "required": ["model", "messages", "stream"],
+  "properties": {
+    "model": {
+      "const": "ss-concierge",
+      "description": "A served alias, never a provider model name. The browser-facing proxy serves ss-concierge only (SERVED_ALIASES, D-43); ss-writer and ss-planner are 400."
+    },
+    "messages": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Passed to the provider untouched, unknown fields included (a provider's own extra fields are not touched).",
+      "items": {
+        "type": "object",
+        "required": ["role"],
+        "properties": { "role": { "enum": ["system", "user", "assistant", "tool"] } }
+      }
+    },
+    "stream": { "const": true, "description": "P0: server-sent events only. Anything else is a 400. The runtime always sends true." },
+    "tools": { "type": "array", "items": { "type": "object" }, "description": "Optional; passed through." },
+    "tool_choice": {
+      "description": "Optional. Only auto, none and required are passed on; any other value is dropped, not refused."
+    }
+  },
+  "additionalProperties": true,
+  "$comment": "max_tokens, temperature, response_format, and every other field a client sends are ignored: the alias in SS_ALIAS_MAP decides them (api-contracts.md section 8.1). So additionalProperties is true on purpose; tightening it would refuse a runtime that sends a harmless extra field."
+}

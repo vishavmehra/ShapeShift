@@ -6,15 +6,20 @@
 // The default validator is the one generated at build time (compile/generated, standalone Ajv code).
 // This file never imports Ajv: its runtime compile() needs `new Function`, which the sites' CSP
 // forbids (test/flow/site-spec.test.ts proves the generated validator and a fresh one agree).
-import { siteSpec as generated } from '../compile/generated/validators.generated';
+import { siteSpec as generated } from '../compile/generated/validators.browser.generated';
 import { migrate, SITE_SPEC_CONTRACT } from '../migrate';
+import { pathOf } from '../types';
 import type { ActionContract, CopyKey, FlowGraph, SsError } from '../types';
+import { buildEmptySpec, hasEmptyScreen } from './empty-spec';
 import { buildStepSpec } from './step-spec';
 import type { SpecCopy } from './step-spec';
+import type { TeachBackSpec } from './teachback';
 
 /** The file: `SpecCopy` plus the version every contract carries. */
 export interface SiteSpec extends SpecCopy {
   readonly version: 1;
+  /** The question before the irreversible action (one-step, flow.md S-12c). Optional and additive: version 1 stays. Absent: none is asked. */
+  readonly teachBack?: TeachBackSpec;
 }
 
 export interface SpecValidator {
@@ -38,6 +43,21 @@ const err = (detail: string): SsError => ({ code: 'VALIDATION', detail, at: 'flo
 /** `$vault.<field>`: a review line value read from the vault on the device (D-111). */
 const VAULT_ROOT = '$vault.';
 const SCREEN_KINDS: ReadonlySet<string> = new Set(['collect', 'choose', 'review', 'info', 'result']);
+
+/** The teach-back entry against the flow and the copy table: a review step, a fact read from a real action, keys that exist. */
+function lintTeachBack(spec: SiteSpec, ctx: SiteSpecContext, kindOf: (id: string) => string | undefined, isAction: (path: string, skip?: number) => boolean): string[] {
+  const t = spec.teachBack;
+  if (t === undefined) return [];
+  const out: string[] = [];
+  if (kindOf(t.step) !== 'review') out.push(`teachBack: step ${t.step} is not a review step`);
+  if (!isAction(t.fact, 1)) out.push(`teachBack: fact reads ${t.fact.split('.')[1] ?? ''}, which is not an action`);
+  if (t.min > t.max) out.push('teachBack: min is above max');
+  if (ctx.hasCopy) {
+    const keys = { ask: t.ask, again: t.again, againOne: t.againOne, explain: t.explain, explainOne: t.explainOne };
+    for (const [role, key] of Object.entries(keys)) if (!ctx.hasCopy(key)) out.push(`teachBack: ${role} key ${key} is not in the copy table`);
+  }
+  return out;
+}
 
 /** Rules across files. Messages name places (fields, steps, keys), never text. */
 function lintSiteSpec(spec: SiteSpec, ctx: SiteSpecContext): string[] {
@@ -80,15 +100,20 @@ function lintSiteSpec(spec: SiteSpec, ctx: SiteSpecContext): string[] {
     if (kindOf(id) !== 'info' && kindOf(id) !== 'result') out.push(`info for ${id}: not an info or result step`);
     const reads = [
       ...info.blocks.flatMap((b) => [...Object.entries(b.params ?? {}), ...(b.text.startsWith('$') ? [['text', b.text] as const] : [])]),
-      ...(info.details?.fields ?? []).map((f) => ['details', `$data.${f}`] as const),
+      ...(info.details?.fields ?? []).map((f) => ['details', `$data.${pathOf(f)}`] as const),
     ];
     for (const [what, path] of reads) if (!isAction(path, 1)) out.push(`info for ${id}: ${what} reads ${path.split('.')[1]}, which is not an action`);
   }
+  out.push(...lintTeachBack(spec, ctx, kindOf, isAction));
   // The proof that the file is enough: every step with a screen builds, with every key in the copy table.
   for (const s of ctx.graph.steps) {
     if (!screenIds.has(s.id)) continue;
-    const built = buildStepSpec(s.id, { graph: ctx.graph, actions: ctx.actions, copy: spec, ...(ctx.hasCopy ? { hasCopy: ctx.hasCopy } : {}) });
+    const stepCtx = { graph: ctx.graph, actions: ctx.actions, copy: spec, ...(ctx.hasCopy ? { hasCopy: ctx.hasCopy } : {}) };
+    const built = buildStepSpec(s.id, stepCtx);
     if (!built.ok) out.push(...built.errors.map((e) => e.detail));
+    // T-742: an empty choice's screen too, so a spec that offers alternatives it cannot show fails here.
+    const empty = hasEmptyScreen(s, { copy: spec }) ? buildEmptySpec(s.id, stepCtx) : undefined;
+    if (empty !== undefined && !empty.ok) out.push(...empty.errors.map((e) => e.detail));
   }
   return [...new Set(out)];
 }

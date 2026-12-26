@@ -25,6 +25,20 @@ export const spec = loaded.spec;
 
 export const basis: PlanBasis = { graph: hotelGraph(), contracts: hotelActions, copy, catalog: catalogAllowlist(realCatalog()) };
 
-/** Every step's checked pages, for a window `viewportHeightPx` tall, over the hotel's contracts or a variant of them. */
-export const screensFor = (viewportHeightPx = 800, contracts: PlanBasis['contracts'] = hotelActions) =>
-  createScreens({ ...basis, contracts, spec, catalogView: LIVE_CATALOG, validatePlan: liveValidators.plan, viewportHeightPx: () => viewportHeightPx });
+/** The hotel's copy as a site that did not write some of its keys has it: the headings that opt a lean page in (`.run`, `.hold`) are the ones left out. */
+export function basisWithout(omit: readonly string[]): PlanBasis {
+  const file = Object.fromEntries(Object.entries({ ...engineCopy, ...hotelCopy }).filter(([k]) => !omit.includes(k)));
+  const table = buildCopyTable(file as unknown as CopyTableFile, { effects });
+  if (!table.ok) throw new Error(`hotel copy must build: ${table.errors.map((e) => e.detail).join('; ')}`);
+  return { ...basis, copy: table.table };
+}
+
+/**
+ * Every step's checked pages, for a window `viewportHeightPx` tall, over the hotel's contracts or a variant of them.
+ * `plain` is a hotel that wrote none of the headings that merge lean pages: one step a screen in every mode.
+ */
+export const screensFor = (viewportHeightPx = 800, contracts: PlanBasis['contracts'] = hotelActions, from: PlanBasis = basis) =>
+  createScreens({ ...from, contracts, spec, catalogView: LIVE_CATALOG, validatePlan: liveValidators.plan, viewportHeightPx: () => viewportHeightPx });
+
+/** The hotel without the room page's heading: lean keeps the details screen and the hold button on it. */
+export const withoutStay = (): PlanBasis => basisWithout(['step.room.title.hold']);

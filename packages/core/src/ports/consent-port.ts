@@ -7,11 +7,14 @@
 //  - "always" is never offered by our presenter: each peer call needs its own yes.
 //  - `vetRequest` is the only place the text is seen before it is sent (seams.txt §4.5): false
 //    declines without showing a card (wrong preset prefix, PII-shaped text).
+//  - `refuse` is the same check with a reason: its words are thrown, so they reach the agent as the tool's error and it can
+//    reword the request (D-106). A throw cannot let a call through, so this stays fail-closed.
 import { NO_SPANS, type Spans } from '../obs/spans';
 import type {
   ConsentPresenter,
   RuntimeConsentDecision,
   RuntimeConsentHandler,
+  RuntimeConsentInfo,
 } from '../types/presenter';
 import { type AskGauge, TIMED_OUT, withTimeout } from './ask-guards';
 
@@ -21,6 +24,8 @@ export interface ConsentPortOptions {
   /** The handler the runtime had installed (its own card), or null when there is none. */
   readonly fallback: RuntimeConsentHandler | null;
   readonly vetRequest?: (requestText: string) => boolean;
+  /** The site's own refusal (the Steward's `request.refuse.*`): returns the reason, in the site's words, or undefined to go on. A throw from it refuses too. */
+  readonly refuse?: (info: RuntimeConsentInfo) => string | undefined;
   /** Unset means no timer (WCAG 2.2.1). */
   readonly timeoutMs?: number;
   /** Called when the timer fires, so the open dialog can be closed (`dismiss()` of the host). */
@@ -41,6 +46,8 @@ export function createConsentHandler(o: ConsentPortOptions): RuntimeConsentHandl
 
   return (info) =>
     track(async (): Promise<RuntimeConsentDecision> => {
+      const why = o.refuse?.(info);
+      if (why !== undefined) throw new Error(why); // outside the try below: the reason must reach the agent, not become a plain decline
       try {
         // S3-3: no text to show means nothing to consent to.
         const requestText = info.requestText;

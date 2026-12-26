@@ -25,7 +25,7 @@ describe('#7 config refuses what a deployment must never run with', () => {
 
   it('the copied example file is refused outside local: placeholder secrets, keys, account id, http origins', () => {
     for (const env of ['preview', 'production'] as const) {
-      expect(names(deploy(env)), env).toEqual(expect.arrayContaining(['SS_SID_SECRET', 'SS_IP_SALT', 'GEMINI_API_KEY', 'CF_AI_TOKEN', 'CF_ACCOUNT_ID', 'SS_SITE_ORIGINS']));
+      expect(names(deploy(env)), env).toEqual(expect.arrayContaining(['SS_SID_SECRET', 'SS_IP_SALT', 'NEBIUS_API_KEY', 'CF_AI_TOKEN', 'CF_ACCOUNT_ID', 'SS_SITE_ORIGINS']));
     }
   });
 
@@ -56,44 +56,44 @@ describe('#7 config refuses what a deployment must never run with', () => {
 describe('#9 message roles must be strings', () => {
   it('role as an array, object or number is a 400 and costs no provider start', async () => {
     const p = okProvider();
-    const r = rig({ gemini: p.call });
+    const r = rig({ nebius: p.call });
     for (const role of [['user'], { a: 1 }, 7, null, true]) {
       const res = await handleChat(await chatRequest(r.clock, { model: 'ss-concierge', stream: true, messages: [{ role, content: 'x' }] }), r.deps);
       expect(res.status, JSON.stringify(role)).toBe(400);
     }
     expect(p.seen).toHaveLength(0);
-    expect(r.core.snapshot().starts['gemini'] ?? []).toHaveLength(0);
+    expect(r.core.snapshot().starts['nebius'] ?? []).toHaveLength(0);
   });
 });
 
 describe('#10 a client that leaves before the first byte hands back the half-open probe', () => {
   const openBreaker = async (r: ReturnType<typeof rig>) => {
-    for (let i = 0; i < 3; i++) await r.core.report({ provider: 'gemini', ok: false, limits: r.deps.cfg.limits });
+    for (let i = 0; i < 3; i++) await r.core.report({ provider: 'nebius', ok: false, limits: r.deps.cfg.limits });
     r.clock.t += 60_000; // half-open
   };
 
   it('abort while waiting for the first byte releases the probe and counts nothing against the provider', async () => {
     const hang = hangingProvider();
-    const r = rig({ gemini: hang.call }, { SS_FIRST_BYTE_MS: '30000' });
+    const r = rig({ nebius: hang.call }, { SS_FIRST_BYTE_MS: '30000' });
     await openBreaker(r);
-    const failsBefore = r.core.snapshot().breakers['gemini']?.fails;
+    const failsBefore = r.core.snapshot().breakers['nebius']?.fails;
     const ac = new AbortController();
     const pending = handleChat(await chatRequest(r.clock, undefined, { signal: ac.signal }), r.deps);
     while (hang.seen.length === 0) await new Promise((res) => setTimeout(res, 2));
-    expect(r.core.snapshot().breakers['gemini']?.probeAt).not.toBeNull(); // this request holds the probe
+    expect(r.core.snapshot().breakers['nebius']?.probeAt).not.toBeNull(); // this request holds the probe
     ac.abort();
     await pending;
-    expect(r.core.snapshot().breakers['gemini']?.probeAt).toBeNull(); // handed back
-    expect(r.core.snapshot().breakers['gemini']?.fails).toBe(failsBefore); // not a provider failure
-    expect(await r.core.slot({ provider: 'gemini', queueMs: 8000, limits: r.deps.cfg.limits })).toBe('ok'); // next request can probe
+    expect(r.core.snapshot().breakers['nebius']?.probeAt).toBeNull(); // handed back
+    expect(r.core.snapshot().breakers['nebius']?.fails).toBe(failsBefore); // not a provider failure
+    expect(await r.core.slot({ provider: 'nebius', queueMs: 8000, limits: r.deps.cfg.limits })).toBe('ok'); // next request can probe
   });
 
   it('a genuine provider failure still re-opens the breaker (the probe is spent, not released)', async () => {
-    const r = rig({ gemini: statusProvider(500).call });
+    const r = rig({ nebius: statusProvider(500).call });
     await openBreaker(r);
     await handleChat(await chatRequest(r.clock), r.deps);
-    expect(r.core.snapshot().breakers['gemini']?.openedAt).toBe(r.clock.t);
-    expect(await r.core.slot({ provider: 'gemini', queueMs: 8000, limits: r.deps.cfg.limits })).toBe('open');
+    expect(r.core.snapshot().breakers['nebius']?.openedAt).toBe(r.clock.t);
+    expect(await r.core.slot({ provider: 'nebius', queueMs: 8000, limits: r.deps.cfg.limits })).toBe('open');
   });
 });
 
@@ -105,7 +105,7 @@ describe('#12 Origin must match exactly', () => {
     ['https://sub.site.test'], ['http://site.test'], ['https://site.test:8443'],
   ])('refuses Origin %j', async (origin) => {
     const p = okProvider();
-    const r = rig({ gemini: p.call });
+    const r = rig({ nebius: p.call });
     const res = await handleChat(await chatRequest(r.clock, undefined, { origin }), r.deps);
     expect(res.status).toBe(403);
     expect(res.headers.get('Access-Control-Allow-Origin')).toBeNull();
@@ -113,7 +113,7 @@ describe('#12 Origin must match exactly', () => {
   });
 
   it('control: the exact origin is accepted', async () => {
-    const r = rig({ gemini: okProvider().call });
+    const r = rig({ nebius: okProvider().call });
     const res = await handleChat(await chatRequest(r.clock, undefined, { origin: ORIGIN }), r.deps);
     expect(res.status).toBe(200);
     await res.text();
@@ -127,7 +127,7 @@ describe('#14 a provider that stalls or sends junk after the first byte', () => 
       start(c) { c.enqueue(encode(textFrame('first'))); }, // then nothing, ever
       cancel() { upstreamCancelled = true; },
     })));
-    const r = rig({ gemini: stall.call }, { SS_FIRST_BYTE_MS: '40' });
+    const r = rig({ nebius: stall.call }, { SS_FIRST_BYTE_MS: '40' });
     const res = await handleChat(await chatRequest(r.clock), r.deps);
     const reader = res.body?.getReader();
     const dec = new TextDecoder();
@@ -138,7 +138,7 @@ describe('#14 a provider that stalls or sends junk after the first byte', () => 
     await expect(reader?.read()).rejects.toThrow();
     expect(upstreamCancelled).toBe(true);
     expect(r.logs.at(-1)).toMatchObject({ status: 200, outcome: 'stream_error' });
-    expect(r.core.snapshot().breakers['gemini']?.fails).toBe(1);
+    expect(r.core.snapshot().breakers['nebius']?.fails).toBe(1);
   });
 
   it('a provider that keeps talking within the limit is not cut off', async () => {
@@ -151,7 +151,7 @@ describe('#14 a provider that stalls or sends junk after the first byte', () => 
         c.close();
       },
     })));
-    const r = rig({ gemini: chatty.call }, { SS_FIRST_BYTE_MS: '200' });
+    const r = rig({ nebius: chatty.call }, { SS_FIRST_BYTE_MS: '200' });
     const res = await handleChat(await chatRequest(r.clock), r.deps);
     expect(await res.text()).toContain('p3');
     expect(r.logs.at(-1)?.outcome).toBe('ok');
@@ -190,7 +190,7 @@ describe('#13 provider fetch never follows redirects', () => {
     const { testConfig } = await import('./helpers');
     const seen: RequestInit[] = [];
     const table = buildProviders(testConfig(), (_u, init) => (seen.push(init), Promise.resolve(new Response(null))));
-    await table.gemini?.({ model: 'm', maxTokens: 64, temperature: 0, messages: [] }, new AbortController().signal);
+    await table.nebius?.({ model: 'm', maxTokens: 64, temperature: 0, messages: [] }, new AbortController().signal);
     expect(seen[0]?.redirect).toBe('manual');
   });
 
@@ -298,10 +298,10 @@ describe('#8 /llm/health cannot be used to burn Durable Object quota', () => {
     expect(puts.n).toBe(1);
     expect((await port.begin({ visitor: hex('a'), ip: hex('b') })).ok).toBe(false); // refused
     await port.health();
-    await port.report('gemini', true); // success on a healthy breaker: nothing to record
-    await port.release('gemini'); // no probe held
+    await port.report('nebius', true); // success on a healthy breaker: nothing to record
+    await port.release('nebius'); // no probe held
     expect(puts.n).toBe(1);
-    await port.report('gemini', false);
+    await port.report('nebius', false);
     expect(puts.n).toBe(2);
     clock.t += 1;
   });

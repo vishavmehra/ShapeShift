@@ -27,8 +27,10 @@ test("review details per write and irreversible action (api-contracts 10C, I8, D
   assert.deepEqual(details("extend_hold"), ["room", "holdId", "extraMinutes"]);
   // book_room shows every fee, so the cleaning fee is never hidden.
   assert.deepEqual(details("book_room"), [
-    "room", "checkIn", "nights", "guests", "roomCost", "cleaningFee", "total", "cancellation",
+    "room", "checkIn", "nights", "guests", "roomCost", "cleaningFee", "total", "cancellation", "guestName", "guestEmail",
   ]);
+  // The guest's name and email are reviewed (WCAG 3.3.4, D-111) and read from the vault: exactly the slyReads.
+  assert.deepEqual(details("book_room").slice(-2), contracts.book_room.slyReads);
   // Reads are never confirmed, so they have no review details.
   for (const name of ["search_rooms", "get_room_details", "get_policies", "quote_stay", "find_booking"]) {
     assert.equal(details(name), undefined);
@@ -71,7 +73,7 @@ test("price fields carry x-ss-kind price (I8)", () => {
   for (const name of ["roomCost", "cleaningFee", "total"]) assert.equal(contracts.quote_stay.outputSchema.properties[name]["x-ss-kind"], "price", name);
 });
 
-test("search_rooms returns exactly {count, rooms:[{id,name,pricePerNight,maxGuests}]}", () => {
+test("search_rooms returns exactly {count, rooms:[{id,name,pricePerNight,maxGuests}], nearestDates}", () => {
   const { actions } = setup();
   const out = actions.search_rooms({ checkIn: "2027-02-10", nights: 2, guests: 2 });
   assert.deepEqual(check(contracts.search_rooms.outputSchema, out), []);
@@ -81,6 +83,20 @@ test("search_rooms returns exactly {count, rooms:[{id,name,pricePerNight,maxGues
     { id: "seaview", name: "Sea view room", pricePerNight: 5800, maxGuests: 3 },
     { id: "harbour", name: "Harbour suite", pricePerNight: 9500, maxGuests: 4 },
   ]);
+  assert.deepEqual(out.nearestDates, [], "free rooms: no alternatives are looked for");
+});
+
+test("search_rooms on a full day lists the nearest free days as records with a checkIn leaf (T-742)", () => {
+  const { actions } = setup();
+  const out = actions.search_rooms({ checkIn: "2027-03-20", nights: 1, guests: 2 });
+  assert.equal(out.count, 0);
+  assert.deepEqual(check(contracts.search_rooms.outputSchema, out), []);
+  assert.deepEqual(out.nearestDates, [{ checkIn: "2027-03-19" }, { checkIn: "2027-03-22" }]);
+  assert.equal(contracts.search_rooms.outputSchema.properties.nearestDates.maxItems, 2);
+  // Too many guests for any room: nothing to offer, and the list is empty rather than missing.
+  const tooMany = actions.search_rooms({ checkIn: "2027-02-10", nights: 1, guests: 6 });
+  assert.equal(tooMany.count, 0);
+  assert.deepEqual(tooMany.nearestDates, []);
 });
 
 test("search_rooms filters by guests", () => {
@@ -232,7 +248,16 @@ test("book_room never double-books a hold (outcome unknown means reconcile, not 
   const { holdId } = actions.hold_room(stay);
   actions.book_room({ holdId, ...stay }, sly);
   throwsCode(() => actions.book_room({ holdId, ...stay }, sly), "HOLD_USED");
-  assert.deepEqual(actions.find_booking({ holdId }), { found: true, bookingId: "SB-4821" });
+  assert.deepEqual(actions.find_booking({ holdId }), { found: true, bookingId: "SB-4821", total: 9000, status: "confirmed" });
+});
+
+test("find_booking returns the stored booking: its total and status, as book_room did, and passes its own schema (D-160)", () => {
+  const { actions } = setup();
+  const { holdId } = actions.hold_room(stay);
+  const booked = actions.book_room({ holdId, ...stay }, sly);
+  const found = actions.find_booking({ holdId });
+  assert.deepEqual(found, { found: true, ...booked });
+  assert.deepEqual(check(contracts.find_booking.outputSchema, found), []);
 });
 
 test("find_booking answers found:false without a bookingId key", () => {
@@ -280,7 +305,7 @@ test("state persists through the store across backend instances", () => {
   const a = make();
   const { holdId } = a.actions.hold_room(stay);
   a.actions.book_room({ holdId, ...stay }, sly);
-  assert.deepEqual(make().actions.find_booking({ holdId }), { found: true, bookingId: "SB-4821" });
+  assert.deepEqual(make().actions.find_booking({ holdId }), { found: true, bookingId: "SB-4821", total: 9000, status: "confirmed" });
   assert.equal(make().actions.hold_room(stay).holdId, "H-1002");
 });
 

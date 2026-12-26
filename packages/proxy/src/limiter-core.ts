@@ -24,6 +24,7 @@ interface Bucket {
 export interface LimiterState {
   day: number;
   global: number;
+  testGlobal?: number; // test sessions' own daily count (absent in state saved before it existed: read as 0)
   visitors: Record<string, Bucket>;
   ips: Record<string, Bucket>;
   starts: Record<string, number[]>;
@@ -31,7 +32,7 @@ export interface LimiterState {
 }
 
 const emptyState = (): LimiterState => ({
-  day: -1, global: 0, visitors: {}, ips: {}, starts: {}, breakers: {},
+  day: -1, global: 0, testGlobal: 0, visitors: {}, ips: {}, starts: {}, breakers: {},
 });
 
 // ponytail: the whole state is one blob, rewritten per mutation. Fine for hackathon traffic;
@@ -71,13 +72,16 @@ export class LimiterCore {
   // Rate check: all limits are tested first; counters move, and entries are created, only if every one passes.
   // Every entry comes from an admitted request and admitted requests are capped per day, so each map holds at
   // most `cap` entries; the explicit check below also holds if restored state is already at that bound.
-  async begin(a: { visitor: string; ip: string; limits: Limits }): Promise<BeginResult> {
+  async begin(a: { visitor: string; ip: string; test?: boolean; limits: Limits }): Promise<BeginResult> {
     const now = this.clock.now();
     this.roll(now);
     const { limits: l } = a;
     const v = this.peek(this.s.visitors, a.visitor, now);
     const p = this.peek(this.s.ips, a.ip, now);
     if (this.s.global >= l.cap) return { ok: false, reason: 'global' };
+    // A test session has a lower daily pool of its own and still counts in the global one, so the total never passes `cap`.
+    const testPool = Math.min(l.cap, l.testCap ?? l.cap);
+    if (a.test === true && (this.s.testGlobal ?? 0) >= testPool) return { ok: false, reason: 'test-global' };
     if (v.hits.length >= l.perMin) return { ok: false, reason: 'visitor-min' };
     if (v.n >= l.perDay) return { ok: false, reason: 'visitor-day' };
     if (p.hits.length >= l.perMin * l.ipMult || p.n >= l.perDay * l.ipMult) return { ok: false, reason: 'ip' };
@@ -88,6 +92,7 @@ export class LimiterCore {
     this.s.visitors[a.visitor] = v;
     this.s.ips[a.ip] = p;
     this.s.global += 1;
+    if (a.test === true) this.s.testGlobal = (this.s.testGlobal ?? 0) + 1;
     this.dirty = true;
     return { ok: true };
   }

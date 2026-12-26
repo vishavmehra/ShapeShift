@@ -1,23 +1,30 @@
 /**
- * originals-axe: every ORIGINAL (un-shaped) page of the Seabreeze Hotel site passes axe with
+ * originals-axe: every ORIGINAL (un-shaped) page of the Seabreeze Hotel, Harbour Taxis and Steward sites passes axe with
  * WCAG 2.2 A/AA tags, in light, dark, forced-colors and reduced-motion, and at 320 px width
  * (no horizontal scroll, WCAG 1.4.10). docs/accessibility.md §2 and §12: originals must be AA-clean
  * by automated checks before SHAPESHIFT touches them. Automated only: not a compliance claim.
- * Pages are discovered from sites/hotel/**\/*.html (not runtime/, plans/ or bridge/), in their cold
- * state: no query string, empty storage.
+ * Pages are discovered from sites/<site>/**\/*.html (not runtime/, plans/ or bridge/), in their cold
+ * state: no query string, empty storage. The states that need a form filled or a booking made are in
+ * taxi-states-axe.spec.ts and hotel-original-booking.spec.ts.
  */
 import { readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { expectAxeClean, forcedColorsActive } from '../support/a11y';
+import { sitePresent, SITE_URLS } from '../support/sites';
 
 // bridge/ is a hidden-frame helper that build_network.mjs copies in (not a page a visitor sees).
 const EXCLUDED_DIRS = new Set(['runtime', 'plans', 'bridge']);
-const HOTEL_DIR = new URL('../../sites/hotel/', import.meta.url);
+// The Steward is our own site, not a demo owner's, but it meets the same floor (docs/accessibility.md 9E): index.html and privacy.html.
+const SITES = ['hotel', 'taxi', 'steward'] as const;
 
-const PAGES = readdirSync(HOTEL_DIR, { recursive: true })
-  .map((p) => p.replaceAll('\\', '/'))
-  .filter((p) => p.endsWith('.html') && !EXCLUDED_DIRS.has(p.split('/')[0] ?? ''))
-  .sort();
+// [site, page] pairs, each site on its own origin (tests/support/sites.ts). A site that is not in the checkout is left out.
+const PAGES = SITES.filter(sitePresent).flatMap((site) =>
+  readdirSync(new URL(`../../sites/${site}/`, import.meta.url), { recursive: true })
+    .map((p) => p.replaceAll('\\', '/'))
+    .filter((p) => p.endsWith('.html') && !EXCLUDED_DIRS.has(p.split('/')[0] ?? ''))
+    .sort()
+    .map((p) => ({ site, path: p })),
+);
 
 const CONDITIONS = [
   { name: 'light', use: { colorScheme: 'light' } },
@@ -29,17 +36,17 @@ const CONDITIONS = [
 
 if (PAGES.length === 0) {
   test('originals-axe: no pages found', () => {
-    test.skip(true, 'No sites/hotel/**/*.html found (excluding runtime/, plans/): nothing was verified.');
+    test.skip(true, 'No sites/*/**/*.html found (excluding runtime/, plans/, bridge/): nothing was verified.');
   });
 }
 
 for (const condition of CONDITIONS) {
   test.describe(`originals-axe ${condition.name}`, () => {
     test.use(condition.use);
-    for (const path of PAGES) {
-      test(`${path}`, async ({ page }) => {
+    for (const { site, path } of PAGES) {
+      test(`${site}/${path}`, async ({ page }) => {
         // networkidle: the pages fill in from JSON loaded by module scripts, so wait for those.
-        await page.goto(path, { waitUntil: 'networkidle' });
+        await page.goto(`${SITE_URLS[site]}/${path}`, { waitUntil: 'networkidle' });
         if (condition.name === 'forced-colors') {
           // Guard: if a browser ignored the emulation this condition would silently test nothing.
           expect(await forcedColorsActive(page), 'forced-colors emulation is active').toBe(true);
@@ -48,9 +55,9 @@ for (const condition of CONDITIONS) {
           const overflow = await page.evaluate(
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
           );
-          expect.soft(overflow, `horizontal scroll at 320 px on ${path} (px beyond viewport)`).toBeLessThanOrEqual(0);
+          expect.soft(overflow, `horizontal scroll at 320 px on ${site}/${path} (px beyond viewport)`).toBeLessThanOrEqual(0);
         }
-        await expectAxeClean(page, `${path} [${condition.name}]`);
+        await expectAxeClean(page, `${site}/${path} [${condition.name}]`);
       });
     }
   });

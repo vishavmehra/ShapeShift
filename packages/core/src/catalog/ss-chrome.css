@@ -1,0 +1,104 @@
+/*
+ * ss-progress, ss-undo, ss-help, ss-trust: the lines and controls the screen shell adds around a plan
+ * (compile/render/chrome.ts). Tokens only (tokens.css); load after components.css and field.css.
+ * Nothing animates. Meaning never rests on colour: the words say it, and borders use currentColor so
+ * forced colours keeps them. Import from catalog.css: @import "./ss-chrome.css";
+ */
+ss-progress,
+ss-help,
+ss-trust,
+ss-undo {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--ss-max-line);
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+  color: var(--ss-fg);
+}
+
+ss-progress p,
+ss-help p,
+ss-trust p {
+  margin: 0;
+  overflow-wrap: anywhere; /* 320 px reflow (SC 1.4.10) */
+}
+
+ss-progress p {
+  color: var(--ss-muted);
+  font-weight: bold;
+}
+
+/* Help: the same place on every screen (last), set off from the screen's own content by a rule. */
+ss-help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap);
+  padding-block-start: var(--ss-gap);
+  border-block-start: var(--ss-border-width) solid var(--ss-border);
+}
+
+ss-help > p {
+  color: var(--ss-muted);
+}
+
+/* The text the share sheet could not take: a labelled read-only box and a Copy button. */
+ss-trust {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap);
+}
+
+ss-trust .ss-trust-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap);
+}
+
+ss-trust .ss-trust-fallback[hidden] {
+  display: none;
+}
+
+ss-trust label {
+  display: block;
+  font-weight: bold;
+}
+
+/* A block, so the name wraps inside the width at 320 px and its box measures as a box (an inline span reports none). */
+ss-trust label > span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+ss-trust textarea {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin-block-start: calc(var(--ss-gap) / 2);
+  padding: calc(var(--ss-gap) / 2);
+  font: inherit;
+  font-weight: normal;
+  color: var(--ss-fg);
+  background: var(--ss-bg);
+  border: var(--ss-border-width) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+}
+
+ss-trust textarea:focus-visible {
+  outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+  outline-offset: var(--ss-focus-ring);
+}
+
+/*
+ * WCAG 2.4.11 Focus Not Obscured: nothing in a screen is fixed or sticky (a test holds every component to that), so
+ * author content never covers the focused control. Scroll padding and margin keep a control the browser scrolls to
+ * clear of the viewport edge and of a sticky bar the host page may have, a target-height plus one gap in from the top.
+ */
+:root {
+  scroll-padding-block: calc(var(--ss-target) + var(--ss-gap));
+}
+
+[data-ss-screen] :is(a, button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin-block: var(--ss-gap);
+}

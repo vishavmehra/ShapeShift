@@ -42,10 +42,10 @@ const seams = {
   booted: null,
   engine: null,
   ports: null,
-  /** Holds in the hotel's demo store (it keeps holds and bookings in localStorage, never names). */
+  /** Holds in the hotel's demo store that stand: it keeps a released hold, marked `released` (localStorage, never names). */
   holdCount() {
     const state = JSON.parse(localStorage.getItem('seabreeze.demo.v1') ?? '{"holds":{}}');
-    return Object.keys(state.holds).length;
+    return Object.values(state.holds).filter((hold) => hold.state !== 'released').length;
   },
   bookingCount() {
     const state = JSON.parse(localStorage.getItem('seabreeze.demo.v1') ?? '{"bookings":{}}');

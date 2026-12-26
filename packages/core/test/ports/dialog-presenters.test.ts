@@ -2,7 +2,8 @@ import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { createConfirmHandler } from '../../src/ports/confirm-port';
 import { createConsentHandler } from '../../src/ports/consent-port';
-import { createDialogConfirm, createDialogConsent, type CopyText } from '../../src/ports/dialog-presenters';
+import { createDialogConfirm, createDialogConsent, visible as visibleHere, type CopyText } from '../../src/ports/dialog-presenters';
+import { visible as visibleOnce } from '../../src/text/visible';
 import type { SafeText } from '../../src/types/copy';
 import type { ConfirmRequest, ConsentRequest, RuntimeConfirmItem } from '../../src/types/presenter';
 import { FakeHost, reviewTable, testCopy } from './fake-dialog';
@@ -185,6 +186,10 @@ describe('consent dialog request', () => {
     expect(quote).not.toMatch(/[\u202E\u200B\u200D\uFEFF\u0007\u009F\u{E0041}]/u);
     expect(quote.startsWith('Show rooms')).toBe(true);
     expect(quote.endsWith(' end')).toBe(true);
+  });
+
+  it('is the one visible() of text/visible, not a second copy that could drift', () => {
+    expect(visibleHere).toBe(visibleOnce);
   });
 
   it('keeps ordinary line breaks and tabs, and leaves plain text exactly as it was', async () => {

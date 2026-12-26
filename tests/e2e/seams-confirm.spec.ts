@@ -4,8 +4,9 @@
  * there is one dialog per write (D-47). Consent is in seams-consent.spec.ts.
  */
 import { expect, test } from '@playwright/test';
+import { waitDialogArmed } from '../support/armed';
 import { countDialogOpens, dialogOpens, stubModel } from '../support/assistant';
-import { answer, dialog, HOLD_ARGS, holdAndBook, logTypes, openSeams } from '../support/seams';
+import { answer, dialog, HOLD_ARGS, holdAndBook, logTypes, modelMayWrite, openSeams } from '../support/seams';
 
 const HOLD = { tool: 'hold_room', args: HOLD_ARGS } as const;
 const NOW_CALLS = (page: import('@playwright/test').Page) => page.evaluate(() => window.__seams.log);
@@ -100,6 +101,7 @@ test.describe('(b) the runtime asks before it runs; "no" runs nothing', () => {
 test.describe('(h) with SHAPESHIFT attached: one dialog per write (D-47)', () => {
   test('a write the model asks for: the site asks through our dialog, so it is still one dialog', async ({ page }) => {
     await countDialogOpens(page);
+    await modelMayWrite(page); // D-158: see its note
     await openSeams(page);
     const model = await stubModel(page, [HOLD]);
     await page.evaluate(() => window.__seams.attach());
@@ -108,6 +110,7 @@ test.describe('(h) with SHAPESHIFT attached: one dialog per write (D-47)', () =>
     await expect(box).toBeVisible();
     await expect(box.getByRole('heading', { name: 'Hold this room?' })).toBeFocused(); // flow.md §14: focus goes to the dialog's heading
     expect(await holds(page)).toBe(0); // the site's action has started and is waiting for the yes
+    await waitDialogArmed(page); // the buttons ignore presses for DIALOG_ARM_MS (NEW-16)
     await box.getByRole('button', { name: 'Yes, hold it', exact: true }).click();
     expect((await turn).status).toBe('completed');
     expect(model.toolResults[0]?.['result']).toMatchObject({ holdId: expect.stringMatching(/^H-\d+$/) });
@@ -117,6 +120,7 @@ test.describe('(h) with SHAPESHIFT attached: one dialog per write (D-47)', () =>
 
   test('a write the model asks for, refused: one dialog, nothing held, the model is told it was declined', async ({ page }) => {
     await countDialogOpens(page);
+    await modelMayWrite(page); // D-158: see its note
     await openSeams(page);
     const model = await stubModel(page, [HOLD]);
     await page.evaluate(() => window.__seams.attach());
@@ -130,6 +134,7 @@ test.describe('(h) with SHAPESHIFT attached: one dialog per write (D-47)', () =>
 
   test('a booking the model asks for: the runtime confirms only the irreversible action, and it gets its sly_data from the engine', async ({ page }) => {
     await countDialogOpens(page);
+    await modelMayWrite(page); // D-158: see its note
     await openSeams(page);
     const model = await stubModel(page, [HOLD, { tool: 'book_room', args: (hold) => ({ ...HOLD_ARGS, holdId: hold['holdId'] }) }]);
     await page.evaluate(() => {

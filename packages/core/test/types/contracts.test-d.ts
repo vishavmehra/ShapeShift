@@ -17,7 +17,7 @@ import type {
   StepEntered,
   VaultKey,
   VaultRef,
-  WhyReport,
+  WhyShown,
 } from '../../src/types';
 
 declare const modelText: ModelText;
@@ -110,7 +110,7 @@ export const stepBad: FlowGraph['steps'][number] = {
 };
 
 export const plan: ScreenPlan = {
-  v: 1,
+  v: 2,
   catalog: '1',
   step: 'choose_room',
   class: 'C3',
@@ -210,10 +210,11 @@ export const pageBadIndex: ScreenPlan = { ...plan, page: { index: '0', count: 2 
 export const pageExtra: ScreenPlan = { ...plan, page: { index: 0, count: 2, label: 'Part 1' } };
 
 // --- D-73: "Why this screen" reports lean's unlimited chunk limit as null -------------------------
-export const whyLean: WhyReport['ability'] = { targetPx: 44, chunkLimit: null };
-export const whyFew: WhyReport['ability'] = { targetPx: 56, chunkLimit: 3 };
+// (WhyReport is now `WhyShown | WhyNone`; `ability` is optional on a shown report, which the shell's own report leaves out, R6.)
+export const whyLean: WhyShown['ability'] = { targetPx: 44, chunkLimit: null };
+export const whyFew: WhyShown['ability'] = { targetPx: 56, chunkLimit: 3 };
 // @ts-expect-error a chunk limit is a number or null
-export const whyBad: WhyReport['ability'] = { targetPx: 44, chunkLimit: 'all' };
+export const whyBad: WhyShown['ability'] = { targetPx: 44, chunkLimit: 'all' };
 
 // --- FlowEvent is a discriminated union -------------------------------------------------------
 export function describe(e: FlowEvent): string {
@@ -226,6 +227,8 @@ export function describe(e: FlowEvent): string {
       return e.idemKey;
     case 'ReceiptReceived':
       return String(e.receipts.length);
+    case 'AlternativeChosen':
+      return e.field;
     case 'ConciergeProposed':
       return e.stepId;
     case 'ModeChanged':

@@ -35,6 +35,9 @@ function keysOf(file) {
       ...(choice.button ? [[`choices.${name}.button`, choice.button]] : []),
       ...(choice.more ? [[`choices.${name}.more`, choice.more]] : []),
       ...(choice.row ? [[`choices.${name}.row`, choice.row]] : []),
+      ...(choice.empty ? [[`choices.${name}.empty.title`, choice.empty.title], [`choices.${name}.empty.alt.title`, choice.empty.alt.title], [`choices.${name}.empty.alt.link`, choice.empty.alt.link]] : []),
+      ...(choice.details ? [[`choices.${name}.details.text`, choice.details.text]] : []),
+      ...(choice.details?.lines ?? []).flatMap((key, at) => (key.startsWith("$") ? [] : [[`choices.${name}.details.lines.${at}`, key]])),
     ]),
     ...Object.entries(file.review ?? {}).flatMap(([id, groups]) =>
       groups.flatMap((g) => [
@@ -54,7 +57,7 @@ function keysOf(file) {
 
 test("the file is in the loader's shape: a version and only the parts the loader knows", () => {
   assert.equal(spec.version, 1);
-  const known = new Set(["version", "labels", "hints", "submit", "titleParams", "choices", "cancel", "review", "info"]);
+  const known = new Set(["version", "labels", "hints", "submit", "titleParams", "choices", "cancel", "review", "teachBack", "info"]);
   assert.deepEqual(Object.keys(spec).filter((key) => !known.has(key)), []);
   for (const [where, key] of keysOf(spec)) assert.match(key, /^[a-z][a-zA-Z0-9_.]+$/, where);
   for (const [id, params] of Object.entries(spec.titleParams ?? {})) {
@@ -64,7 +67,7 @@ test("the file is in the loader's shape: a version and only the parts the loader
     }
   }
   for (const [name, choice] of Object.entries(spec.choices)) {
-    assert.deepEqual(Object.keys(choice).filter((key) => !["lines", "button", "more", "row", "n"].includes(key)), [], name);
+    assert.deepEqual(Object.keys(choice).filter((key) => !["lines", "button", "more", "row", "details", "empty", "n"].includes(key)), [], name);
     assert.ok(Number.isInteger(choice.n) && choice.n >= 1 && choice.n <= 64, `${name}.n`);
   }
 });
@@ -123,6 +126,22 @@ test("card keys are filled from properties each room in the search result has", 
   assert.deepEqual(copy[room.more].params, ["count"]);
 });
 
+test("the empty screen offers the nearest free days: the list is in the output, its records hold the day, the words take it (T-742)", () => {
+  const { empty } = spec.choices.room;
+  const out = contracts.search_rooms.outputSchema.properties;
+  const [, action, list] = empty.alt.from.split(".");
+  assert.equal(action, "search_rooms");
+  assert.equal(out[list].type, "array");
+  assert.ok(Number.isInteger(out[list].maxItems) && out[list].maxItems >= 1, "the engine needs maxItems (the number of alternatives)");
+  const leaf = out[list].items.properties[empty.alt.field];
+  assert.deepEqual(leaf, { type: "string", format: "date" }, "the field is a date leaf of each record");
+  assert.ok(out[list].items.additionalProperties === false);
+  // The link's words read the same leaf, and the day is an argument of the read, so a tap answers it (the dates step asks it).
+  assert.deepEqual(copy[empty.alt.link].params, [empty.alt.field]);
+  assert.ok(empty.alt.field in contracts.search_rooms.inputSchema.properties);
+  assert.equal(copy[empty.title].boundTo, undefined);
+});
+
 test("the title's placeholders are all given a place in the data", () => {
   const out = contracts.search_rooms.outputSchema.properties;
   const title = steps.get("choose_room").title_key;
@@ -172,11 +191,22 @@ test("the room card says who the room sleeps as well as the price (I6)", () => {
   for (const leaf of Object.keys(output).filter((name) => name !== "id" && name !== "name")) assert.ok(onCard.has(leaf), `${leaf} is not on the card`);
 });
 
-test("review: every line binds a value an action returns, and the groups show what the booking dialog shows (I2, I8)", () => {
+/** The vault fields the flow collects, by step: the only place a `$vault.<field>` review line may point (D-111). */
+const vaultFieldsOf = (stepId) => (steps.get(stepId)?.fields ?? []).filter((f) => f.vault).map((f) => f.name);
+
+test("review: every line binds a value an action returns or a vault field, and the groups show what the booking is reviewed by (I2, I8, D-111)", () => {
   const groups = spec.review.review;
-  assert.deepEqual(groups.map((g) => g.id), ["stay", "price", "policy"]);
+  assert.deepEqual(groups.map((g) => g.id), ["stay", "price", "guest"]); // three groups: a review of one page under the large-simple limit of three (design-doc §28); the cancellation term is a line of the price group
   const lines = groups.flatMap((g) => g.lines);
+  for (const group of groups) {
+    for (const line of group.lines.filter((l) => l.value.startsWith("$vault."))) {
+      // A vault line shows what the guest typed on the step the group's Change goes back to, and never a price.
+      assert.ok(vaultFieldsOf(group.step).includes(leafOf(line.value)), `${line.value} is no vault field of ${group.step}`);
+      assert.equal(line.kind, undefined, `${line.value}: a price line never reads the vault`);
+    }
+  }
   for (const line of lines) {
+    if (line.value.startsWith("$vault.")) continue;
     assert.ok(outputAt(line.value), `${line.value} is in no action output`);
     assert.deepEqual(tokens(copy[line.term].text), [], `${line.term}: a term has no placeholder`);
     assert.equal(copy[line.term].boundTo, undefined, line.term);
@@ -184,6 +214,10 @@ test("review: every line binds a value an action returns, and the groups show wh
   const leaves = lines.map((line) => leafOf(line.value));
   const alias = { room: "name", cancellation: "cancellationTerm" }; // the review's key to the data field it is shown from
   for (const key of contracts.book_room.reviewDetails) assert.ok(leaves.includes(alias[key] ?? key), `the review leaves out ${key}`);
+  // The two guest lines are the vault's, and the term keys are plain labels, not the "Name: ⟦P1⟧" sentences (I4).
+  const guest = groups.find((g) => g.id === "guest");
+  assert.deepEqual(guest.lines.map((l) => l.value), ["$vault.guestName", "$vault.guestEmail"]);
+  for (const line of guest.lines) assert.ok(!["review.name", "review.email"].includes(line.term), line.term);
   const kinds = Object.fromEntries(lines.filter((line) => line.kind).map((line) => [leafOf(line.value), line.kind]));
   assert.deepEqual(kinds, { roomCost: "price", cleaningFee: "price", total: "total" });
   for (const [name, schema] of Object.entries(contracts.quote_stay.outputSchema.properties)) {
@@ -218,7 +252,8 @@ test("info and result: every field of the original is shown or under details (I6
     const paths = [
       ...Object.values(spec.titleParams[id] ?? {}),
       ...blocks.flatMap((b) => [...Object.values(b.params ?? {}), ...(b.text.startsWith("$") ? [b.text] : [])]),
-      ...(details?.fields ?? []).map((f) => `$data.${f}`),
+      // A field under details is a path, or { path, term } with the copy key that names it (the schema allows both).
+      ...(details?.fields ?? []).map((f) => `$data.${typeof f === "string" ? f : f.path}`),
     ];
     for (const path of paths) assert.ok(outputAt(path), `${id}: ${path}`);
     const shown = new Set(paths.map(leafOf));

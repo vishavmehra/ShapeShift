@@ -13,21 +13,21 @@ import type { LogEntry, ProviderCall, ProviderTable, UpstreamReq } from '../src/
 export const ORIGIN = 'https://site.test';
 export const SECRET = 'test-secret-0123456789-0123456789-abcdef';
 export const SALT = 'test-salt-0123456789';
-export const KEY = 'gk-TESTKEY-must-never-be-logged';
+export const KEY = 'nb-TESTKEY-must-never-be-logged';
 export const MARKER = 'ZEBRA-MARKER-9931'; // stands in for visitor text
 export const IP = '203.0.113.77';
 
 export const ALIAS_MAP = JSON.stringify({
   'ss-concierge': {
-    provider: 'gemini', model: 'gemini-test', max_tokens: 600, temperature: 0.3,
+    provider: 'nebius', model: 'nebius-test', max_tokens: 600, temperature: 0.3,
     fallback: { provider: 'workers-ai', model: 'llama-test' },
   },
-  'ss-writer': { provider: 'gemini', model: 'gemini-writer', max_tokens: 800, temperature: 0.2 },
+  'ss-writer': { provider: 'nebius', model: 'nebius-writer', max_tokens: 800, temperature: 0.2 },
 });
 
 export const testEnv = (o: Env = {}): Env => ({
   SS_ENV: 'local', SS_SID_SECRET: SECRET, SS_IP_SALT: SALT, SS_SITE_ORIGINS: ORIGIN,
-  SS_ALIAS_MAP: ALIAS_MAP, GEMINI_API_KEY: KEY, CF_AI_TOKEN: 'cf-token', CF_ACCOUNT_ID: 'acct',
+  SS_ALIAS_MAP: ALIAS_MAP, NEBIUS_API_KEY: KEY, CF_AI_TOKEN: 'cf-token', CF_ACCOUNT_ID: 'acct',
   ...o,
 });
 

@@ -25,7 +25,7 @@ export function planKey(input: SolveInput): string {
   const { step, derived, catalog, viewportHeightPx, hold } = input;
   const { aBin, bBin } = binAbility(derived.ability);
   const key = {
-    step: step.kind === 'review' || step.kind === 'info' ? step : { ...step, fields: step.fields.map(layoutOf) },
+    step: step.kind === 'review' || step.kind === 'info' || step.kind === 'empty' ? step : { ...step, fields: step.fields.map(layoutOf) },
     class: derived.classId,
     structural: derived.structural,
     targetPx: derived.tokens.targetPx,
@@ -45,6 +45,8 @@ export interface PlanCache {
   /** A fresh entry with every plan marked `cache`, or undefined. */
   get(key: string): Solved | undefined;
   set(key: string, solved: Solved): void;
+  /** Forget every entry. "Forget me" runs this (controller/wipe.ts `clear`): a cached plan came from one visitor's look. */
+  clear(): void;
   readonly size: number;
 }
 
@@ -70,6 +72,9 @@ export function createPlanCache(now: () => number): PlanCache {
         if (oldest.done) break;
         entries.delete(oldest.value);
       }
+    },
+    clear() {
+      entries.clear();
     },
     get size() {
       return entries.size;

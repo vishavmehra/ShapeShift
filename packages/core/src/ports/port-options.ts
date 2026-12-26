@@ -6,7 +6,7 @@ import type { DialogHost } from './dialog-host';
 import type { CopyText } from './dialog-presenters';
 import type { RunDirect } from './direct-action-port';
 import type { TurnPort } from './turn-port';
-import type { ConfirmPresenter, ConsentPresenter, ReviewDetails, RuntimeConfirmItem } from '../types/presenter';
+import type { ConfirmPresenter, ConsentPresenter, ReviewDetails, RuntimeConfirmItem, RuntimeConsentInfo } from '../types/presenter';
 import type { Vault } from '../vault/vault';
 
 export interface PortOptions {
@@ -25,6 +25,8 @@ export interface PortOptions {
   readonly consentPresenter?: ConsentPresenter;
   /** Return false to decline a peer request before any card is shown. */
   readonly vetRequest?: (requestText: string) => boolean;
+  /** A refusal with a reason the agent is told (see consent-port.ts `refuse`). */
+  readonly refuseConsent?: (info: RuntimeConsentInfo) => string | undefined;
   /** D-47 hand-off 1: the visitor accepted our dialog for these items. Must not throw. */
   readonly onConfirmed?: (items: readonly RuntimeConfirmItem[]) => void;
   /** The page's origin. Default: the origin of the runtime's top network. Items for any other origin are declined (D-76). */
@@ -34,8 +36,17 @@ export interface PortOptions {
   /**
    * The site's own chat starts turns the turn port cannot see (the runtime's chat box calls
    * `streamTurn` itself, ui.js:661), so confirms with no tracked turn are asked instead of declined (D-79).
+   * A function is read at each confirm: a site that counts the chat's turns itself answers true only while one is running,
+   * so a dialog that outlives its turn is still declined as stale (B-078). A plain `true` turns the guard off.
    */
-  readonly untrackedTurns?: boolean;
+  readonly untrackedTurns?: boolean | (() => boolean);
+  /** The front agent's prompt label ("concierge v3") for the `ss.turn` span; absent: the span has no prompt (T-645). */
+  readonly prompt?: string;
+  /**
+   * D-158: decline every write or irreversible confirm that did not come from the direct port, that is, a button a
+   * model proposed. For a site whose Concierge has no write tools (the hotel); a site that keeps write tools leaves it off.
+   */
+  readonly declineModelWrites?: boolean;
   /** The visitor's vault. Its values reach actions as sly_data, for the keys they read only. */
   readonly vault?: Vault;
   /** Step ids the flow has: the `ss.screen` span may name only these (S3-12). */

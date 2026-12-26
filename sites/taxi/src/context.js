@@ -23,6 +23,8 @@ export function loadContext() {
     tn,
     fmt: makeFormat(taxi),
     backend,
+    // The production origin (deploy/pages/taxi.toml): a share image needs an absolute address.
+    origin: json("data/origin.json").origin,
     name: (id) => glossary.names[id].en,
     term: (id) => glossary.locked[id].en,
   };

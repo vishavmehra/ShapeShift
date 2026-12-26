@@ -1,6 +1,7 @@
 // I6 Information parity, "simpler, never less" (technical-doc §5.5, design-doc P3): every field
 // of the original step is shown or listed under More details, and a plan with hidden details
 // renders their count. Fields compare by leaf name (see plan-walk `shownFields`). PURE.
+import { pathOf } from '../../types';
 import { pageSetFaults } from '../pages';
 import type { PlanOrPages } from '../pages';
 import { asPages } from '../pages';
@@ -28,7 +29,7 @@ export function checkParity(input: PlanOrPages, ctx: ParityContext): InvariantRe
   const faults = pageSetFaults(pages);
   if (faults.length > 0) return resultOf(faults.map((f) => violation('I6', f)));
   const shown = new Set(pages.flatMap((p) => [...shownFields(p, ctx.copy)]));
-  const hidden = new Set(pages.flatMap((p) => p.moreDetails.map(lastSegment)));
+  const hidden = new Set(pages.flatMap((p) => p.moreDetails.map((d) => lastSegment(pathOf(d)))));
   const errors = ctx.originalFields
     .filter((f) => !shown.has(f) && !hidden.has(f))
     .map((f) => violation('I6', `field ${f} is neither shown nor under More details`));

@@ -29,6 +29,7 @@ export function dialogContent(site, item) {
     passengers: tn("count.passengers", facts.passengers, { N1: facts.passengers }),
     vehicle: facts.vehicle,
     baseFare: fmt.money(facts.baseFare),
+    perKm: fmt.money(facts.perKm),
     distanceFare: t("fmt.distanceFare", { N1: fmt.money(facts.distanceFare), N2: facts.distanceKm, N3: fmt.money(facts.perKm) }),
     total: fmt.money(facts.total),
     cancellation: facts.cancellationTerm,

@@ -9,8 +9,8 @@ import type { Rig } from './helpers';
 
 const MAP = JSON.stringify({
   'ss-concierge': {
-    provider: 'gemini', model: 'g-1', max_tokens: 600, temperature: 0.3,
-    fallback: [{ provider: 'workers-ai', model: 'w-1' }, { provider: 'nebius', model: 'n-1' }],
+    provider: 'nebius', model: 'g-1', max_tokens: 600, temperature: 0.3,
+    fallback: [{ provider: 'workers-ai', model: 'w-1' }, { provider: 'nvidia', model: 'n-1' }],
   },
 });
 
@@ -64,7 +64,7 @@ describe('D-107 total first-byte budget', () => {
 
   it('three hanging providers: one 503 at the budget, not 3 x the per-entry timer', async () => {
     const a = hangingProvider(), b = hangingProvider(), c = hangingProvider();
-    const { r, deps } = timed({ gemini: a.call, 'workers-ai': b.call, nebius: c.call });
+    const { r, deps } = timed({ nebius: a.call, 'workers-ai': b.call, nvidia: c.call });
     const box = await start(r, deps, a);
     await advance(PROPOSED.totalFirstByteMs - 1);
     expect(box.res).toBeNull(); // not answered early
@@ -78,18 +78,18 @@ describe('D-107 total first-byte budget', () => {
 
   it('the answer is the same safe 503 text as any other provider failure', async () => {
     const a = hangingProvider();
-    const { r, deps } = timed({ gemini: a.call, 'workers-ai': hangingProvider().call, nebius: hangingProvider().call });
+    const { r, deps } = timed({ nebius: a.call, 'workers-ai': hangingProvider().call, nvidia: hangingProvider().call });
     const box = await start(r, deps, a);
     await advance(PROPOSED.totalFirstByteMs);
     expect((await answered(box)).status).toBe(503);
     const text = (await box.res?.text()) ?? '';
-    expect(text).not.toMatch(/gemini|workers|nebius|budget|timeout/i);
+    expect(text).not.toMatch(/nebius|workers|nvidia|budget|timeout/i);
   });
 
   it('a slow failure that ignores the abort still ends the chain: elapsed >= budget means no next entry', async () => {
     const slow500 = fake(() => new Promise<Response>((res) => setTimeout(() => res(new Response('no', { status: 500 })), 20_000)));
     const b = okProvider('B');
-    const { r, deps } = timed({ gemini: slow500.call, 'workers-ai': b.call, nebius: okProvider('C').call }, { SS_TOTAL_FIRST_BYTE_MS: '10000' });
+    const { r, deps } = timed({ nebius: slow500.call, 'workers-ai': b.call, nvidia: okProvider('C').call }, { SS_TOTAL_FIRST_BYTE_MS: '10000' });
     const box = await start(r, deps, slow500);
     await advance(20_000);
     expect((await answered(box)).status).toBe(503);
@@ -100,7 +100,7 @@ describe('D-107 total first-byte budget', () => {
 
   it('a queue wait that uses up the budget hands the slot back and calls no provider', async () => {
     const a = okProvider('A');
-    const { r, deps } = timed({ gemini: a.call });
+    const { r, deps } = timed({ nebius: a.call });
     const slots: string[] = [], released: string[] = [];
     const limiter = {
       ...deps.limiter,
@@ -115,7 +115,7 @@ describe('D-107 total first-byte budget', () => {
     await advance(PROPOSED.totalFirstByteMs + 1_000);
     expect((await answered(box)).status).toBe(503);
     expect(a.seen).toHaveLength(0);
-    expect(released).toEqual(['gemini']);
+    expect(released).toEqual(['nebius']);
     expect(r.logs.at(-1)).toMatchObject({ reason: 'providers', attempts: 0 });
   });
 
@@ -131,7 +131,7 @@ describe('D-107 total first-byte budget', () => {
     vi.spyOn(crypto.subtle, 'verify').mockImplementation(slow(realVerify) as typeof crypto.subtle.verify);
     vi.spyOn(crypto.subtle, 'digest').mockImplementation(slow(realDigest) as typeof crypto.subtle.digest);
     const a = hangingProvider(), b = hangingProvider(), c = hangingProvider();
-    const { r, deps } = timed({ gemini: a.call, 'workers-ai': b.call, nebius: c.call });
+    const { r, deps } = timed({ nebius: a.call, 'workers-ai': b.call, nvidia: c.call });
     const box = await start(r, deps, a);
     await advance(PROPOSED.totalFirstByteMs);
     expect((await answered(box)).status).toBe(503);
@@ -141,7 +141,7 @@ describe('D-107 total first-byte budget', () => {
 
   it('inside the budget failover still works: silent primary at 30 s, the fallback answers', async () => {
     const a = hangingProvider(), b = okProvider('B');
-    const { r, deps } = timed({ gemini: a.call, 'workers-ai': b.call });
+    const { r, deps } = timed({ nebius: a.call, 'workers-ai': b.call });
     const box = await start(r, deps, a);
     await advance(PROPOSED.firstByteMs);
     expect((await answered(box)).status).toBe(200);
@@ -151,7 +151,7 @@ describe('D-107 total first-byte budget', () => {
 
   it('a budget smaller than the per-entry timer caps the first attempt too', async () => {
     const a = hangingProvider(), b = okProvider('B');
-    const { r, deps } = timed({ gemini: a.call, 'workers-ai': b.call }, { SS_TOTAL_FIRST_BYTE_MS: '5000' });
+    const { r, deps } = timed({ nebius: a.call, 'workers-ai': b.call }, { SS_TOTAL_FIRST_BYTE_MS: '5000' });
     const box = await start(r, deps, a);
     await advance(5_000);
     expect((await answered(box)).status).toBe(503);

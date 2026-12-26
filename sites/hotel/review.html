@@ -4,8 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Check everything – Seabreeze Hotel</title>
+<title>Check your booking – Seabreeze Hotel</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Seabreeze Hotel">
+<meta property="og:image" content="https://shapeshift-hotel.pages.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="An arched window onto a calm sea, with the sun above it.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body data-page="review">
@@ -14,11 +22,12 @@
 <div class="wrap bar">
 <a class="wordmark" href="index.html">Seabreeze Hotel</a>
 <nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="rooms.html">Rooms</a></li><li><a href="find-booking.html">Find a booking</a></li><li><a href="index.html#assistant">Ask the assistant</a></li></ul></nav>
+<div class="header-tools"><span class="header-slot" id="ss-header-slot" data-ss-slot="personalise" data-ss-chooser="index.html#shaped"></span><a class="help-link" href="help.html">Help</a></div>
 </div>
 </header>
 <main id="main" class="wrap" tabindex="-1">
 <noscript><p class="notice">This demonstration needs JavaScript to search, hold and book rooms. Turn it on, then reload this page.</p></noscript>
-<h1>Check everything</h1>
+<h1>Check your booking</h1>
 <div id="review-missing" hidden>
 <p class="notice">No room is held. Choose a room first.</p>
 <p><a class="btn" href="rooms.html" data-restart>Choose a room again</a></p>
@@ -51,8 +60,12 @@
 </dialog>
 </main>
 <footer class="site-footer">
-<div class="wrap"><p>Seabreeze Hotel is a fictional hotel made for a demonstration. No real bookings are made.</p></div>
+<div class="wrap">
+<p>Seabreeze Hotel is a fictional hotel made for a demonstration. No real bookings are made.</p>
+<nav aria-label="About this site"><ul><li><a href="conformance.html">Conformance and evidence</a></li><li><a href="accessibility.html">Accessibility statement</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="licenses.html">Licences and notices</a></li></ul></nav>
+</div>
 </footer>
 <script type="module" src="js/review.js"></script>
+<script type="module" src="js/shaped-slot.js"></script>
 </body>
 </html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Accessibility statement – Harbour Taxis</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Harbour Taxis">
+<meta property="og:image" content="https://shapeshift-taxi.pages.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A yellow taxi seen from the side.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/public.css">
+</head>
+<body data-page="acc">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site-header">
+<div class="wrap bar">
+<a class="wordmark" href="index.html">Harbour Taxis</a>
+<nav aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="booking.html">Find a booking</a></li><li><a href="index.html#assistant">Ask the assistant</a></li></ul></nav>
+<div class="header-tools"><span class="header-slot" id="ss-header-slot" data-ss-slot="personalise" data-ss-chooser="index.html#shaped"></span><a class="help-link" href="help.html">Help</a></div>
+</div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+<noscript><p class="notice">This demonstration needs JavaScript to show fares and book rides. Turn it on, then reload this page.</p></noscript>
+<div class="public">
+<h1>Accessibility statement</h1>
+<p class="lede">What we have done to make these demonstration sites usable, what we have not done, and the limits you should know about. It reports facts. It does not claim that any page meets a standard.</p>
+<p class="stamp">Last reviewed 2026-12-26.</p>
+<section aria-labelledby="h-acc-scope-h">
+<h2 id="h-acc-scope-h">What this covers</h2>
+<p>The Seabreeze Hotel and Harbour Taxis demonstration sites, and the booking screens SHAPESHIFT builds on them in 3 styles: Standard, Large and simple, and One step at a time. The original pages stay available, one step away.</p>
+</section>
+<section aria-labelledby="h-acc-aim-h">
+<h2 id="h-acc-aim-h">What we aim for</h2>
+<p>WCAG 2.2 level AA. That is a target, not a claim. We do not say that any page meets it.</p>
+</section>
+<section aria-labelledby="h-acc-done-h">
+<h2 id="h-acc-done-h">What we have done</h2>
+<ul class="plain"><li>Pages use plain HTML first: headings, landmarks, labelled fields, native buttons and links. ARIA is used only where plain HTML cannot say it.</li><li>When a screen changes, focus moves to its main heading.</li><li>Pages follow your light or dark setting, forced colours and reduced motion, and are checked at 320 pixels wide.</li><li>In the screens SHAPESHIFT builds, every hold and every booking asks first, with the price and the cancellation term in view.</li><li>Automated checks run in 3 browser engines. The results, with their dates, are on the conformance page.</li></ul>
+</section>
+<section aria-labelledby="h-acc-notdone-h">
+<h2 id="h-acc-notdone-h">What we have not done</h2>
+<ul class="plain"><li>No screen-reader session (VoiceOver or NVDA) has been recorded.</li><li>No testing with disabled people has been recorded.</li><li>No manual audit against WCAG 2.2 has been done.</li><li>Only English is available.</li></ul>
+</section>
+<section aria-labelledby="h-acc-limits-h">
+<h2 id="h-acc-limits-h">Known limits</h2>
+<p>The head pointer is in progress. The shaped screens of the hotel and the taxi are set up to offer it as a control at the foot of the screen, off until you turn it on. The Steward does not offer it. A browser test in 3 browser engines, run on the hotel&#39;s page only, checks that the control appears, that nothing is downloaded or asked of your browser until you press it, and that the first press does not ask for the camera. The taxi&#39;s control has not had that test. As designed, the camera is asked for only after a second press that follows a line saying how much will be downloaded. Nothing has been tried with a real camera, so the pointer itself is not verified. As designed it has no gesture accept. Holding the pointer still on a button (dwell) can press ordinary buttons such as Next. A smile, a nod or any other facial gesture cannot accept anything, and dwell can never reach the accept button of a confirmation dialog.</p>
+<p>The head pointer has not been verified with a real camera in a real browser.</p>
+<p>Voice input is in progress. The shaped screens of the hotel and the taxi are set up to offer it as a control at the foot of the screen, off until you turn it on. The Steward does not offer it. The code that matches spoken commands, and recognizers that run on your device, are in the engine, with tests. A browser test in 3 browser engines, run on the hotel&#39;s page only, checks that the control appears, that nothing is downloaded or asked of your browser until you press it, and that the first press does not ask for the microphone. The taxi&#39;s control has not had that test. Nothing has been tried with a real microphone, so recognition itself is not verified. It is English only.</p>
+<p>Read aloud is built into the screens SHAPESHIFT makes in Large and simple and in One step at a time. It is off until you turn it on with the switch at the foot of the screen, it never runs in Standard, and it speaks only with a voice that is on your device. The switch is hidden where your browser cannot speak. It has not been checked with people or with a screen reader.</p>
+<p>The assistant is an AI chat and can be wrong. It never books anything by itself: it asks you first, and the site&#39;s own confirmation comes after that. The booking pages work without it.</p>
+<p>The chat and the AI model settings are built by the open reference runtime, which we do not change. Accessibility problems in that panel stay until they are fixed upstream.</p>
+</section>
+<section aria-labelledby="h-acc-feedback-h">
+<h2 id="h-acc-feedback-h">Tell us about a problem</h2>
+<p>Open an issue in the project&#39;s GitHub repository, whose address is in the README. Say which page, what you did and what happened.</p>
+</section>
+<section class="more" aria-labelledby="h-more">
+<h2 id="h-more">More about this demonstration</h2>
+<ul class="plain"><li><a href="index.html">Harbour Taxis home page</a></li><li><a href="conformance.html">Conformance and evidence</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="licenses.html">Licences and notices</a></li></ul>
+</section>
+</div>
+</main>
+<footer class="site-footer">
+<div class="wrap">
+<p>Harbour Taxis is a fictional taxi service made for a demonstration. No real rides are booked.</p>
+<nav aria-label="About this site"><ul><li><a href="conformance.html">Conformance and evidence</a></li><li><a href="accessibility.html" aria-current="page">Accessibility statement</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="licenses.html">Licences and notices</a></li></ul></nav>
+</div>
+</footer>
+</body>
+</html>

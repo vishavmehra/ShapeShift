@@ -3,11 +3,12 @@
 //   form    one unit per field; cards may add a "more" control after the field.
 //   review  one unit per group: a group is never split, merged, reordered or dropped (I8).
 //   info    no units: it is one page, so its text blocks and details are all "last page" content.
-import type { ScreenNode } from '../types';
+//   empty   one unit, the nearest alternatives of a choice with no options (T-742).
+import type { MoreDetail, ScreenNode } from '../types';
 import type { FieldMetric } from './chunk';
-import { COMPONENT, moreNode, node, planField } from './nodes';
+import { COMPONENT, moreNode, node, planAlt, planField } from './nodes';
 import type { FieldPlan } from './nodes';
-import type { CatalogView, ReviewSpec, ScreenSpec, SolveError, InfoSpec, StepSpec } from './spec';
+import type { CatalogView, EmptySpec, ReviewSpec, SolverSpec, SolveError, InfoSpec, StepSpec } from './spec';
 import type { StructClass } from '../types';
 
 export interface Body {
@@ -16,7 +17,7 @@ export interface Body {
   /** The nodes of units `from` to `to - 1`. */
   readonly slice: (from: number, to: number) => ScreenNode[];
   /** After the last page's units: nodes and the hidden field paths they count (`plan.moreDetails`). */
-  readonly last: { readonly nodes: readonly ScreenNode[]; readonly moreDetails: readonly string[] };
+  readonly last: { readonly nodes: readonly ScreenNode[]; readonly moreDetails: readonly MoreDetail[] };
 }
 
 export type BodyResult =
@@ -81,12 +82,21 @@ function infoBody(step: InfoSpec, cat: CatalogView): BodyResult {
   };
 }
 
-export function bodyOf(step: ScreenSpec, cls: StructClass, cat: CatalogView): BodyResult {
+/** One unit, the alternatives: the heading and Back are the solver's, so the page is those three and nothing else. */
+function emptyBody(step: EmptySpec, cat: CatalogView): BodyResult {
+  const got = planAlt(step.alt, cat);
+  if (!got.ok) return fail(got.reason, got.detail);
+  return { ok: true, body: { metrics: [got.plan.metric], slice: (from, to) => (from < 1 && to > 0 ? [got.plan.node] : []), last: NONE } };
+}
+
+export function bodyOf(step: SolverSpec, cls: StructClass, cat: CatalogView): BodyResult {
   switch (step.kind) {
     case 'review':
       return reviewBody(step, cat);
     case 'info':
       return infoBody(step, cat);
+    case 'empty':
+      return emptyBody(step, cat);
     default:
       return formBody(step, cls, cat);
   }

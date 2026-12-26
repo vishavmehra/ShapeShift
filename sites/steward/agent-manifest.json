@@ -1,0 +1,82 @@
+{
+  "brand": "Steward Assistant",
+  "networks": [
+    {
+      "name": "steward",
+      "front_man": "steward_assistant",
+      "hocon": "./steward.network.json",
+      "description": "Ask the sites listed on this page for you, after you say yes each time, and hear what they answered.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Which sites can you ask for me, and what does each one offer?",
+        "Ask Seabreeze Hotel which room has step-free access and what it costs a night.",
+        "Ask Seabreeze Hotel whether a room is free for two guests for two nights from 20 March 2027.",
+        "Ask Harbour Taxis what a ride from the airport to the pier costs on 20 March 2027 at 14:30 for two people.",
+        "Book the Garden room for me and pay for it."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "/llm/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://shapeshift-hotel.pages.dev",
+    "https://shapeshift-taxi.pages.dev",
+    "https://shapeshift-listing.vercel.app"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls the sites in allowed_peers after the visitor agrees on a card, and no other origin."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "steward",
+    "front_man": "steward_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#46307a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "steward",
+        "front_man": "steward_assistant",
+        "aliases": [
+          "steward",
+          "steward_assistant"
+        ],
+        "url": "steward"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "list_sites",
+      "prepare_request"
+    ]
+  }
+}

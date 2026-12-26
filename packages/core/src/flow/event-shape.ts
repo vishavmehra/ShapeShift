@@ -67,6 +67,8 @@ function wellFormedBody(e: Record<string, unknown>): boolean {
         )
       );
     }
+    case 'AlternativeChosen':
+      return isStr(e['field']) && MODALITIES.includes(e['via'] as InputModality) && (typeof e['value'] === 'string' || typeof e['value'] === 'boolean' || isNum(e['value']));
     case 'ConciergeProposed':
       return isStr(e['stepId']) && isNat(e['gen']);
     case 'ModeChanged':

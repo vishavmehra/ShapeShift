@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:shapeshift:schema:derived:1",
+  "title": "Derived (api-contracts.md section 10B, technical-doc.md section 3.2)",
+  "description": "The pure output of derive(profile): never stored, never sent. The schema is for tests and tools; the browser builds the value in code. Numeric limits (target size, text scale) are the thresholds in config/thresholds.ts and are tested there, not repeated here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "structural", "classId", "tokens", "ability"],
+  "properties": {
+    "v": { "const": 1 },
+    "classId": { "enum": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10"] },
+    "structural": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chunking", "choice", "nav", "modality", "scan"],
+      "properties": {
+        "chunking": { "enum": ["one", "few", "all"] },
+        "choice": { "enum": ["cards", "list"] },
+        "nav": { "enum": ["linear", "free"] },
+        "modality": { "enum": ["visual", "conversational"] },
+        "scan": { "type": "boolean" }
+      }
+    },
+    "tokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["targetPx", "textScale", "contrast", "motion", "spacing", "locale", "dir"],
+      "properties": {
+        "targetPx": { "type": "number", "exclusiveMinimum": 0 },
+        "textScale": { "type": "number", "exclusiveMinimum": 0 },
+        "contrast": { "enum": ["normal", "high"] },
+        "motion": { "enum": ["full", "reduced"] },
+        "spacing": { "type": "number", "exclusiveMinimum": 0 },
+        "locale": { "type": "string", "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$" },
+        "dir": { "enum": ["ltr", "rtl"] }
+      }
+    },
+    "ability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fittsA", "fittsB", "errorRate", "chunkLimit"],
+      "properties": {
+        "fittsA": { "type": "number", "minimum": 0 },
+        "fittsB": { "type": "number", "minimum": 0 },
+        "errorRate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "chunkLimit": { "description": "Most fields on one screen; null means no limit (lean). JSON has no Infinity (D-45).", "anyOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] }
+      }
+    }
+  }
+}

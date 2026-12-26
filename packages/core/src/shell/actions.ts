@@ -6,6 +6,7 @@ import type { DataStore } from '../data/store';
 import { autoRun, buildArgs, reconcileAction, undoFirst } from '../flow/guards';
 import { RECONCILE, indexGraph } from '../flow/state';
 import type { FlowStore } from '../flow/store';
+import { watchWait, type WaitKey, type WaitTimers } from '../flow/wait-watch';
 import { idemKey, type ActionQueue } from '../ports/action-queue';
 import type { Mapped } from '../ports/receipt-map';
 import { refusalCode } from '../ports/receipt-map';
@@ -20,11 +21,15 @@ const refusal = refusalCode;
 /** The reconcile read found the booking: `{found: true}` (api-contracts §10D, find_booking). */
 const found = (output: unknown): boolean => isRecord(output) && output['found'] === true;
 
+const TIMERS: WaitTimers = { set: (run, ms) => setTimeout(run, ms), clear: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>) };
+
 export interface Runner {
   /** Request `action` for the current step. False when the store, a missing value or the queue said no. */
   run(action: ActionName): Promise<boolean>;
   /** After a step is entered: run its read, fetch its info data, or start reconciling. */
   onEntry(): Promise<void>;
+  /** Tab restore (F-08): run again the reads the restored flow had run, in order, to fill the DataStore. No event: the flow already holds their receipts. */
+  refill(): Promise<void>;
   /** Machine code of the last refusal or failure (never text), for the status line. */
   failure(): string | undefined;
 }
@@ -34,8 +39,18 @@ export function createRunner(d: {
   readonly contracts: readonly ActionContract[];
   readonly queue: ActionQueue;
   readonly data: DataStore;
+  /** An action has had no answer for a while: say so (`status.slow`, `status.still`). Never tells the visitor to press again (R3). */
+  readonly onWait?: (key: WaitKey) => void;
 }): Runner {
-  const { store, queue, data } = d;
+  const { store, data } = d;
+  /** The queue, with the two waiting notices while a call has no answer (S-11). */
+  const queue: ActionQueue = {
+    reconcile: (read) => d.queue.reconcile(read),
+    enqueue: (job) => {
+      const waiting = d.onWait === undefined ? undefined : watchWait(d.onWait, TIMERS);
+      return d.queue.enqueue(job).finally(() => waiting?.stop());
+    },
+  };
   const byName = new Map(d.contracts.map((c) => [c.name, c]));
   let lastFailure: string | undefined;
 
@@ -125,7 +140,8 @@ export function createRunner(d: {
       args: args.args,
       found: (output) => {
         const yes = found(output);
-        if (yes && output !== undefined) data.put(read, output); // the result screen shows the booking
+        // The result screen shows the booking as the action's own output (`$data.<irreversible action>.…`), the way a direct success is.
+        if (yes && output !== undefined) data.put(unresolved, output);
         return yes;
       },
     });
@@ -145,5 +161,14 @@ export function createRunner(d: {
     if (action) await run(action);
   }
 
-  return { run, onEntry, failure: () => lastFailure };
+  async function refill(): Promise<void> {
+    for (const action of Object.keys(store.state().receipts)) {
+      const args = argsFor(action);
+      if (!args?.ok) continue;
+      const out = await queue.enqueue({ flow: store.graph.flow, step: store.state().step, action, args: args.args });
+      if (out.receipt.status === 'succeeded' && out.receipt.output !== undefined && refusal(out.receipt.output) === undefined) data.put(action, out.receipt.output);
+    }
+  }
+
+  return { run, onEntry, refill, failure: () => lastFailure };
 }

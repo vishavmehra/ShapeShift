@@ -7,7 +7,7 @@ import test from "node:test";
 // The harness comes first: it sets the page's globals, and write-gate.js reads the page origin when it loads.
 import {
   AssistantMount, BASE, GUEST, STAY, approve, asTool, call, decline, gate, holdsAndBookings, ledger, load,
-  nextDialog, openDialogs, press, registry, resetTab,
+  openDialogs, registry, resetTab,
 } from "./site_harness.mjs";
 import { APPROVAL_TTL_MS, approvalLedger } from "../backend/runtime-actions.js";
 import { registerActions } from "../site-actions.js";
@@ -166,7 +166,7 @@ test("book_room needs an approval of its own, so the runtime's check is not the 
   assert.equal(asked[0].origin, BASE);
 });
 
-test("a booking the visitor confirmed in the dialog is not asked about again", async () => {
+test("a booking proposed in chat is declined with the pointer: the gate is not asked and no dialog opens (D-158)", async () => {
   const site = await resetTab();
   const loaded = await load();
   const actions = await registry();
@@ -174,14 +174,13 @@ test("a booking the visitor confirmed in the dialog is not asked about again", a
   let asked = 0;
   gate.askWrite = async () => (asked += 1, true);
   const running = asTool(loaded, actions, "book_room", bookArgs(holdId), { confirm: AssistantMount.review, slyData: GUEST });
-  press(await nextDialog(), site.t("confirm.yes"));
-  assert.equal((await running).status, "succeeded");
-  assert.equal(asked, 0, "a second question");
+  await assert.rejects(running, { message: site.t("assistant.noChatWrite") });
+  assert.equal(asked, 0, "the chat asked the gate");
   assert.equal(openDialogs().length, 0);
-  assert.equal(ledger.take("book_room", bookArgs(holdId)), false, "the approval was used");
+  assert.equal(ledger.take("book_room", bookArgs(holdId)), false, "the decline left an approval");
 });
 
-test("No in the dialog clears every approval nobody used (S3-7)", async () => {
+test("the chat's decline clears every approval nobody used (S3-7)", async () => {
   const site = await resetTab();
   const loaded = await load();
   const actions = await registry();
@@ -189,23 +188,23 @@ test("No in the dialog clears every approval nobody used (S3-7)", async () => {
   gate.approved([approval()]);
   const before = holdsAndBookings();
   const running = asTool(loaded, actions, "book_room", bookArgs(holdId), { confirm: AssistantMount.review, slyData: GUEST });
-  press(await nextDialog(), site.t("confirm.no"));
-  assert.equal((await running).status, "cancelled");
+  await assert.rejects(running, { message: site.t("assistant.noChatWrite") });
   assert.equal(holdsAndBookings(), before);
-  assert.equal(ledger.take("hold_room", STAY), false, "an approval outlived the No");
+  assert.equal(ledger.take("hold_room", STAY), false, "an approval outlived the decline");
 });
 
-test("a refusal while asking clears them too", async () => {
-  await resetTab();
+test("the decline for a booking the site would refuse clears them too", async () => {
+  const site = await resetTab();
   const loaded = await load();
   const actions = await registry();
   gate.approved([approval()]);
-  // This hold does not exist: the dialog is refused with the site's reason (a throw), and none opens.
+  // This hold does not exist; the chat declines before the site's own check, with the pointer (a throw), and no dialog opens.
   const result = await asTool(loaded, actions, "book_room", bookArgs("H-9999"), { confirm: AssistantMount.review, slyData: GUEST })
     .catch((error) => ({ status: "failed", error }));
   assert.notEqual(result.status, "succeeded");
+  assert.equal(result.error?.message, site.t("assistant.noChatWrite"));
   assert.equal(openDialogs().length, 0);
-  assert.equal(ledger.take("hold_room", STAY), false, "an approval outlived the refusal");
+  assert.equal(ledger.take("hold_room", STAY), false, "an approval outlived the decline");
 });
 
 test("an error while asking clears the approvals and is passed on (S3-7)", async () => {

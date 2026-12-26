@@ -1,6 +1,6 @@
 // The hotel's half of the SHAPESHIFT hand-off (decisions D-47 one dialog per write, D-76 origin-aware confirms).
-// NOT LOADED BY ANY PAGE YET: it waits for the core browser bundle (G7) and the boot composition (G6).
-// Until a page calls connectShapeshift() nothing changes, and the site's own dialog asks about every write.
+// Loaded only by js/shaped-start.js, which js/shaped.js runs when the visitor picks a mode on the home page.
+// Until then nothing changes, and the site's own dialog asks about every write.
 //
 // What it does, once a page loads the bundle and the runtime has booted:
 //   1. attachRuntime(booted, ...) puts SHAPESHIFT's dialog on the runtime's confirm. The dialog's words are
@@ -11,6 +11,7 @@
 //   3. handOffTo(ports) points the site's gate at SHAPESHIFT's dialog for a write the runtime did not confirm
 //      (a model-tool write), so that is one dialog too.
 import { reviewDetails } from "./assistant-review.js";
+import { trackTurns } from "./turn-tracker.js";
 import { gate, handOffTo, ledger, pageOrigin } from "./write-gate.js";
 
 /**
@@ -21,11 +22,17 @@ import { gate, handOffTo, ledger, pageOrigin } from "./write-gate.js";
  * @param siteFile  copy/en.json
  */
 export function mergedCopyTable(coreFile, siteFile) {
+  const { meta, ...entries } = mergedCopyFile(coreFile, siteFile);
+  return { meta, entries: new Map(Object.entries(entries)) };
+}
+
+/** The same merge as one copy FILE (meta and keys), the shape startSite and buildCopyTable take. */
+export function mergedCopyFile(coreFile, siteFile) {
   const { meta, ...own } = siteFile;
   const { meta: _engine, ...engine } = coreFile;
   const clash = Object.keys(own).filter((key) => key in engine);
   if (clash.length > 0) throw new Error(`copy key defined by the site and the engine: ${clash.join(", ")}`);
-  return { meta, entries: new Map(Object.entries({ ...engine, ...own })) };
+  return { meta, ...engine, ...own };
 }
 
 /**
@@ -42,9 +49,15 @@ export function connectShapeshift({ booted, core, site, coreCopy, extra = {} }) 
   // VERIFY IN SHAPESHIFT-BUNDLE: createCopyText(table, glossary, locale) -> (key, values?) => text | undefined (ports/dialog-presenters.ts)
   const copy = core.createCopyText(mergedCopyTable(coreCopy, site.copyFile), site.glossary, site.hotel.locale);
   // VERIFY IN SHAPESHIFT-BUNDLE: attachRuntime(booted, { copy, reviewDetails, onConfirmed, pageOrigin, untrackedTurns }) -> ports with detach() and, with our dialog installed, confirmWrite (boot.ts, port-options.ts)
+  // The runtime's own chat box starts turns the engine cannot see (D-79): read them from the trace bus (B-078), so a write
+  // dialog with no turn in flight is declined as stale. With no trace to read, any confirm is asked (the old, safer-to-ask default).
+  const turns = booted.trace ? trackTurns(booted.trace) : null;
   const ports = core.attachRuntime(booted, {
-    // The runtime's own chat box starts turns the engine cannot see (D-79), so a confirm with none in flight is asked, not declined.
-    untrackedTurns: true,
+    get untrackedTurns() {
+      return turns === null || turns.inFlight();
+    },
+    // D-158: the Concierge has no write tools, so a write that did not come from the booking steps is a button a model proposed: declined, never asked.
+    declineModelWrites: true,
     ...extra,
     copy,
     reviewDetails: (item) => reviewDetails(site, item),
@@ -57,6 +70,7 @@ export function connectShapeshift({ booted, core, site, coreCopy, extra = {} }) 
     disconnect() {
       handBack(); // the site's own dialog again, and no approval left behind
       ports.detach(); // the runtime's own handlers again
+      turns?.stop();
       ledger.clear();
     },
   };

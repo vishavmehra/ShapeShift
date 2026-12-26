@@ -1,14 +1,15 @@
 // parseConfig: validates every variable once per request (docs/env.template.md §6.1).
 // Failures name the variable, never its value.
 import { parseAliasMap } from './alias';
-import { DEFAULTS, MOCK_ALIAS_MAP, PROPOSED, RANGES, SERVED_ALIASES } from './config';
+import { CAP_CEILING, DEFAULTS, ENV_NAMES, ENV_VALUES, MOCK_ALIAS_MAP, PROPOSED, RANGES, SERVED_ALIASES, TEST_SESSION_CAP } from './config';
+import type { EnvName } from './config';
+import { CANNED_MAX_BYTES } from './providers/mock-canned';
 import type { Env } from './env';
 import type { AliasEntry, Limits } from './types';
 
-export type EnvName = 'local' | 'preview' | 'production';
+export type { EnvName };
 
 export interface Secrets {
-  gemini?: string;
   cfAiToken?: string;
   cfAccountId?: string;
   nebius?: string;
@@ -23,6 +24,7 @@ export interface Config {
   origins: ReadonlySet<string>;
   aliases: ReadonlyMap<string, AliasEntry>;
   mock: boolean;
+  mockCanned: string | null; // local mock only: the contents of mocks/ss-concierge.json (providers/mock-canned.ts)
   queueMs: number;
   maxBodyBytes: number;
   firstByteMs: number;
@@ -37,7 +39,6 @@ export type ParseResult =
   | { ok: true; cfg: Config }
   | { ok: false; missing: string[]; env: EnvName | null };
 
-const ENVS: readonly EnvName[] = ['local', 'preview', 'production'];
 const MIN_SID_SECRET = 32; // env.template.md §4.1: 32 random bytes, base64
 const MIN_IP_SALT = 16; // 16 random bytes
 const MIN_RELAY_SECRET = 32; // D-141: 32 random bytes, like the session secret
@@ -62,7 +63,7 @@ function origins(raw: string | undefined, allowHttp: boolean): Set<string> | nul
 
 export function parseConfig(env: Env): ParseResult {
   const bad: string[] = [];
-  const envName = ENVS.find((e) => e === env.SS_ENV) ?? null;
+  const envName = ENV_NAMES.find((e) => e === env.SS_ENV) ?? null;
   if (!envName) bad.push('SS_ENV');
   const local = envName === 'local';
 
@@ -84,6 +85,10 @@ export function parseConfig(env: Env): ParseResult {
   const mock = mockRaw === 'true';
   if (mockRaw !== undefined && mockRaw !== '' && mockRaw !== 'true' && mockRaw !== 'false') bad.push('SS_MOCK_PROVIDER');
   if (mock && !local) bad.push('SS_MOCK_PROVIDER'); // never serve mocks as real outside local (env §10A)
+  // Canned mock answers: only with the mock, only in local, and small enough to be one binding (full checks run on first use).
+  const cannedRaw = env.SS_MOCK_CANNED ?? '';
+  if (cannedRaw !== '' && (!mock || !local || cannedRaw.length > CANNED_MAX_BYTES)) bad.push('SS_MOCK_CANNED');
+  const mockCanned = cannedRaw !== '' && mock && local && cannedRaw.length <= CANNED_MAX_BYTES ? cannedRaw : null;
 
   const sidSecret = env.SS_SID_SECRET ?? '';
   const ipSalt = env.SS_IP_SALT ?? '';
@@ -99,7 +104,7 @@ export function parseConfig(env: Env): ParseResult {
     // A copied example file must not become a production key.
     if (PLACEHOLDER.test(sidSecret)) bad.push('SS_SID_SECRET');
     if (PLACEHOLDER.test(ipSalt)) bad.push('SS_IP_SALT');
-    for (const k of ['GEMINI_API_KEY', 'CF_ACCOUNT_ID', 'CF_AI_TOKEN', 'NEBIUS_API_KEY', 'NVIDIA_API_KEY', 'ANTHROPIC_API_KEY'] as const) {
+    for (const k of ['CF_ACCOUNT_ID', 'CF_AI_TOKEN', 'NEBIUS_API_KEY', 'NVIDIA_API_KEY', 'ANTHROPIC_API_KEY'] as const) {
       if (PLACEHOLDER.test(env[k] ?? '')) bad.push(k);
     }
   }
@@ -122,12 +127,20 @@ export function parseConfig(env: Env): ParseResult {
     if (served.size === 0) bad.push('SS_ALIAS_MAP');
     aliases = served;
   }
+  // SS_MAX_TOKENS_CONCIERGE (§7, 400 to 800): when set it replaces the alias map's max_tokens for ss-concierge, so the output cap
+  // can be tightened without editing the alias JSON. Unset leaves the alias value (600 in every shipped map).
+  const conciergeCap = int('SS_MAX_TOKENS_CONCIERGE', 0, RANGES.conciergeMaxTokens);
+  const concierge = aliases?.get('ss-concierge');
+  if (aliases && concierge && conciergeCap > 0) aliases = new Map(aliases).set('ss-concierge', { ...concierge, maxTokens: conciergeCap });
 
+  const cap = Math.min(int('SS_GLOBAL_DAILY_CAP', envName ? ENV_VALUES[envName].globalDailyCap : ENV_VALUES.production.globalDailyCap), CAP_CEILING);
   const limits: Limits = {
     perMin: int('SS_PER_VISITOR_MIN', DEFAULTS.perVisitorMin, RANGES.perVisitorMin),
     perDay: int('SS_PER_VISITOR_DAY', DEFAULTS.perVisitorDay, RANGES.perVisitorDay),
     ipMult: int('SS_PER_IP_MULT', PROPOSED.ipMult, [1, 20]),
-    cap: int('SS_GLOBAL_DAILY_CAP', DEFAULTS.globalDailyCap),
+    // CT-19: the default comes from SS_ENV (ENV_VALUES). A larger value than CAP_CEILING is clamped, not refused.
+    cap,
+    testCap: Math.min(cap, TEST_SESSION_CAP),
     rpm: int('SS_PROVIDER_RPM', PROPOSED.providerRpm, [1, 600]),
     breakerMs: int('SS_BREAKER_MS', DEFAULTS.breakerMs, RANGES.breakerMs),
     breakerFails: int('SS_BREAKER_FAILS', DEFAULTS.breakerFails, RANGES.breakerFails),
@@ -141,7 +154,6 @@ export function parseConfig(env: Env): ParseResult {
     return { ok: false, missing: [...new Set(bad)], env: envName };
   }
   const secrets: Secrets = {};
-  if (env.GEMINI_API_KEY) secrets.gemini = env.GEMINI_API_KEY;
   if (env.CF_AI_TOKEN) secrets.cfAiToken = env.CF_AI_TOKEN;
   if (env.CF_ACCOUNT_ID) secrets.cfAccountId = env.CF_ACCOUNT_ID;
   if (env.NEBIUS_API_KEY) secrets.nebius = env.NEBIUS_API_KEY;
@@ -150,7 +162,7 @@ export function parseConfig(env: Env): ParseResult {
   return {
     ok: true,
     cfg: {
-      env: envName, sidSecret, ipSalt, origins: siteOrigins, aliases, mock,
+      env: envName, sidSecret, ipSalt, origins: siteOrigins, aliases, mock, mockCanned,
       queueMs, maxBodyBytes: maxBodyKb * 1024, firstByteMs, totalFirstByteMs, relaySecret, sidTtlS: DEFAULTS.sidTtlS, limits, secrets,
     },
   };

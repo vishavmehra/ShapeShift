@@ -4,6 +4,7 @@ import { FLOW_EVENTS_MAX, RECONCILE_FIRST_MS, RECONCILE_SECOND_MS } from '../../
 import { buildArgs, autoRun, canAdvance, canRequest, previousStep, reconcileAction, why } from '../../src/flow/guards';
 import { nextReconcile } from '../../src/flow/reconcile';
 import { replay } from '../../src/flow/reducer';
+import { piiLike } from '../../src/flow/event-shape';
 import { restoreFlowStore } from '../../src/flow/store';
 import { createDataStore } from '../../src/data/store';
 import type { JsonValue, VaultKey } from '../../src/types';
@@ -107,6 +108,21 @@ describe('R3: unknown outcome reconciles and never retries (S-13)', () => {
     expect(enter(store, 'review')).toBe(true);
     enter(store, 'commit');
     expect(canRequest(store.graph, store.state(), 'book_room')).toBe(false);
+  });
+
+  it('check again (B-129): still unknown goes back to reconciling; the write stays blocked and the read can run again', () => {
+    const store = toUnknown();
+    run(store, 'find_booking', 'error');
+    store.dispatch({ type: 'ReconcileResult', action: 'book_room', outcome: 'unknown' });
+    expect(store.state()).toMatchObject({ step: 'reconcile', phase: 'still_unknown', unresolved: 'book_room' });
+    expect(enter(store, 'reconcile')).toBe(true);
+    expect(store.state()).toMatchObject({ step: 'reconcile', phase: 'reconciling', unresolved: 'book_room', resume: 'commit' });
+    expect(canRequest(store.graph, store.state(), 'book_room')).toBe(false); // R3: never the write
+    expect(reconcileAction(store.graph, store.state())).toBe('find_booking');
+    run(store, 'find_booking');
+    store.dispatch({ type: 'ReconcileResult', action: 'book_room', outcome: 'not_found' });
+    expect(store.state()).toMatchObject({ step: 'review', notice: 'not_found', unresolved: null });
+    expect(enter(store, 'reconcile')).toBe(false); // nothing is unknown any more: no way back into a check
   });
 
   it('cannot conclude while a read is in flight, or without reconciling', () => {
@@ -323,6 +339,26 @@ describe('privacy (R6): events never carry personal values', () => {
     expect(send('+919876543210')).toEqual({ ok: false, reason: 'pii_like' });
     expect(send(vaultRef('checkIn'))).toEqual({ ok: false, reason: 'vault_required' });
     expect(send('2027-03-14')).toMatchObject({ ok: true });
+  });
+
+  it("an opaque id picked from the site's own list is not PII-checked, but the same text typed into a collect field is", () => {
+    const OBJECT_ID = '60d5ec49312345678901abcd'; // 24 hex with twelve digits in a row: piiLike takes it for a phone number
+    expect(piiLike(OBJECT_ID)).toBe(true);
+    const store = newStore();
+    answer(store, 'checkIn'); enter(store, 'nights'); answer(store, 'nights'); enter(store, 'guests'); answer(store, 'guests'); enter(store, 'search');
+    run(store, 'search_rooms');
+    run(store, 'get_policies');
+    expect(store.state().step).toBe('choose_room');
+    expect(store.dispatch({ type: 'FieldAnswered', field: 'room', value: OBJECT_ID, via: 'touch' })).toMatchObject({ ok: true });
+    expect(store.state().answers['room']).toBe(OBJECT_ID);
+    // The listing demo's ids (24 digits: all of them look like a number) go through the same way.
+    expect(piiLike('000000000000000000000100')).toBe(true);
+    expect(store.dispatch({ type: 'FieldAnswered', field: 'room', value: '000000000000000000000100', via: 'touch' })).toMatchObject({ ok: true });
+    // The other guards on a choice stand: it still cannot be a vault pointer.
+    expect(store.dispatch({ type: 'FieldAnswered', field: 'room', value: vaultRef('room'), via: 'touch' })).toEqual({ ok: false, reason: 'vault_required' });
+    // Typed text is still checked.
+    const typed = newStore();
+    expect(typed.dispatch({ type: 'FieldAnswered', field: 'checkIn', value: OBJECT_ID, via: 'keyboard' })).toEqual({ ok: false, reason: 'pii_like' });
   });
 
   it('a receipt summary with an email is refused', () => {

@@ -111,6 +111,75 @@ describe('auditInSandbox', () => {
     expect([a.result, b.result]).toEqual(['fail', 'fail']);
   });
 
+  describe('a kept frame (NEW-12)', () => {
+    /** A port whose frames can be discarded; counts what happened to them. */
+    function keeping(over: Partial<SandboxPort> = {}) {
+      const log = { destroyed: 0, discarded: 0, order: [] as string[] };
+      const frame: AuditFrame = {
+        document: {} as Document,
+        root: {} as HTMLElement,
+        destroy: () => void (log.destroyed += 1),
+        discard: () => void (log.discarded += 1),
+      };
+      const { port } = fake({ open: async () => (log.order.push('open'), frame), ...over });
+      return { port, log };
+    }
+
+    it('a verdict, pass or fail, keeps the frame: destroy, not discard', async () => {
+      const { port, log } = keeping();
+      await auditInSandbox(port, req());
+      const failing = keeping({ runAxe: async () => ({ ...cleanAxe, violations: [{ id: 'button-name' }] }) });
+      expect((await auditInSandbox(failing.port, req())).result).toBe('fail');
+      expect([log.destroyed, log.discarded, failing.log.destroyed, failing.log.discarded]).toEqual([1, 0, 1, 0]);
+    });
+
+    it('an error in populate or axe discards the frame', async () => {
+      const a = keeping();
+      await auditInSandbox(a.port, req({ populate: () => { throw new Error('x'); } }));
+      const b = keeping({ runAxe: async () => { throw new Error('x'); } });
+      await auditInSandbox(b.port, req());
+      expect([a.log.discarded, a.log.destroyed, b.log.discarded, b.log.destroyed]).toEqual([1, 0, 1, 0]);
+    });
+
+    it('a frame without discard falls back to destroy', async () => {
+      const { port, log } = fake({ runAxe: async () => { throw new Error('x'); } });
+      await auditInSandbox(port, req());
+      expect(log.destroyed).toBe(1);
+    });
+
+    it('waits for a warm-up in flight before it opens, and the wait is not counted against the audit stop', async () => {
+      vi.useFakeTimers();
+      try {
+        let warmed = false;
+        const { port, log } = keeping({ whenWarm: () => new Promise<void>((r) => setTimeout(() => { warmed = true; r(); }, 5_000)) });
+        const opened = vi.fn(() => expect(warmed).toBe(true));
+        const open = port.open.bind(port);
+        const spy: SandboxPort = { ...port, open: async (spec) => (opened(), open(spec)) };
+        const pending = auditInSandbox(spy, req({ timeoutMs: 1_000 }));
+        await vi.advanceTimersByTimeAsync(5_001);
+        const o = await pending;
+        expect(o.result).toBe('pass'); // five times the stop, and no timeout
+        expect(opened).toHaveBeenCalledTimes(1);
+        expect(log.order).toEqual(['open']);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('a hung screen still stops at its own timeout when the frame is kept, and the frame is discarded', async () => {
+      vi.useFakeTimers();
+      try {
+        const { port, log } = keeping({ runAxe: () => new Promise(() => undefined), whenWarm: async () => undefined });
+        const pending = auditInSandbox(port, req({ timeoutMs: 500 }));
+        await vi.advanceTimersByTimeAsync(501);
+        expect((await pending).rules).toEqual(['timeout']);
+        expect([log.discarded, log.destroyed]).toEqual([1, 0]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
   describe('timeouts', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());

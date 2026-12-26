@@ -27,7 +27,7 @@ WHY A ROUTE HANDLER AND NOT A vercel.json REWRITE
    SS_PROXY_ORIGIN   https://shapeshift-hotel.pages.dev   (the Pages project that lists the listing origin in SS_SITE_ORIGINS)
    Without either one the handler answers 503 and calls nothing.
 
-4. TELL THE PROXY THE LISTING ORIGIN: already done in deploy/pages/hotel.toml (SS_SITE_ORIGINS has https://listing-byme.vercel.app).
+4. TELL THE PROXY THE LISTING ORIGIN: already done in deploy/pages/hotel.toml (SS_SITE_ORIGINS has https://shapeshift-listing.vercel.app).
    A Vercel preview URL is a different origin and is refused by the proxy (403) by design. To test on a preview, give the preview a
    stable alias and add that origin to hotel.toml for the test only, then remove it and redeploy the hotel.
 
@@ -42,11 +42,11 @@ WHAT CANNOT BE PROVEN WITHOUT THE FIRST PREVIEW OR PRODUCTION DEPLOY (all VERIFY
                       cannot be set by the client; maxDuration = 60 is allowed on the plan (the proxy can take 45 s to the first byte);
                       the answer streams instead of buffering; `vercel env add --sensitive` is the right flag.
    VERIFY IN BROWSER  the Origin header and Set-Cookie survive the relay; the SameSite=Strict ss_sid cookie works on first load in
-                      Chromium, Firefox and WebKit:  node deploy/browser-cookie.mjs https://listing-byme.vercel.app
+                      Chromium, Firefox and WebKit:  node deploy/browser-cookie.mjs https://shapeshift-listing.vercel.app
    VERIFY IN CLOUDFLARE  that the proxy accepts this relay's secret. A wrong secret fails SAFE and SILENT: the proxy ignores the
                       forwarded address and every listing visitor shares one per-IP bucket (18 a minute with the defaults), so
                       under load visitors would see 429 "Questions are busy". It cannot be read back (both values are write-only),
                       so set both from one shell variable in one command (the deploy env notes (kept out of the repo) section 6) and never type them twice.
 
-RUN AFTER DEPLOY (no model call):  node deploy/smoke.mjs --llm-only --base https://listing-byme.vercel.app
+RUN AFTER DEPLOY (no model call):  node deploy/smoke.mjs --llm-only --base https://shapeshift-listing.vercel.app
                    one real call:  add --chat

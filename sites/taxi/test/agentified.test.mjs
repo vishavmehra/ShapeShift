@@ -84,7 +84,9 @@ test("the instructions: no clock, no health questions, the preset tag is ignored
   assert.match(front, /You have no clock: ask fare_agent for today's date and the last day a ride can be booked/);
   assert.match(front, /Never ask about the passenger's health or disability/);
   assert.match(fares, /Never ask about the passenger's health or disability/);
-  for (const text of [front, fares]) assert.match(text, /\[preset: [^\]]+\]\. It is for display, not for you: ignore it/);
+  // docs/prompts.md §4.2: the dispatcher (v4) says to ignore the tag, never repeat it and not let it change what it says; fare_agent (v3) says it is for display, not for it.
+  assert.match(front, /\[preset: [^\]]+\]: ignore it, never repeat it, and never change what you say because of it/);
+  assert.match(fares, /\[preset: [^\]]+\]\. It is for display, not for you: ignore it and never repeat it/);
   assert.match(front, /you must not ask for them/);
   assert.match(front, /bookingPage link/);
   // Nothing in the prompts holds a profile, a name or a number.

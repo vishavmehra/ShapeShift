@@ -98,6 +98,8 @@ const stepEntered: Handler<Extract<FlowEvent, { type: 'StepEntered' }>> = (ix, s
   const to = e.stepId;
   if (s.inflight) return 'busy';
   if (to === RECONCILE) {
+    // "Check again" after "We could not check" (S-13, B-129): the visitor asks for one more look. Reads only; the write is never re-run (R3).
+    if (s.phase === 'still_unknown' && s.step === RECONCILE && s.unresolved !== null) return { phase: 'reconciling', notice: null };
     if (s.phase !== 'unknown' || s.goto !== RECONCILE) return 'not_allowed';
     return { step: RECONCILE, phase: 'reconciling', goto: null, resume: s.step, trail: [...s.trail, s.step], notice: null };
   }
@@ -129,10 +131,35 @@ const fieldAnswered: Handler<Extract<FlowEvent, { type: 'FieldAnswered' }>> = (i
     if (!isVaultRef(e.value) || e.value.$vault !== e.field) return 'vault_required';
   } else if (isVaultRef(e.value)) {
     return 'vault_required';
-  } else if (piiLike(e.value)) {
+  } else if (ix.byId.get(f.step)?.kind !== 'choose' && piiLike(e.value)) {
+    // Only what the visitor typed is checked. A choice is an id from the site's own list (an ObjectId can hold ten digits in a row).
     return 'pii_like';
   }
   return { answers: { ...s.answers, [e.field]: e.value }, phase: 'collecting', notice: null };
+};
+
+/**
+ * T-742: a choice came up empty and the visitor took one of the nearest alternatives. Only from a choose step, and only for
+ * a plain field of an earlier collect step that is an argument of the read the list came from (so the alternative is
+ * another way to ask the same question, never a way round a guard). The flow goes back to that step with the new
+ * answer; the other answers stay, and the choice's own answer goes (it belonged to the list being replaced).
+ */
+const alternativeChosen: Handler<Extract<FlowEvent, { type: 'AlternativeChosen' }>> = (ix, s, e) => {
+  const here = ix.byId.get(s.step);
+  if (s.inflight) return 'busy';
+  const f = ix.fields.get(e.field);
+  if (!f) return 'unknown_field';
+  if (f.vault) return 'vault_required';
+  if (here?.kind !== 'choose' || s.phase !== 'collecting') return 'not_allowed';
+  const owner = ix.byId.get(f.step);
+  const at = s.trail.lastIndexOf(f.step);
+  const feeds = owner?.kind === 'collect' && owner.fields.some((x) => x.name === e.field && 'action' in x && x.action === here.options_from.split('.')[0]);
+  if (!feeds || at < 0) return 'not_allowed';
+  if (s.unresolved !== null) return 'unresolved'; // never edit while an outcome is unknown (R3)
+  if (piiLike(e.value)) return 'pii_like';
+  const answers = { ...s.answers, [e.field]: e.value };
+  delete answers[here.field];
+  return { step: f.step, trail: s.trail.slice(0, at), answers, phase: 'collecting', goto: null, notice: null, proposed: null, returnTo: null };
 };
 
 const actionRequested: Handler<Extract<FlowEvent, { type: 'ActionRequested' }>> = (ix, s, e) => {
@@ -221,6 +248,7 @@ const HANDLERS: { [T in FlowEvent['type']]: Handler<Extract<FlowEvent, { type: T
   FieldAnswered: fieldAnswered,
   ActionRequested: actionRequested,
   ReceiptReceived: receiptReceived,
+  AlternativeChosen: alternativeChosen,
   ReconcileResult: reconcileResult,
   ConciergeProposed: (ix, s, e) =>
     e.gen !== s.gen ? 'stale' : ix.suggestable.has(e.stepId) ? { proposed: e.stepId } : 'unknown_step',

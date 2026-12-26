@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 // The harness comes first: it sets the page's globals, and write-gate.js reads the page origin when it loads.
 import {
-  AssistantMount, BASE, STAY, approve, asTool, call, decline, gate, holdsAndBookings, ledger, load, nextDialog,
-  openDialogs, press, registry, resetTab,
+  BASE, STAY, approve, asTool, call, decline, gate, holdsAndBookings, ledger, load,
+  openDialogs, registry, resetTab,
 } from "./site_harness.mjs";
 import { handOffTo } from "../js/write-gate.js";
 
@@ -25,19 +25,20 @@ function shapeshift({ answer = true, confirmWrite = true } = {}) {
   return { shown, ports, onActionConfirm };
 }
 
-const siteDialog = () => AssistantMount.askWrite;
+// The site's own gate (D-158): closed. The chat installs no dialog, so only SHAPESHIFT's can open it.
+const closed = async () => false;
+const siteGate = () => closed;
 
-test("without SHAPESHIFT the site's own dialog asks, once", async () => {
-  const site = await resetTab();
+test("without SHAPESHIFT the gate is closed: a write is declined and no dialog opens", async () => {
+  await resetTab();
   const loaded = await load();
   const actions = await registry();
-  gate.askWrite = siteDialog();
-  const running = asTool(loaded, actions, "hold_room", STAY);
-  const dialog = await nextDialog();
-  assert.equal(openDialogs().length, 1);
-  press(dialog, site.t("assistant.dialog.hold_room.confirm"));
-  assert.equal((await running).status, "succeeded");
+  const before = holdsAndBookings();
+  gate.askWrite = siteGate();
+  const receipt = await asTool(loaded, actions, "hold_room", STAY);
+  assert.equal(receipt.result.code, "DECLINED");
   assert.equal(openDialogs().length, 0);
+  assert.equal(holdsAndBookings(), before);
 });
 
 test("with SHAPESHIFT, a write the model asks for shows ITS dialog and the site shows none", async () => {
@@ -46,7 +47,7 @@ test("with SHAPESHIFT, a write the model asks for shows ITS dialog and the site 
   const actions = await registry();
   const ss = shapeshift();
   const undo = handOffTo(ss.ports);
-  assert.notEqual(gate.askWrite, siteDialog());
+  assert.notEqual(gate.askWrite, siteGate());
   const receipt = await asTool(loaded, actions, "hold_room", STAY);
   assert.equal(receipt.status, "succeeded");
   assert.deepEqual(ss.shown, ["hold_room"]);
@@ -92,28 +93,28 @@ test("No in SHAPESHIFT's dialog holds nothing, shows no site dialog and leaves n
   assert.equal(ledger.take("hold_room", STAY), false);
 });
 
-test("handing back gives the site's own dialog again", async () => {
-  const site = await resetTab();
+test("handing back closes the gate again: the next write is declined", async () => {
+  await resetTab();
   const loaded = await load();
   const actions = await registry();
-  gate.askWrite = siteDialog();
+  gate.askWrite = siteGate();
   const undo = handOffTo(shapeshift().ports);
   undo();
-  assert.equal(gate.askWrite, siteDialog());
-  const running = asTool(loaded, actions, "hold_room", STAY);
-  press(await nextDialog(), site.t("assistant.dialog.hold_room.confirm"));
-  assert.equal((await running).status, "succeeded");
+  assert.equal(gate.askWrite, siteGate());
+  const receipt = await asTool(loaded, actions, "hold_room", STAY);
+  assert.equal(receipt.result.code, "DECLINED");
+  assert.equal(openDialogs().length, 0);
 });
 
-test("SHAPESHIFT with no dialog of its own changes nothing: the site keeps asking", async () => {
+test("SHAPESHIFT with no dialog of its own changes nothing: the gate stays closed", async () => {
   await resetTab();
-  gate.askWrite = siteDialog();
+  gate.askWrite = siteGate();
   for (const ports of [{}, undefined, null, { confirmWrite: "no" }]) {
     const undo = handOffTo(ports);
-    assert.equal(gate.askWrite, siteDialog());
+    assert.equal(gate.askWrite, siteGate());
     assert.equal(typeof undo, "function");
     undo();
-    assert.equal(gate.askWrite, siteDialog());
+    assert.equal(gate.askWrite, siteGate());
   }
 });
 

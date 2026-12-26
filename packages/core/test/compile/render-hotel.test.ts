@@ -65,7 +65,7 @@ describe('room_details from the real hotel spec, flow, contracts and copy', () =
     expect(legal({ ...ROOM, stepFree: 'yes' })).toBe(false);
     const nodes = roomDetailsPlans().flatMap((p) => p.nodes);
     expect(nodes.some((n) => n.c === 'ss-text-block' && n.text === '$data.get_room_details.stepFree')).toBe(true);
-    expect(roomDetailsPlans().flatMap((p) => p.moreDetails)).toEqual(['get_room_details.accessibility']);
+    expect(roomDetailsPlans().flatMap((p) => p.moreDetails)).toEqual([{ path: 'get_room_details.accessibility', term: 'step.details.accessibility' }]);
   });
 
   it('step-free true and false read Yes and No, with the accessibility list counted and listed under More details', () => {
@@ -73,7 +73,9 @@ describe('room_details from the real hotel spec, flow, contracts and copy', () =
     expect(blocks(yes)).toContain('Yes');
     const more = all(yes).find((t) => t.tag === 'ss-more-details');
     expect(more?.attrs['count']).toBe('2');
-    expect(more?.children?.map((c) => c.attrs['text'])).toEqual(['Wide door', 'Grab rails']);
+    // D-98: the list is one review group of term and value lines, so a reader hears what each line is.
+    const lines = (more?.children?.[0]?.props?.['groups'] as { lines: { term: string; value: string }[] }[] | undefined)?.[0]?.lines;
+    expect(lines).toEqual([{ term: 'Accessibility', value: 'Wide door' }, { term: 'Accessibility', value: 'Grab rails' }]);
     expect(blocks(draw({ ...ROOM, stepFree: false }))).toContain('No');
   });
 

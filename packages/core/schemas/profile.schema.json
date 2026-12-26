@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shapeshift.dev/schemas/profile.v1.json",
+  "title": "NeedsProfile v1 (api-contracts.md section 2 and 10A)",
+  "description": "The needs profile as stored on the device, sealed in IndexedDB (profile/store.ts). Every object is closed: an unknown field anywhere makes the profile invalid and onboarding is offered again. At most 2048 bytes as JSON (PROFILE_MAX_BYTES, checked by profile/codec.ts, not expressible here). Holds no name, email, free text or diagnosis. profile/codec.ts parseProfile is the runtime gate and accepts exactly what this accepts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "needs",
+    "updated"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "preset": {
+      "enum": [
+        "screen-reader",
+        "keyboard-fast",
+        "large-simple",
+        "large-simple-hi",
+        "one-step",
+        "one-step-hi",
+        "bright-sun",
+        "one-hand",
+        "second-language",
+        "plain-words",
+        "low-vision-zoom",
+        "high-contrast",
+        "read-aloud",
+        "hands-free-head",
+        "voice-first",
+        "calm"
+      ]
+    },
+    "share": {
+      "type": "boolean"
+    },
+    "updated": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "needs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "perception.visual": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "src"
+          ],
+          "properties": {
+            "value": {
+              "enum": [
+                "full",
+                "low-vision",
+                "none"
+              ]
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
+          }
+        },
+        "perception.auditory": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "src"
+          ],
+          "properties": {
+            "value": {
+              "enum": [
+                "full",
+                "limited",
+                "none"
+              ]
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
+          }
+        },
+        "motor.pointer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "src"
+          ],
+          "properties": {
+            "value": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "a",
+                "b",
+                "errorRate"
+              ],
+              "properties": {
+                "a": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 2000
+                },
+                "b": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 2000
+                },
+                "errorRate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
+          }
+        },
+        "motor.input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "src"
+          ],
+          "properties": {
+            "value": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "enum": [
+                  "keyboard",
+                  "touch",
+                  "voice",
+                  "head",
+                  "switch"
+                ]
+              }
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
+          }
+        },
+        "cognition.chunking": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "src"
+          ],
+          "properties": {
+            "value": {
+              "enum": [
+                "one",
+                "few",
+                "all"
+              ]
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
+          }
+        },
+        "cognition.memory_support": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "src"
+          ],
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
+          }
+        },
+        "language.read": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "src"
+          ],
+          "properties": {
+            "value": {
+              "type": "string",
+              "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
+          }
+        },
+        "literacy.level": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "src"
+          ],
+          "properties": {
+            "value": {
+              "enum": [
+                "standard",
+                "plain"
+              ]
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
+          }
+        },
+        "presentation.text_scale": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "src"
+          ],
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
+          }
+        },
+        "presentation.contrast": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "src"
+          ],
+          "properties": {
+            "value": {
+              "enum": [
+                "normal",
+                "high"
+              ]
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
+          }
+        },
+        "presentation.motion": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "src"
+          ],
+          "properties": {
+            "value": {
+              "enum": [
+                "full",
+                "reduced"
+              ]
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
+          }
+        },
+        "timing.extended": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "src"
+          ],
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
+          }
+        },
+        "confirmation.level": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "src"
+          ],
+          "properties": {
+            "value": {
+              "enum": [
+                "standard",
+                "teach-back"
+              ]
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "src": {
+      "enum": [
+        "user",
+        "measured",
+        "browser"
+      ]
+    }
+  }
+}

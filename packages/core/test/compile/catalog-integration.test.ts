@@ -46,6 +46,7 @@ const examples = {
     headingLevel: 2,
     item: { title: path('$item.name'), lines: [key('step.room.card.price')], button: key('action.choose.label') },
   },
+  'ss-chart': { c: 'ss-chart', caption: k, summary: k, category: k, data: path('$data.q.series'), params: { N1: path('$data.q.total') } },
 } satisfies Record<string, ScreenNode>;
 
 const listFromData = {

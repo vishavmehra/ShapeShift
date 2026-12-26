@@ -1,0 +1,11 @@
+/* Stands in for the host page: paints the theme colours and spaces its own content by the mode gap. */
+body { margin: 0; background: var(--ss-bg); color: var(--ss-fg); font-family: var(--ss-font); font-size: var(--ss-text-base); line-height: var(--ss-line-height); }
+.skip { position: absolute; left: 0; top: -4rem; background: var(--ss-bg); color: var(--ss-fg); padding: 0.5rem; }
+.skip:focus { top: 0; }
+header, main { padding: var(--ss-gap); }
+header { border-block-end: var(--ss-border-width) solid var(--ss-border); }
+.brand, p { margin: 0 0 var(--ss-gap); }
+label, input, button { display: block; margin-block-end: var(--ss-gap); font: inherit; }
+input { min-height: var(--ss-target); border: var(--ss-border-width) solid var(--ss-border); background: var(--ss-bg); color: var(--ss-fg); }
+button { min-height: var(--ss-target); border: var(--ss-border-width) solid var(--ss-border); background: var(--ss-bg); color: var(--ss-fg); }
+:focus-visible { outline: var(--ss-focus-ring) solid var(--ss-focus-color); outline-offset: 2px; }

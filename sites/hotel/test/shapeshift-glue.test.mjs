@@ -77,7 +77,30 @@ test("it gives SHAPESHIFT the booted runtime, the merged copy, the page's origin
   assert.equal(typeof options.copy, "function");
   assert.equal(typeof options.reviewDetails, "function");
   assert.equal(options.pageOrigin, BASE, "an item for any other origin is declined by the engine (D-76)");
-  assert.equal(options.untrackedTurns, true, "the runtime's own chat starts turns the engine cannot see (D-79)");
+  assert.equal(options.untrackedTurns, true, "with no trace bus to read, any confirm is asked (D-79)");
+});
+
+// B-078: the stale-turn guard stays on. "A turn is in flight" is read from the runtime's trace bus, so a write dialog that
+// arrives with no turn running is declined, and the runtime's own chat (which the engine cannot see) still gets its dialogs.
+const run = (trace, phase, id, kind = "run") => trace.dispatchEvent(new CustomEvent("event", { detail: { phase, kind, id } }));
+
+test("B-078: untrackedTurns is true only while a runtime turn is in flight, so the stale-turn guard works", async () => {
+  const site = await resetTab();
+  const core = fakeCore();
+  const trace = new EventTarget();
+  const link = connectShapeshift({ booted: { engine: {}, trace }, core, site, coreCopy });
+  const { options } = core.seen.attach[0];
+  assert.equal(options.untrackedTurns, false, "no turn is running: a dialog now is stale");
+  run(trace, "start", "s1");
+  assert.equal(options.untrackedTurns, true, "the runtime's chat is mid-turn");
+  run(trace, "start", "s2", "model_call");
+  run(trace, "end", "s2", "model_call");
+  assert.equal(options.untrackedTurns, true, "another span ending does not end the turn");
+  run(trace, "end", "s1"); // trace.fail also ends with phase "end"
+  assert.equal(options.untrackedTurns, false, "the turn is over");
+  link.disconnect();
+  run(trace, "start", "s3");
+  assert.equal(options.untrackedTurns, false, "after disconnect the bus is no longer read");
 });
 
 test("options the caller adds cannot replace the site's own parts", async () => {
@@ -146,7 +169,11 @@ test("reviewDetails lists the contract's lines by copy key, every key resolves a
   const [{ table }] = core.seen.copyText;
   for (const [action, effect] of ACTIONS) {
     const lines = options.reviewDetails(itemFor(action, effect, holdId));
-    assert.deepEqual(Object.keys(lines), site.backend.contracts[action].reviewDetails.map((name) => `assistant.label.${name}`), action);
+    // The dialog lists the contract's lines except the slyReads: the guest's name and email never reach it (R6, D-111).
+    const contract = site.backend.contracts[action];
+    const listed = contract.reviewDetails.filter((name) => !contract.slyReads?.includes(name));
+    assert.deepEqual(Object.keys(lines), listed.map((name) => `assistant.label.${name}`), action);
+    for (const name of contract.slyReads ?? []) assert.ok(!(`assistant.label.${name}` in lines), `${action}: ${name} is private`);
     for (const [key, value] of Object.entries(lines)) {
       assert.ok(table.entries.has(key), `${action}: ${key}`);
       assert.equal(typeof value, "string", `${action}: ${key}`);
@@ -225,9 +252,9 @@ test("the hold dialog still says an earlier hold is released, and the booking di
   }
 });
 
-// Not wired yet --------------------------------------------------------------------------------------------
+// Where it is wired ---------------------------------------------------------------------------------------
 
-test("no page loads the glue yet: that waits for the core bundle and the boot composition", () => {
+test("only js/shaped-start.js loads the glue (the home page's chooser starts Site mode through it), and no page does", () => {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = `${dir}/${entry.name}`;
@@ -235,7 +262,7 @@ test("no page loads the glue yet: that waits for the core bundle and the boot co
     return /\.(html|js|mjs|json)$/.test(entry.name) ? [path] : [];
   });
   const users = files(root.replaceAll("\\", "/")).filter((file) => !file.endsWith("js/shapeshift-glue.js") && /shapeshift-glue/.test(readFileSync(file, "utf8")));
-  assert.deepEqual(users, []);
+  assert.deepEqual(users.map((file) => file.slice(root.length)), ["/js/shaped-start.js"]);
 });
 
 test("the glue marks the bundle calls it cannot prove yet", () => {

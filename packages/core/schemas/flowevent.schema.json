@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:shapeshift:schema:flowevent:1",
+  "title": "FlowEvent (api-contracts.md section 4, technical-doc.md section 4.1)",
+  "description": "One entry of the append-only flow log. A personal value is only a { $vault } pointer. What a schema cannot say, an email or phone number inside a plain value, is refused by flow/event-shape.ts (piiLike), which the store runs on every event.",
+  "type": "object",
+  "required": ["id", "t", "type"],
+  "properties": {
+    "id": { "$ref": "#/$defs/shortText" },
+    "t": { "description": "Milliseconds since the session started.", "type": "number", "minimum": 0 },
+    "type": { "enum": ["StepEntered", "FieldAnswered", "ActionRequested", "ReceiptReceived", "AlternativeChosen", "ConciergeProposed", "ModeChanged", "TurnAbandoned", "ReconcileResult"] }
+  },
+  "oneOf": [
+    { "$ref": "#/$defs/StepEntered" },
+    { "$ref": "#/$defs/FieldAnswered" },
+    { "$ref": "#/$defs/ActionRequested" },
+    { "$ref": "#/$defs/ReceiptReceived" },
+    { "$ref": "#/$defs/AlternativeChosen" },
+    { "$ref": "#/$defs/ConciergeProposed" },
+    { "$ref": "#/$defs/ModeChanged" },
+    { "$ref": "#/$defs/TurnAbandoned" },
+    { "$ref": "#/$defs/ReconcileResult" }
+  ],
+  "$defs": {
+    "shortText": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "nat": { "type": "integer", "minimum": 0 },
+    "vaultRef": { "type": "object", "additionalProperties": false, "required": ["$vault"], "properties": { "$vault": { "type": "string" } } },
+    "StepEntered": {
+      "type": "object",
+      "required": ["id", "t", "type", "stepId", "at"],
+      "properties": { "id": true, "t": true, "type": { "const": "StepEntered" }, "stepId": { "$ref": "#/$defs/shortText" }, "at": { "type": "number" } },
+      "additionalProperties": false
+    },
+    "FieldAnswered": {
+      "type": "object",
+      "required": ["id", "t", "type", "field", "value", "via"],
+      "properties": {
+        "id": true, "t": true, "type": { "const": "FieldAnswered" },
+        "field": { "$ref": "#/$defs/shortText" },
+        "value": { "description": "Plain JSON, or a pointer into the vault for a personal field.", "anyOf": [{ "$ref": "#/$defs/vaultRef" }, { "type": "string" }, { "type": "number" }, { "type": "boolean" }, { "type": "array" }, { "type": "null" }, { "type": "object", "not": { "required": ["$vault"] } }] },
+        "via": { "enum": ["touch", "keyboard", "voice", "head", "switch"] }
+      },
+      "additionalProperties": false
+    },
+    "ActionRequested": {
+      "type": "object",
+      "required": ["id", "t", "type", "action", "idemKey"],
+      "properties": { "id": true, "t": true, "type": { "const": "ActionRequested" }, "action": { "$ref": "#/$defs/shortText" }, "idemKey": { "$ref": "#/$defs/shortText" } },
+      "additionalProperties": false
+    },
+    "ReceiptReceived": {
+      "type": "object",
+      "required": ["id", "t", "type", "receipts", "flowEventId"],
+      "properties": {
+        "id": true, "t": true, "type": { "const": "ReceiptReceived" },
+        "flowEventId": { "$ref": "#/$defs/shortText" },
+        "receipts": {
+          "type": "array", "minItems": 1, "maxItems": 16,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["action", "status", "receiptId"],
+            "properties": {
+              "action": { "$ref": "#/$defs/shortText" },
+              "status": { "enum": ["succeeded", "unknown", "not_started", "cancelled", "error"] },
+              "receiptId": { "$ref": "#/$defs/shortText" },
+              "summary": { "description": "Flat, non-personal highlights only.", "type": "object", "additionalProperties": { "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "boolean" }, { "type": "null" }] } }
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "AlternativeChosen": {
+      "type": "object",
+      "required": ["id", "t", "type", "field", "value", "via"],
+      "properties": {
+        "id": true, "t": true, "type": { "const": "AlternativeChosen" },
+        "field": { "$ref": "#/$defs/shortText" },
+        "value": { "description": "One plain value, a date or a count: never a list, an object or a vault pointer, because a personal field is not answered by an alternative.", "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "boolean" }] },
+        "via": { "enum": ["touch", "keyboard", "voice", "head", "switch"] }
+      },
+      "additionalProperties": false
+    },
+    "ConciergeProposed": {
+      "type": "object",
+      "required": ["id", "t", "type", "stepId", "gen"],
+      "properties": { "id": true, "t": true, "type": { "const": "ConciergeProposed" }, "stepId": { "$ref": "#/$defs/shortText" }, "gen": { "$ref": "#/$defs/nat" } },
+      "additionalProperties": false
+    },
+    "ModeChanged": {
+      "type": "object",
+      "required": ["id", "t", "type", "preset"],
+      "properties": { "id": true, "t": true, "type": { "const": "ModeChanged" }, "preset": { "enum": ["screen-reader", "keyboard-fast", "large-simple", "large-simple-hi", "one-step", "one-step-hi", "bright-sun", "one-hand", "second-language", "plain-words", "low-vision-zoom", "high-contrast", "read-aloud", "hands-free-head", "voice-first", "calm"] } },
+      "additionalProperties": false
+    },
+    "TurnAbandoned": {
+      "type": "object",
+      "required": ["id", "t", "type", "gen", "reason"],
+      "properties": { "id": true, "t": true, "type": { "const": "TurnAbandoned" }, "gen": { "$ref": "#/$defs/nat" }, "reason": { "enum": ["timeout", "user"] } },
+      "additionalProperties": false
+    },
+    "ReconcileResult": {
+      "type": "object",
+      "required": ["id", "t", "type", "action", "outcome"],
+      "properties": { "id": true, "t": true, "type": { "const": "ReconcileResult" }, "action": { "$ref": "#/$defs/shortText" }, "outcome": { "enum": ["succeeded", "not_found", "unknown"] } },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,6 +1,6 @@
 // Shared types for the proxy. No logic here.
 
-export type RealProviderId = 'gemini' | 'workers-ai' | 'nebius' | 'nvidia' | 'anthropic';
+export type RealProviderId = 'workers-ai' | 'nebius' | 'nvidia' | 'anthropic';
 export type ProviderId = RealProviderId | 'mock';
 
 // docs/api-contracts.md §10L (alias map). `fallback` inherits the alias's token and temperature caps.
@@ -37,6 +37,7 @@ export interface Limits {
   perDay: number;
   ipMult: number;
   cap: number;
+  testCap?: number; // the share of `cap` a test session (ss_sid marked by ?ss_session=Pn) may use: separate, lower (config.ts TEST_SESSION_CAP); absent = no separate pool
   rpm: number;
   breakerMs: number;
   breakerFails: number;
@@ -45,7 +46,7 @@ export interface Limits {
 export type BreakerView = 'closed' | 'open' | 'half-open';
 export type BeginResult =
   | { ok: true }
-  | { ok: false; reason: 'global' | 'visitor-min' | 'visitor-day' | 'ip' };
+  | { ok: false; reason: 'global' | 'test-global' | 'visitor-min' | 'visitor-day' | 'ip' };
 export type SlotResult = 'ok' | 'busy' | 'open';
 export interface LimiterHealth {
   breaker: Record<string, BreakerView>;
@@ -54,7 +55,7 @@ export interface LimiterHealth {
 
 // The only thing the request handler knows about the Durable Object (or its in-memory twin).
 export interface LimiterPort {
-  begin(a: { visitor: string; ip: string }): Promise<BeginResult>;
+  begin(a: { visitor: string; ip: string; test?: boolean }): Promise<BeginResult>;
   slot(provider: ProviderId, queueMs: number): Promise<SlotResult>;
   report(provider: ProviderId, ok: boolean): Promise<void>;
   // The caller held the half-open probe and ended without a verdict (client left): hand it back.

@@ -161,9 +161,9 @@ const invalid: [string, unknown][] = [
 ];
 
 describe('catalog.schema.json', () => {
-  it('is catalog version 0.3.0', () => {
-    expect(schema.$defs['catalogVersion']?.const).toBe('0.3.0');
-    expect(schema.$id.endsWith(':0.3.0')).toBe(true);
+  it('is catalog version 0.4.0', () => {
+    expect(schema.$defs['catalogVersion']?.const).toBe('0.4.0');
+    expect(schema.$id.endsWith(':0.4.0')).toBe(true);
   });
 
   it('allows exactly the components that are defined', () => {

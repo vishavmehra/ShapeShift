@@ -1,0 +1,69 @@
+DEAF PERSONA AND VOICE-CONTROL TEST SCRIPT (audit.md MP-14, T-142; design-doc.md section 5.3 persona Meera; accessibility.md sections 6, 7 and 8E)
+
+Why this script exists: SHAPESHIFT has an opt-in voice input. A Deaf visitor must never need it, never be made to hear anything, and never lose
+information because a state is only said. A person who controls the page by voice (their own device's voice control, or SHAPESHIFT's Talk
+button) must be able to say what they see. The automated specs prove the code paths; this script is what a person does with the real thing.
+It claims nothing beyond what a log row says (R7). Do not write "compliant" or "accessible to Deaf users" in any row.
+
+Automated cover, so you know what is already proven (run by CI, not by you):
+  tests/voice/voice.pw.ts          describe "Meera (Deaf): no audio-only path, no sound made (T-142)", three engines, fake recognizer
+  tests/e2e/meera-persona.spec.ts  a whole booking in each mode: no speech, no sound, no audio or video element, Read aloud off
+  tests/e2e/live-regions.spec.ts   the voice control and the other chrome write nothing into a live region on a screen change (F11)
+  tests/head/ and tests/voice/     the controls are plain buttons; the status of each state is a line of text
+
+Where to run: the hotel home page, ?shapeshift=on, in each mode (Standard, Large and simple, One step). Chrome and Firefox on Windows;
+Safari on a Mac if you have one. Voice input in this build is English only and hotel only (accessibility.md 8E). Use a build from the
+commit you write in the log (accessibility.md section 8).
+
+Setup for every run
+  1. Turn the computer's sound off or unplug the speakers (no headphones). Turn off any screen reader. Do not wear anything that plays sound.
+  2. Open the page. Do not turn Read aloud on. Do not press Talk yet.
+  3. Write the date, the build (commit hash), the browser and the mode in the log row.
+
+PART A. Meera (Deaf, ISL first): nothing depends on hearing or on speaking
+  A1  Open the page with the sound off. Book a room start to finish by keyboard and mouse only (7.1 order). Expect: every step is complete
+      with no sound; nothing asks you to speak, call, or listen; the confirm dialog asks in words and its two buttons are plain buttons.
+  A2  Find the voice control in the footer strip. Expect: the line "Voice is off." is plain text on the page, and a button "Turn on voice".
+      Expect: no sound, no pop-up and no microphone prompt before you press anything.
+  A3  Press "Turn on voice". Expect: a written line says what happened ("Voice is on. Press Talk, then say what you want." or a written reason
+      it cannot be used, for example "Voice is not available on this device."). Voice off or unavailable must never block the booking.
+  A4  If voice is on: press Talk, say nothing, press Done. Expect: a written line says nothing was heard; no beep. Press "Turn off voice".
+      Expect: "Voice is off." and the buttons Talk and Done are gone.
+  A5  Look at every state the control shows (off, checking, needs a download, downloading, ready, listening, working, blocked, no microphone,
+      not available). Expect: each is a sentence, never only a colour, an icon, a sound or a changing shape. The download shows its size in
+      words and a progress bar that has a name.
+  A6  Hold warning and unknown-outcome screens (let a hold run down until its warning shows). Expect: the warning is
+      written and visible, has a button for more time, and nothing is said aloud.
+  A7  Speech output: the Read aloud switch (ss-speak-toggle, accessibility.md 5.22) is off. Expect: nothing is spoken in any mode until you turn it on, and it
+      is never offered or run in Standard (lean) mode.
+  A8  Captions and text alternatives: wherever the page has audio or video (the hotel has none), there is a transcript. Expect: none found,
+      and the log says "none present", not "captioned".
+  Pass for Part A: you finished a booking in each mode and never needed sound, voice or a phone call, and no state was sound-only.
+
+PART B. A person who controls the page by voice (the device's own voice control, and SHAPESHIFT's Talk)
+  B1  Device voice control (Windows Voice Access in Edge, macOS Voice Control in Safari, Dragon if you have it; spot check, accessibility.md 6).
+      Say the visible name of each button on the stay, room, details and review screens, for example "Click Show rooms", "Click Book this
+      room". Expect: the control named is the control pressed (label in name, WCAG 2.5.3). If a number overlay is used, every button has a number.
+  B2  Say "Click Turn on voice" with the device's voice control. Expect: the control opens its written status. SHAPESHIFT's voice and the
+      device's voice control can both be on; note any clash in the log (two programs hearing the same words).
+  B3  SHAPESHIFT's own Talk (English, a quiet room, a real microphone): press Talk, say the name of a button on the screen, press Done.
+      Expect: a written line names what it heard; a plain button is pressed through the same path as a click. Say a word that matches two
+      buttons: Expect "Did you mean A or B?" in text with Yes and No buttons, and no press until you answer.
+  B4  On the review screen press Book (by voice or by hand). Expect: the runtime's confirmation dialog opens and nothing is booked yet. In the
+      dialog, a Talk button is inside it. Say "confirm" or the accept button's own words. Expect: one booking, once. Say "no" or "cancel":
+      nothing is booked and the dialog closes. Saying a bare "yes" inside a longer sentence must not confirm.
+  B5  Say something unrelated ("what is the weather"). Expect: a written "Sorry, I did not catch that" and nothing is pressed.
+  B6  Block the microphone in the browser's site settings, press Talk. Expect: a written line "The microphone is blocked." with the way
+      back in ("Turn on voice" again). Allow it again; Talk works.
+  B7  Change screens while it is listening. Expect: listening stops, nothing said about the old screen acts on the new one.
+  B8  Privacy check: with the browser's network panel open, say a few words. Expect: no request carries audio; the only voice files fetched
+      are from this site's own address, once, when you asked for a download. The privacy page (privacy) says the same in words.
+  Pass for Part B: every written state matched what happened; a spoken word never pressed anything but the control it named; a write was never
+  done without the confirmation dialog's own words.
+
+Log one row per run in the manual test log (accessibility.md section 8): Date | Build | Test (A or B, step numbers, mode) | AT or Browser | Result
+(pass, fail, partial) | Issues (the screen and what was said or shown). Anything that failed is a bug entry, not a note.
+
+NOT covered here (needs the user or a real device): a real camera for the head pointer, a real microphone in a noisy room, Hindi voice (voice is
+English only in P0), and a sign-language review of the plain wording (design-doc.md section 5.3 names ISL as Meera's first language: the plain
+text is written for reading, and an ISL reader's review is open).

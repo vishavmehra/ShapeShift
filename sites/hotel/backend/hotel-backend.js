@@ -145,7 +145,8 @@ export function createHotelBackend({ hotel, rooms, glossary, copy, store, clock 
         pricePerNight: r.pricePerNight,
         maxGuests: r.maxGuests,
       }));
-      return { count: list.length, rooms: list };
+      const nearestDates = list.length === 0 ? nearestFreeDates({ checkIn, nights, guests }).map((day) => ({ checkIn: day })) : [];
+      return { count: list.length, rooms: list, nearestDates };
     },
 
     get_room_details(args) {
@@ -232,15 +233,19 @@ export function createHotelBackend({ hotel, rooms, glossary, copy, store, clock 
         const bookingId = nextId(state, "booking", hotel.bookingPrefix, hotel.bookingSeqStart);
         state.holds[holdId].state = "booked";
         state.byHold[holdId] = bookingId;
-        state.bookings[bookingId] = { holdId, room: roomId, checkIn, nights, guests, total };
-        return { bookingId, total, status: "confirmed" };
+        const status = "confirmed";
+        state.bookings[bookingId] = { holdId, room: roomId, checkIn, nights, guests, total, status };
+        return { bookingId, total, status };
       });
     },
 
     find_booking(args) {
       const { holdId } = parse("find_booking", args);
-      const bookingId = (store.load() ?? freshState()).byHold[holdId];
-      return bookingId ? { found: true, bookingId } : { found: false };
+      const state = store.load() ?? freshState();
+      const bookingId = state.byHold[holdId];
+      const stored = bookingId ? state.bookings[bookingId] : undefined;
+      // What was stored, never a guess: a booking saved before status was kept answers without one.
+      return stored ? { found: true, bookingId, total: stored.total, ...(stored.status ? { status: stored.status } : {}) } : { found: false };
     },
   };
 

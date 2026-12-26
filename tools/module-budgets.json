@@ -1,0 +1,33 @@
+{
+  "note": "Line budget per module of packages/core/src: the .ts lines of the whole folder, or of one file at the top (boot.ts). A ceiling, not a target: raising a number needs a row in docs/decisions.md. Checked by tools/check-filesize.mjs. First numbers: the doc budget of architecture.md 21 where the folder fits it, else the size measured 2026-12-24 plus 10 percent, rounded up to 50 (lead decision 2026-12-24, option B).",
+  "budgets": {
+    "audit": 1050,
+    "boot.ts": 150,
+    "catalog": 5250,
+    "compile": 2200,
+    "concierge": 1100,
+    "config": 400,
+    "controller": 600,
+    "cruse": 400,
+    "data": 200,
+    "debug": 880,
+    "derive": 250,
+    "dom": 100,
+    "flow": 2350,
+    "headless.ts": 50,
+    "index.ts": 100,
+    "input": 4900,
+    "layout": 1100,
+    "migrate": 150,
+    "obs": 250,
+    "onboarding": 600,
+    "output": 550,
+    "ports": 1750,
+    "profile": 450,
+    "shell": 4420,
+    "steward": 200,
+    "text": 600,
+    "types": 1250,
+    "vault": 120
+  }
+}

@@ -183,3 +183,36 @@ describe('against the runtime\'s fail-open requestConsent (engine.js:185)', () =
     expect(await engine.requestConsent(info())).toBe('decline');
   });
 });
+
+describe('a refusal with a reason (D-106)', () => {
+  const WHY = 'Your request is too long. Shorten it and try again.';
+
+  it('throws the site\'s words so they reach the agent: no card, no runtime card, no allow', async () => {
+    const presenter = vi.fn<ConsentPresenter>(async () => true);
+    const fallback = vi.fn<RuntimeConsentHandler>(async () => 'allow');
+    const handler = make({ presenter, fallback, refuse: () => WHY });
+    await expect(handler(info())).rejects.toThrow(WHY);
+    expect(presenter).not.toHaveBeenCalled();
+    expect(fallback).not.toHaveBeenCalled();
+  });
+
+  it('undefined goes on to the card, which the visitor answers as before', async () => {
+    const presenter = vi.fn<ConsentPresenter>(async () => true);
+    expect(await make({ presenter, refuse: () => undefined })(info())).toBe('allow');
+    expect(presenter).toHaveBeenCalledTimes(1);
+  });
+
+  it('a refuse that itself throws refuses too: never an allow', async () => {
+    const presenter = vi.fn<ConsentPresenter>(async () => true);
+    const handler = make({ presenter, refuse: () => { throw new Error('check broke'); } });
+    await expect(handler(info())).rejects.toThrow('check broke');
+    expect(presenter).not.toHaveBeenCalled();
+  });
+
+  it('is asked with the whole request, and a visitor saying No is still a decline', async () => {
+    const seen: RuntimeConsentInfo[] = [];
+    const handler = make({ presenter: async () => false, refuse: (i) => (seen.push(i), undefined) });
+    expect(await handler(info('hello'))).toBe('decline');
+    expect(seen[0]?.requestText).toBe('hello');
+  });
+});

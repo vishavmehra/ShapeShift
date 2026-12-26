@@ -85,8 +85,19 @@ export interface DisplayEnv {
 }
 
 /**
+ * The locked term a string stands for: its id (own keys only: a value like "toString" is text, not a term), or text
+ * that EXACTLY equals a term's English wording. A site backend answers the English wording (agents read that data),
+ * so a Hindi screen maps it back to the id and shows the Hindi column (content.md 10A, B13-F10). Exact only: no
+ * trimming, no case folding, no fuzzy match, so text that is merely like a term is shown as written.
+ */
+export function lockedTermOf(glossary: Glossary, v: string): string | undefined {
+  if (Object.hasOwn(glossary.locked, v)) return v;
+  return Object.entries(glossary.locked).find(([, strings]) => strings.en === v)?.[0];
+}
+
+/**
  * A bound value as one line of text (D-99). Strings are shown as written (a control or format
- * character is shown by its code, never hidden), except a locked-term id
+ * character is shown by its code, never hidden), except a locked-term id or its exact English wording
  * (shown from the glossary only, I4) and an ISO date (formatted for the locale). A boolean is
  * Yes or No, an absent or null value is "Not stated", and a price needs a number and its
  * currency. Any other shape (an object, a list) is a fault that names the field.
@@ -94,9 +105,8 @@ export interface DisplayEnv {
 export function displayOf(v: JsonValue | undefined, leaf: string, env: DisplayEnv, price = false): string {
   if (price && typeof v !== 'number') return fault(`price ${leaf} is not a number`);
   if (typeof v === 'string') {
-    if (Object.hasOwn(env.glossary.locked, v)) { // own keys only: a value like "toString" is text, not a term
-      return formatValue('T', v, env.locale, env.glossary) ?? fault(`no glossary text for ${leaf}`);
-    }
+    const term = lockedTermOf(env.glossary, v);
+    if (term !== undefined) return formatValue('T', term, env.locale, env.glossary) ?? fault(`no glossary text for ${leaf}`);
     if (ISO_DATE.test(v)) return formatValue('D', { date: v }, env.locale, env.glossary) ?? fault(`bad date at ${leaf}`);
     return visible(v); // shown as written, so nothing in it may be invisible (S3, D-78)
   }

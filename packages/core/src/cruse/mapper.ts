@@ -51,7 +51,7 @@ export function mapPeer(input: PeerInput, ctx: MapContext): MappedPeer {
   const unadapted = UNADAPTED_KINDS.filter((k) => r.unadapted.has(k));
   const data: PeerData = { name: name(input), blocks: r.blocks, more: r.more, options: r.options };
   const plan: ScreenPlan = {
-    v: 1,
+    v: 2,
     catalog: ctx.catalog,
     step: ctx.step,
     class: ctx.class,

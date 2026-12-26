@@ -1,0 +1,73 @@
+/*
+ * ss-speak-toggle: a checkbox in its label, then Stop and Repeat buttons, then one sentence when there is no voice.
+ * Tokens only (tokens.css). The label is the whole target: at least --ss-target high. Nothing here animates.
+ * The state is never colour alone: the native checkbox draws a tick, which forced colours keep, and "Stop reading"
+ * and "Repeat" only exist while speech is on.
+ */
+ss-speak-toggle {
+  display: block;
+  box-sizing: border-box;
+  max-inline-size: var(--ss-max-line);
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+  color: var(--ss-fg);
+}
+
+/* Author `display: block` beats the UA's [hidden] rule, so say it again. */
+ss-speak-toggle[hidden],
+ss-speak-toggle .ss-speak-actions[hidden],
+ss-speak-toggle .ss-speak-note[hidden],
+ss-button[data-ss-read-block][hidden] {
+  display: none; /* the last one: ss-button is `display: contents`, which also beats [hidden] (output/block-readers.ts) */
+}
+
+ss-speak-toggle .ss-speak-switch {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--ss-gap);
+  min-block-size: var(--ss-target);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+ss-speak-toggle .ss-speak-switch > input {
+  font: inherit; /* a form control ignores the page font size, and 1.5em must follow the mode */
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 1.5em;
+  block-size: 1.5em;
+  margin: 0;
+  accent-color: var(--ss-accent);
+}
+
+ss-speak-toggle .ss-speak-switch > span {
+  overflow-wrap: anywhere; /* 320 px reflow (SC 1.4.10) */
+}
+
+ss-speak-toggle .ss-speak-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ss-gap);
+  margin-block-start: var(--ss-gap);
+}
+
+ss-speak-toggle .ss-speak-note {
+  margin: var(--ss-gap) 0 0;
+  color: var(--ss-muted);
+  overflow-wrap: anywhere;
+}
+
+/* The ring goes on the whole label, the real target. Without :has() the checkbox keeps its own native focus ring,
+   so there is never a state with no ring. */
+@supports selector(:has(*)) {
+  ss-speak-toggle .ss-speak-switch:has(input:focus-visible) {
+    outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+    outline-offset: var(--ss-focus-ring);
+  }
+
+  ss-speak-toggle .ss-speak-switch > input:focus-visible {
+    outline: none;
+  }
+}

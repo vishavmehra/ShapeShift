@@ -12,42 +12,84 @@
 # worker from this origin (worker-src), calls the model proxy at /llm/v1 (connect-src self) and makes HTML only
 # through its Trusted Types policy agentify-website. SHAPESHIFT's audit sandbox makes one more Trusted Types
 # policy, ss-audit-axe, which accepts only the same-origin audit-axe.js URL (D-77), so every rule that enforces
-# Trusted Types lists both names. No third-party origin is allowed anywhere: a visitor who
-# adds a key for another router (openrouter.ai) is blocked by connect-src until the owner allows that origin.
+# Trusted Types lists both names.
+#
+# Bring your own key (D-104, D-104a; spec section 4, static BYOK): the runtime sends a key it recognises, and its
+# Connect buttons, straight to that key's provider, so connect-src names exactly the seven providers the runtime panel
+# has a button for, and no other origin. script-src stays self, so no third-party script can read the key. frame-src
+# and every other directive are unchanged. No forwarder is built. The bridge rule below keeps connect-src self: no
+# key is used there.
+#
+# The opt-in head pointer (D-26, D-151) runs MediaPipe's WebAssembly on the page, so script-src also has
+# 'wasm-unsafe-eval' (WebAssembly only; it does not allow eval or new Function, and tools/check-no-eval.mjs still
+# fails a bundle that has them) on the pages that can load the voice or head chunks, and on no other page (T-157,
+# D-151): today that is the home page (/ and /index*), the only page that loads js/shaped.js; test/headers.test.mjs
+# reads each page's scripts to find those pages, so a page that gains the engine fails until its rule has the keyword.
+# The other pages keep script-src 'self'. Its chunk makes MediaPipe's loader script through the Trusted Types policy ss-head, and
+# the voice chunk starts its Worker through ss-voice; both accept only a same-origin URL, and both names are listed on
+# every rule that enforces Trusted Types and has a page. connect-src is untouched: MediaPipe posts usage metrics to
+# odml.pa.googleapis.com when a task closes and has no switch for it, and only connect-src stops that (D-154,
+# tools/test/head-csp.test.mjs). The voice worker's own script carries no policy of its own (no rule matches it).
 
 # Pages
 /
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe ss-head ss-voice
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(self)
   X-Content-Type-Options: nosniff
 /index*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe ss-head ss-voice
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(self)
   X-Content-Type-Options: nosniff
 /room*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe ss-head ss-voice
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(self)
   X-Content-Type-Options: nosniff
 /book*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe ss-head ss-voice
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(self)
   X-Content-Type-Options: nosniff
 /review*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe ss-head ss-voice
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(self)
   X-Content-Type-Options: nosniff
 /confirmation*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe ss-head ss-voice
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(self)
   X-Content-Type-Options: nosniff
 /find-booking*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe ss-head ss-voice
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(self)
+  X-Content-Type-Options: nosniff
+/help*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe ss-head ss-voice
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(self)
+  X-Content-Type-Options: nosniff
+# The public evidence pages (conformance, accessibility, licences, privacy) run no script, but a test requires every page to carry the one page policy.
+/conformance*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe ss-head ss-voice
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(self)
+  X-Content-Type-Options: nosniff
+/accessibility*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe ss-head ss-voice
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(self)
+  X-Content-Type-Options: nosniff
+/licenses*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe ss-head ss-voice
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(self)
+  X-Content-Type-Options: nosniff
+/privacy*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://api.anthropic.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types agentify-website ss-audit-axe ss-head ss-voice
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(self)
   X-Content-Type-Options: nosniff
@@ -77,3 +119,16 @@
   Access-Control-Allow-Origin: *
 /.well-known/nsdeploy-agent.json
   Access-Control-Allow-Origin: *
+
+# Caching (docs/performance.md 9D; gap D-PF-9D-HTML). The engine files under /shapeshift/ keep fixed names (the
+# audit sandbox's Trusted Types policy accepts only .../shapeshift.js and .../audit-axe.js, D-77), so they cannot be
+# cached "immutable" yet: they are revalidated on every visit (ETag), and a deploy shows at once. They become
+# `public, max-age=31536000, immutable` when their names carry a content hash (scratchpad/integration/b10-ci-hygiene/hashing-plan.txt).
+# Shipped plans and attestations may be a few minutes old, so a rebuild reaches visitors within five minutes.
+# HTML pages are left to Cloudflare Pages' own default (revalidate on every visit); no rule here sets Cache-Control for them.
+# VERIFY IN CLOUDFLARE: a Pages asset without a Cache-Control rule is served with `public, max-age=0, must-revalidate`.
+# No URL may match two rules that set Cache-Control (the values would be joined with a comma): these two do not overlap.
+/shapeshift/*
+  Cache-Control: no-cache
+/attest/*
+  Cache-Control: public, max-age=300

@@ -1,0 +1,286 @@
+# CI, the browser suites (docs/architecture.md §23). The jobs that drive a real engine, split out of ci.yml so each file stays under the
+# 450-line limit (R12); the triggers, permissions and action pins are the same. Jobs: components (catalog, audit and render specs plus the
+# speech, one-step, onboarding, i18n and concierge suites, one leg per engine), a11y-semantics (roles, names and descriptions in three
+# engines, after a site build), voice (three engines; the Chromium leg fetches the Moonshine model first), fault (the fault matrix,
+# Chromium), regression (the pinned booking snapshots, Chromium) and head (the head pointer, Chromium, fake camera).
+# The job names are unchanged by the move, so a required status check keeps matching. Its concurrency group is its own: sharing ci.yml's
+# would let the two workflows cancel each other.
+# Actions are pinned by full commit SHA (docs/dependencies.md §7, §12D). The tag is in the comment.
+name: browsers
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browsers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  components:
+    name: components (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    # 3b5c0f0: the apt step of `playwright install --with-deps webkit` took 17 minutes on a slow mirror
+    # (140 MB at 141 kB/s) and the leg hit the old 20-minute limit while its tests were passing.
+    timeout-minutes: 60 # 35 before test:speech, test:one-step and test:onboarding joined the leg, 50 before test:i18n and test:concierge
+    # One leg per engine: the full catalog suite takes about 8 minutes on one machine, so the
+    # three engines run in parallel and each installs only its own browser.
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.project }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npx playwright install --with-deps ${{ matrix.project }}
+
+      # Catalog component specs. Each config builds its own fixture bundle.
+      - run: npm run test:catalog -- --project=${{ matrix.project }}
+
+      # Keyboard adapter and intent bus on the real catalog (file:// fixture, no server). Like the steps
+      # below, it runs even when an earlier step failed, so every result shows.
+      - run: npm run test:input -- --project=${{ matrix.project }}
+        if: ${{ !cancelled() }}
+
+      # Render, mount and commit with the real catalog (compile/render.pw.ts). Like the audit step
+      # below, it runs even when an earlier step failed, so every result shows.
+      - run: npm run test:render -- --project=${{ matrix.project }}
+        if: ${{ !cancelled() }}
+
+      # Sandbox audit specs (iframe + self-hosted axe-core), one engine per leg. Runs even when an
+      # earlier step failed, so every result shows.
+      - run: npm run test:audit -- --project=${{ matrix.project }}
+        if: ${{ !cancelled() }}
+
+      # The other three-engine fixture suites. Each config builds its own fixture; none needs the site build or the
+      # pinned clone. Speech output (the keyboard path, axe in every mode, no speech in lean mode; the real
+      # speechSynthesis spec says why it skips when an engine has no device-local voice), one-step and progress
+      # components, and the visitor control surface (onboarding by preview, My settings, Forget me; it serves its own
+      # page over http on SS_ONBOARDING_PORT, 8793).
+      - run: npm run test:speech -- --project=${{ matrix.project }}
+        if: ${{ !cancelled() }}
+      - run: npm run test:one-step -- --project=${{ matrix.project }}
+        if: ${{ !cancelled() }}
+      - run: npm run test:onboarding -- --project=${{ matrix.project }}
+        if: ${{ !cancelled() }}
+
+      # Two more fixture suites, no site build and no pinned clone: the Hindi render proof (tests/i18n) and the
+      # Concierge output path with a fake turn (tests/concierge: axe in every mode, streaming, no unlisted number or
+      # markup reaching the page).
+      - run: npm run test:i18n -- --project=${{ matrix.project }}
+        if: ${{ !cancelled() }}
+      - run: npm run test:concierge -- --project=${{ matrix.project }}
+        if: ${{ !cancelled() }}
+
+  # Accessibility semantics in three engines (tests/a11y-semantics; docs/testing.md 8.5, the items a script can decide).
+  # Its booking specs drive the real hotel on a local server (SS_A11Y_PORT, 10760), so this job needs the site build
+  # and the pinned clone, which the components legs do not have. It decides roles, names and descriptions from the
+  # DOM only; what a screen reader says stays a VERIFY IN SCREEN READER item (sr-macos.yml).
+  a11y-semantics:
+    name: a11y semantics (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Fetch the pinned agentic-web commit
+        run: |
+          bash tools/fetch-upstream.sh "$RUNNER_TEMP/agentic-web"
+          echo "AGENTIC_WEB_CLONE=$RUNNER_TEMP/agentic-web" >> "$GITHUB_ENV"
+
+      - run: npm ci
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.project }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npx playwright install --with-deps ${{ matrix.project }}
+
+      - run: npm run sites:build
+
+      - run: npm run test:a11y-semantics -- --project=${{ matrix.project }}
+
+  # Voice in three engines (tests/voice). voice.pw.ts runs everywhere with a fake recognizer; voice-chunk.pw.ts runs the
+  # built chunk, its worker and the Moonshine model in Chromium only (fake microphone is a Chromium switch). The model
+  # files are fetched as their own step in the Chromium leg (checked against tools/models.lock.json, SHA-256), so a
+  # failed download fails the job; left to the suite's global setup, the chunk specs would skip and the job would be green.
+  # VERIFY IN GITHUB ACTIONS: the runner reaches the lock file's hosts, and the Chromium leg's model specs run, not skip.
+  voice:
+    name: voice (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # models/ is git-ignored; the fetch script keeps what is there when its hash still matches the lock.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ matrix.project == 'chromium' }}
+        with:
+          path: models
+          key: models-voice-${{ hashFiles('tools/models.lock.json') }}
+
+      - run: node tools/fetch-models.mjs --feature voice
+        if: ${{ matrix.project == 'chromium' }}
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.project }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npx playwright install --with-deps ${{ matrix.project }}
+
+      - run: npm run test:voice -- --project=${{ matrix.project }}
+
+  # docs/testing.md section 11: fault injection blocks the merge. One spec per fault of docs/bugs.md 4B
+  # (tests/fault, hotel only, Chromium); each asserts the booking still completes or fails safe and that no
+  # tap asks a model. retries is 0 in the config: a flaky fault test is a bug, not noise.
+  fault:
+    name: fault matrix (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Fetch the pinned agentic-web commit
+        run: |
+          bash tools/fetch-upstream.sh "$RUNNER_TEMP/agentic-web"
+          echo "AGENTIC_WEB_CLONE=$RUNNER_TEMP/agentic-web" >> "$GITHUB_ENV"
+
+      - run: npm ci
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('package-lock.json') }}
+
+      - run: npx playwright install --with-deps chromium
+
+      # The hotel loads /shapeshift/*, which is generated and gitignored.
+      - run: npm run sites:build
+
+      # tests/fault/playwright.config.ts starts the static server on its own port (SS_FAULT_PORT, 10710).
+      - run: npm run fault
+
+  # docs/testing.md sections 9 and 13: the pinned snapshots of the hotel booking's screens and of the gate
+  # journey (tests/regression, Chromium). The clock, data, time zone, locale and viewport are pinned in the
+  # config, so a changed byte is a real change. Snapshots are rewritten only with REGRESSION_UPDATE=1, never in CI.
+  regression:
+    name: regression snapshots (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Fetch the pinned agentic-web commit
+        run: |
+          bash tools/fetch-upstream.sh "$RUNNER_TEMP/agentic-web"
+          echo "AGENTIC_WEB_CLONE=$RUNNER_TEMP/agentic-web" >> "$GITHUB_ENV"
+
+      - run: npm ci
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('package-lock.json') }}
+
+      - run: npx playwright install --with-deps chromium
+
+      - run: npm run sites:build
+
+      # tests/regression/playwright.config.ts starts the static server on its own port (SS_REGRESSION_PORT, 10720).
+      - run: npm run regression
+
+  # The head pointer in a real Chromium with a fake camera (tests/head; docs/testing.md 11). Chromium only: the fake
+  # camera flag is a Chromium switch, and the config lists Firefox and WebKit only so a run says why they are skipped.
+  # The model and WASM files are fetched here as their own step (checked against tools/models.lock.json, SHA-256), so a
+  # failed download fails the job; left to the suite's global setup it would skip the specs and the job would be green.
+  # VERIFY IN GITHUB ACTIONS: the runner reaches storage.googleapis.com and cdn.jsdelivr.net (the lock file's hosts).
+  head:
+    name: head pointer (Chromium, fake camera)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # models/ is git-ignored; the fetch script keeps what is there when its hash still matches the lock.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: models
+          key: models-head-${{ hashFiles('tools/models.lock.json') }}
+
+      - run: node tools/fetch-models.mjs --feature head
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('package-lock.json') }}
+
+      - run: npx playwright install --with-deps chromium
+
+      - run: npm run test:head -- --project=chromium

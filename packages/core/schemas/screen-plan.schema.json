@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:shapeshift:schema:screen-plan:1",
-  "title": "ScreenPlan v1 (api-contracts.md section 5)",
+  "$id": "urn:shapeshift:schema:screen-plan:2",
+  "title": "ScreenPlan v2 (api-contracts.md section 5; v2 = MoreDetail entries, D-98)",
   "description": "Envelope only. Node shapes come from the catalog schema, registered under the alias key urn:shapeshift:schema:catalog (compile/validators-runtime.ts), so a catalog version bump never edits this file. The 4 KB size limit, page.index < page.count and planHash live in the compiler.",
   "type": "object",
   "properties": {
-    "v": { "const": 1 },
+    "v": { "const": 2 },
     "catalog": { "description": "Catalog version the plan is pinned to: the version in catalog.schema.json $id (D-72), for example 0.3.0. A mismatch with the loaded catalog forces a re-solve.", "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
     "step": { "description": "FlowGraph step id.", "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$" },
     "class": { "enum": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10"] },
@@ -15,10 +15,23 @@
       "items": { "$ref": "urn:shapeshift:schema:catalog#/$defs/node" }
     },
     "moreDetails": {
-      "description": "Data field paths under More details (invariant I6).",
+      "description": "Data fields under More details (invariant I6, D-98): a data path, or a path with the copy key that names it (drawn as a term/value line).",
       "type": "array",
       "uniqueItems": true,
-      "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)*$" }
+      "items": {
+        "oneOf": [
+          { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)*$" },
+          {
+            "type": "object",
+            "properties": {
+              "path": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)*$" },
+              "term": { "$ref": "urn:shapeshift:schema:catalog#/$defs/copyKey" }
+            },
+            "required": ["path", "term"],
+            "additionalProperties": false
+          }
+        ]
+      }
     },
     "page": {
       "description": "Where this screen sits in a step the solver split (D-64). Absent for an unsplit step. index < count is checked in code (compile/validate.ts).",

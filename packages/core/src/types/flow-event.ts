@@ -42,6 +42,18 @@ export interface ReceiptReceived extends FlowEventBase {
   readonly flowEventId: Uuid;
 }
 
+/**
+ * The visitor took one of the nearest alternatives an empty choice offered (design-doc §18, T-742): the answer of one
+ * earlier field is replaced and the flow goes back to the step that asks it, with the other answers kept. A plain
+ * value only (a date, a count): a personal field is never answered this way.
+ */
+export interface AlternativeChosen extends FlowEventBase {
+  readonly type: 'AlternativeChosen';
+  readonly field: string;
+  readonly value: string | number | boolean;
+  readonly via: InputModality;
+}
+
 export interface ConciergeProposed extends FlowEventBase {
   readonly type: 'ConciergeProposed';
   readonly stepId: StepId;
@@ -75,6 +87,7 @@ export type FlowEvent =
   | FieldAnswered
   | ActionRequested
   | ReceiptReceived
+  | AlternativeChosen
   | ConciergeProposed
   | ModeChanged
   | TurnAbandoned

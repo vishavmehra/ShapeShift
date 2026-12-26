@@ -5,14 +5,14 @@
       "name": "seabreeze_hotel",
       "front_man": "seabreeze_assistant",
       "hocon": "./seabreeze_hotel.network.json",
-      "description": "Ask about rooms, prices, fees and access features, check which rooms are free, and hold a room for a few minutes.",
+      "description": "Ask about rooms, prices, fees and access features, and check which rooms are free. Holding and booking a room are done on the site's own booking steps.",
       "tags": [
         "agentified-website"
       ],
       "sample_queries": [
         "Which room has step-free access, and what does each room cost per night?",
         "Is a room free for two guests for two nights from 20 March 2027?",
-        "Hold the Garden room for two guests for two nights from 10 April 2027.",
+        "What would the Garden room cost for two guests for two nights from 10 April 2027?",
         "What time is check-in and check-out, and are taxes included?"
       ]
     }
@@ -21,7 +21,7 @@
     "base_url": "/llm/v1",
     "publisher_funded": true,
     "mock": false,
-    "byok_router": "https://openrouter.ai/api/v1"
+    "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [],
   "peer_policy": {
@@ -74,10 +74,6 @@
       "get_room_details",
       "get_policies",
       "quote_stay",
-      "hold_room",
-      "release_hold",
-      "extend_hold",
-      "book_room",
       "find_booking"
     ]
   }

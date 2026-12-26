@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Head pointer proof page</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; color: #000; font: 16px sans-serif; }
+  button { position: absolute; left: 40px; width: 200px; height: 48px; }
+  x-btn { display: contents; }
+  #plain { top: 20px; }
+  #inner { top: 90px; }
+  #inert-btn { top: 160px; }
+  #off { top: 230px; }
+  #aria-off { top: 300px; }
+  dialog { width: 360px; padding: 24px; background: #fff; color: #000; border: 3px solid #000; }
+  dialog button { position: static; width: 140px; margin-right: 16px; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Head pointer proof page</h1>
+  <button id="plain" type="button">Plain</button>
+  <x-btn><button id="inner" type="button">In a host with no box</button></x-btn>
+  <div inert><button id="inert-btn" type="button">Inert</button></div>
+  <button id="off" type="button" disabled>Disabled</button>
+  <button id="aria-off" type="button" aria-disabled="true">Aria disabled</button>
+</main>
+<dialog id="dlg">
+  <h2>Confirm</h2>
+  <p>Make this change?</p>
+  <button id="no" type="button">No</button>
+  <button id="yes" type="button" data-ss-no-dwell>Yes</button>
+</dialog>
+<script type="module" src="/dist/page.js"></script>
+</body>
+</html>

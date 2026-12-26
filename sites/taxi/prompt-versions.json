@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "network": "harbour_taxis",
+  "front": "taxi-dispatcher v4",
+  "prompts": {
+    "fare_agent": "taxi-fare v3",
+    "taxi_dispatcher": "taxi-dispatcher v4"
+  }
+}

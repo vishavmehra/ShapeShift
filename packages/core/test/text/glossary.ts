@@ -2,6 +2,7 @@
 import type { Glossary } from '../../src/types';
 
 export const glossary: Glossary = {
+  version: 1,
   names: {
     garden: { en: 'Garden room', hi: 'Garden room' },
     harbour: { en: 'Harbour suite', hi: 'Harbour suite' },

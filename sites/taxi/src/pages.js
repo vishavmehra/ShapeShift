@@ -2,6 +2,7 @@
 // content that depends on the visitor's ride is filled in by js/*.js and starts hidden.
 import { confirmDialog, errorSummary, esc, field, layout, slip } from "./layout.js";
 import { assistantSection } from "./assistant-section.js";
+import { shapedSection } from "./shaped-section.js";
 
 const option = (value, text) => `<option value="${esc(value)}">${esc(text)}</option>`;
 const select = (id, options, extra = "") => `<select id="${id}" name="${id}"${extra}>${options.join("")}</select>`;
@@ -54,13 +55,15 @@ ${rideForm(ctx)}
 ${slip(ctx, { caption: t("fares.caption", { P1: ctx.name(from), P2: ctx.name(to) }), fare, id: "example" })}
 </section>
 </div>
+${shapedSection(ctx)}
 <section aria-labelledby="know-h">
 <h2 id="know-h">${esc(t("know.title"))}</h2>
 <ul class="facts">${know}</ul>
 <p>${esc(t("know.find"))} <a href="booking.html">${esc(t("know.find.link"))}</a></p>
+<p>${esc(t("know.help"))} <a href="help.html">${esc(t("know.help.link"))}</a></p>
 </section>
 ${assistantSection(ctx)}`;
-  return layout(ctx, { file: "index.html", title: t("home.title"), page: "home", script: ["request", "assistant"], styles: ["assistant"], main });
+  return layout(ctx, { file: "index.html", title: t("home.title"), page: "home", script: ["request", "assistant", "shaped"], styles: ["assistant", "shaped"], main });
 }
 
 export function quote(ctx) {
@@ -75,6 +78,7 @@ ${errorSummary(ctx, `<p id="error-links" hidden><a href="booking.html">${esc(t("
 <dl class="facts-list">
 ${row("quote.label.from", "q-from")}${row("quote.label.to", "q-to")}${row("quote.label.pickup", "q-pickup")}${row("quote.label.passengers", "q-passengers")}${row("quote.label.vehicle", "q-vehicle")}
 </dl>
+<img id="q-vehicle-img" class="vehicle-art" src="img/vehicle-standard.svg" alt="" width="240" height="100">
 </section>
 <section aria-labelledby="fare-h">
 <h2 id="fare-h">${esc(t("quote.fare.title"))}</h2>

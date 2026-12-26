@@ -197,6 +197,16 @@ describe('which confirms may ask (D-76, D-79)', () => {
     expect(await t.ask(home)).toBe(true);
     expect(await t.ask(peer)).toBe(false);
   });
+
+  it('untrackedTurns as a function is read at each confirm (B-078): a dialog with no turn running is stale, one during a turn is asked', async () => {
+    let running = false;
+    const t = wire({ untrackedTurns: () => running });
+    expect(await t.ask(home)).toBe(false); // no turn is running: stale, declined
+    running = true;
+    expect(await t.ask(home)).toBe(true);
+    running = false;
+    expect(await t.ask(home)).toBe(false); // read again, not once at attach
+  });
 });
 
 describe('the whole path through the ports (fake runtime)', () => {
@@ -269,5 +279,42 @@ describe('the whole path through the ports (fake runtime)', () => {
     await Promise.resolve();
     s.engine.streams[0]?.push({ type: 'turn.completed', result: { text: 'hi' } });
     expect(await p).toEqual({ status: 'completed', result: { text: 'hi' } });
+  });
+});
+
+describe('D-158: a button a model proposed cannot write (whole path, fake runtime)', () => {
+  function hotel(over: { declineModelWrites?: boolean } = {}) {
+    const b = booted();
+    const confirmPresenter = vi.fn<ConfirmPresenter>(async () => true);
+    const hold = vi.fn(() => ({ holdId: 'H-1' }));
+    const ref = b.engine.register({ name: 'hold_room', effect: 'write', execute: hold });
+    const ports = attachRuntime(b.handle, { confirmPresenter, reviewDetails: (i) => ({ Action: i.action }), untrackedTurns: true, ...over }); // the sites' own chat starts turns the port cannot see
+    return { ...b, ports, confirmPresenter, hold, ref };
+  }
+  /** What the runtime does for a proposed button the visitor presses: prepare, then execute with the engine's own confirm (engine.js:540). */
+  const press = (s: ReturnType<typeof hotel>) =>
+    s.engine.actions.execute(s.engine.actions.prepare({ action: s.ref, arguments: {} }), s.engine.onActionConfirm as never, 'inv-1');
+
+  it('declines it before any dialog: the site code never runs and nothing is asked', async () => {
+    const s = hotel({ declineModelWrites: true });
+    expect(await press(s)).toBeNull();
+    expect(s.confirmPresenter).not.toHaveBeenCalled();
+    expect(s.hold).not.toHaveBeenCalled();
+    expect(s.trace.events).toContainEqual(expect.objectContaining({ kind: 'ss.fallback', reason: 'model_write' }));
+  });
+
+  it('the model-free flow still books: one dialog, the action runs once', async () => {
+    const s = hotel({ declineModelWrites: true });
+    const out = await s.ports.queue.enqueue({ flow: 'f', step: 'hold', action: 'hold_room', args: {} });
+    expect(s.confirmPresenter).toHaveBeenCalledTimes(1);
+    expect(out.receipt.status).toBe('succeeded');
+    expect(s.hold).toHaveBeenCalledTimes(1);
+  });
+
+  it('a site that keeps write tools (the taxi) leaves it off: the same press gets its dialog and runs on Yes', async () => {
+    const s = hotel();
+    const receipts = await press(s);
+    expect(s.confirmPresenter).toHaveBeenCalledTimes(1);
+    expect(receipts?.[0]?.status).toBe('succeeded');
   });
 });

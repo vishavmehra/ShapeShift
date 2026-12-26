@@ -68,9 +68,66 @@
       "additionalProperties": {
         "$ref": "#/$defs/info"
       }
+    },
+    "teachBack": {
+      "$ref": "#/$defs/teachBack"
     }
   },
   "$defs": {
+    "teachBack": {
+      "description": "The one question asked before an irreversible action in one-step mode (flow.md S-12c): copy keys and one data path, never text. Optional and additive, so version 1 stays. The fields are those of flow/teachback.ts TeachBackSpec, so a valid entry is one.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step",
+        "ask",
+        "again",
+        "againOne",
+        "explain",
+        "explainOne",
+        "fact",
+        "min",
+        "max"
+      ],
+      "properties": {
+        "step": {
+          "description": "The review step the question comes after.",
+          "$ref": "#/$defs/stepId"
+        },
+        "ask": {
+          "description": "The question. Holds no placeholder.",
+          "$ref": "#/$defs/copyKey"
+        },
+        "again": {
+          "description": "After a wrong answer: the fact, with its count filled in. againOne is the singular.",
+          "$ref": "#/$defs/copyKey"
+        },
+        "againOne": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "explain": {
+          "description": "After the last wrong answer: the plain explanation. explainOne is the singular.",
+          "$ref": "#/$defs/copyKey"
+        },
+        "explainOne": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "fact": {
+          "description": "Where the fact is in the data now, for example $data.quote_stay.nights: what the dialog will book.",
+          "$ref": "#/$defs/dataPath"
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      }
+    },
     "copyKey": {
       "type": "string",
       "pattern": "^[a-z][a-zA-Z0-9_.]+$"
@@ -145,12 +202,67 @@
         "more": {
           "$ref": "#/$defs/copyKey"
         },
+        "details": {
+          "description": "A disclosure under a list row (lean): its summary and the lines that open, each a copy key or a $item path into the room's details record (a read the shell fetches for every listed option).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "lines"],
+          "properties": {
+            "text": {
+              "$ref": "#/$defs/copyKey"
+            },
+            "lines": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "anyOf": [{ "$ref": "#/$defs/copyKey" }, { "$ref": "#/$defs/itemPath" }]
+              }
+            }
+          }
+        },
         "n": {
           "type": "integer",
           "minimum": 1,
           "maximum": 64
+        },
+        "empty": {
+          "description": "What the screen is when the list has no options (design-doc 18, T-742): its heading, and the nearest alternatives as one-tap choices. A tap answers the flow field `field` with the record's leaf of that name; the read that made the list runs again. Optional and additive, so version 1 stays.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "alt"],
+          "properties": {
+            "title": {
+              "$ref": "#/$defs/copyKey"
+            },
+            "alt": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["title", "link", "from", "field"],
+              "properties": {
+                "title": {
+                  "$ref": "#/$defs/copyKey"
+                },
+                "link": {
+                  "description": "One alternative's words; its tokens are leaves of a record of the list.",
+                  "$ref": "#/$defs/copyKey"
+                },
+                "from": {
+                  "description": "A list of records in an action's output, for example $data.search_rooms.nearestDates.",
+                  "$ref": "#/$defs/dataPath"
+                },
+                "field": {
+                  "$ref": "#/$defs/fieldName"
+                }
+              }
+            }
+          }
         }
       }
+    },
+    "itemPath": {
+      "type": "string",
+      "pattern": "^\\$item(\\.[A-Za-z0-9_]+)+$"
     },
     "dataPath": {
       "type": "string",
@@ -275,10 +387,31 @@
               "$ref": "#/$defs/copyKey"
             },
             "fields": {
+              "description": "What is kept under More details: a data path alone, or a path with the copy key of its label (D-98: the line then reads term and value).",
               "type": "array",
               "maxItems": 16,
               "items": {
-                "$ref": "#/$defs/fieldPath"
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/fieldPath"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "path",
+                      "term"
+                    ],
+                    "properties": {
+                      "path": {
+                        "$ref": "#/$defs/fieldPath"
+                      },
+                      "term": {
+                        "$ref": "#/$defs/copyKey"
+                      }
+                    }
+                  }
+                ]
               }
             }
           }

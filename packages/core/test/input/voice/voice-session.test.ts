@@ -118,6 +118,7 @@ describe('the Moonshine slot: one more recognizer in the list', () => {
       availability: () => Promise.resolve(answer),
       install: () => Promise.resolve(true),
       start: () => void calls.push('start'),
+      finish: () => void calls.push('finish'),
       stop: () => void calls.push('stop'),
       onResult: () => undefined,
       onError: () => undefined,
@@ -275,6 +276,62 @@ describe('voice never completes an irreversible action by itself (PR-18)', () =>
     await h.session.enable();
     h.say('book this room and confirm');
     expect(h.dialogCalls).toEqual([]);
+  });
+});
+
+describe('letting go of Talk', () => {
+  it('endTalk closes the capture, shows "transcribing", and the result still acts', async () => {
+    const h = harness();
+    await h.session.enable();
+    h.session.talk();
+    h.session.endTalk();
+    expect(h.session.status()).toBe('transcribing');
+    expect(h.fake.last().stopped).toBe(1);
+    h.fake.last().final('the second one');
+    expect(h.seen).toHaveLength(1);
+    expect(h.session.status()).toBe('ready');
+  });
+
+  it('stop() or a screen change while transcribing drops the result', async () => {
+    for (const drop of [(s: ReturnType<typeof harness>) => s.session.stop(), (s: ReturnType<typeof harness>) => s.session.screenChanged()]) {
+      const h = harness();
+      await h.session.enable();
+      h.session.talk();
+      h.session.endTalk();
+      const i = h.fake.last();
+      drop(h);
+      i.final('the second one');
+      expect(h.seen).toEqual([]);
+      expect(h.session.status()).toBe('ready');
+    }
+  });
+
+  it('endTalk when not listening does nothing', async () => {
+    const h = harness();
+    h.session.endTalk();
+    await h.session.enable();
+    h.session.endTalk();
+    expect(h.session.status()).toBe('ready');
+    expect(h.fake.instances).toHaveLength(0);
+  });
+
+  it('turning voice off frees what the recognizer loaded', async () => {
+    const calls: string[] = [];
+    const rec: Recognizer = {
+      availability: () => Promise.resolve('available'),
+      install: () => Promise.resolve(true),
+      start: () => undefined,
+      finish: () => undefined,
+      stop: () => void calls.push('stop'),
+      unload: () => void calls.push('unload'),
+      onResult: () => undefined,
+      onError: () => undefined,
+      onEnd: () => undefined,
+    };
+    const h = harness({ fake: { availability: 'unavailable' }, extra: [rec] });
+    await h.session.enable();
+    h.session.disable();
+    expect(calls).toEqual(['stop', 'unload']);
   });
 });
 

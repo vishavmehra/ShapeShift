@@ -49,4 +49,28 @@ export function fullDateMessage(site, values) {
   return site.t("error.date.full.none");
 }
 
+/**
+ * Why a hold failed, and the field the message belongs to (so the error summary links to it).
+ * @return {{ field: string, message: string }}
+ */
+export function holdFailure(site, error, values, { roomId, limits }) {
+  if (error.code === "GUESTS_EXCEEDED") {
+    const max = site.rooms.find((room) => room.id === roomId).maxGuests;
+    return { field: "guests", message: site.t("error.guests.tooMany", { N1: max }) };
+  }
+  if (error.code === "DATE_FULL") return { field: "checkIn", message: fullDateMessage(site, values) };
+  if (error.code === "DATE_RANGE") {
+    return { field: "checkIn", message: site.t("error.date.range", { D1: site.fmt.date(limits.from), D2: site.fmt.date(limits.to) }) };
+  }
+  return { field: "checkIn", message: site.t("error.hold.failed") };
+}
+
+/** The empty state's way on: the nearest free check-in days as one-tap choices, each a link that repeats the search from that day. */
+export function nearestStays(site, values) {
+  return site.helpers.nearestFreeDates(values).map((checkIn) => ({
+    label: site.t("rooms.none.alt.link", { D1: site.fmt.date(checkIn) }),
+    query: new URLSearchParams({ checkIn, nights: values.nights, guests: values.guests }).toString(),
+  }));
+}
+
 export const checkOut = (values) => addDays(values.checkIn, values.nights);

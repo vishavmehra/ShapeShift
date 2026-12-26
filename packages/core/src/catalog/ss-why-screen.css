@@ -1,0 +1,57 @@
+/*
+ * ss-why-screen: "Why this screen", the dialog opened from the control strip. The frame is .ss-panel-dialog (ss-onboard.css);
+ * tokens only (tokens.css). Nothing animates. The definition list is one column, term over value, so it reflows at 320 px (1.4.10).
+ */
+.ss-why-screen-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap);
+}
+
+.ss-why-screen-title {
+  margin: 0;
+}
+
+.ss-why-screen-title:focus-visible {
+  outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+  outline-offset: var(--ss-focus-ring);
+}
+
+.ss-why-screen-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ss-gap) / 2);
+  margin: 0;
+}
+
+.ss-why-screen-list dt {
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.ss-why-screen-list dd {
+  margin: 0 0 var(--ss-gap);
+  overflow-wrap: anywhere;
+}
+
+.ss-why-screen-code {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.ss-why-screen-none,
+.ss-why-screen-note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The solver's reasons: the existing ss-why, opened inside the dialog. It brings its own list and disclosure styles. */
+.ss-why-screen-layout {
+  display: block;
+}
+
+.ss-why-screen-controls {
+  margin: 0;
+  padding-inline-start: var(--ss-gap);
+  overflow-wrap: anywhere;
+}

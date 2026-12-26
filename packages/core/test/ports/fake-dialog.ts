@@ -45,7 +45,7 @@ const site = {
   'review.total': { text: 'Total', noModel: true },
 };
 
-const glossary: Glossary = { names: {}, locked: {} };
+const glossary: Glossary = { version: 1, names: {}, locked: {} };
 
 /** Core keys merged with the site's, resolved for en-IN. */
 export function testCopy(): CopyText {

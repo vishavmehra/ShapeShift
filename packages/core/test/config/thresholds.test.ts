@@ -56,6 +56,23 @@ describe('thresholds (config-and-thresholds.md)', () => {
     expect(T.AUDIT_TIMEOUT_MS).toBeGreaterThan(T.AUDIT_BUDGET_MS);
   });
 
+  it('audit warm-up stop (NEW-12) and page-weight budgets (performance.md 9C, assets.md 9D) sit in their ranges', () => {
+    expect([T.AUDIT_WARM_TIMEOUT_MS, T.FIRST_LOAD_KB_NO_PROFILE, T.FIRST_LOAD_KB_WITH_PROFILE]).toEqual([20_000, 250, 300]);
+    expect([T.FIRST_LOAD_REQUESTS_NO_PROFILE, T.FIRST_LOAD_REQUESTS_WITH_PROFILE, T.ICONS_MAX_KB, T.FONTS_MAX_KB]).toEqual([20, 22, 8, 0]);
+    for (const [k, lo, hi] of [
+      ['AUDIT_WARM_TIMEOUT_MS', 10_000, 60_000], ['FIRST_LOAD_KB_NO_PROFILE', 150, 250], ['FIRST_LOAD_KB_WITH_PROFILE', 200, 300],
+      ['FIRST_LOAD_REQUESTS_NO_PROFILE', 10, 20], ['FIRST_LOAD_REQUESTS_WITH_PROFILE', 12, 22], ['ICONS_MAX_KB', 4, 8],
+    ] as const) {
+      expect(validateThresholds({ ...T, [k]: lo })).toEqual([]);
+      expect(validateThresholds({ ...T, [k]: hi })).toEqual([]);
+      expect(validateThresholds({ ...T, [k]: lo - 1 })).toContain(`${k} out of range`);
+      expect(validateThresholds({ ...T, [k]: hi + 1 })).toContain(`${k} out of range`);
+    }
+    expect(validateThresholds({ ...T, FONTS_MAX_KB: 1 })).toContain('FONTS_MAX_KB out of range');
+    // Warm-up is outside the audit stop and must be allowed longer than it, or a slow engine never gets a frame.
+    expect(T.AUDIT_WARM_TIMEOUT_MS).toBeGreaterThan(T.AUDIT_TIMEOUT_MS);
+  });
+
   it('text limits (D-93): the longest model-written sentence and the longest peer name', () => {
     expect([T.MODEL_TEXT_MAX_CHARS, T.PEER_NAME_MAX_CHARS]).toEqual([300, 64]);
     expect([ns.MODEL_TEXT_MAX_CHARS, ns.PEER_NAME_MAX_CHARS]).toEqual([300, 64]);

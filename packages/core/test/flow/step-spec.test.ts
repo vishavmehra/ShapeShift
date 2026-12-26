@@ -239,9 +239,9 @@ describe('properties', () => {
 });
 
 describe('flow intents: the names a $flow binding may carry besides actions (I2)', () => {
-  it('are the five with a generic label key plus cancel (its label is the site\'s) and extend (More time, D-113); every generic key is in the core copy bound to its intent', () => {
-    expect([...FLOW_INTENTS].sort()).toEqual(['back', 'cancel', 'change', 'choose', 'continue', 'extend', 'next']);
-    expect(Object.keys(SPEC_KEYS).sort()).toEqual([...FLOW_INTENTS].filter((i) => i !== 'cancel' && i !== 'extend').sort());
+  it('are the five with a generic label key plus cancel (its label is the site\'s), extend (More time, D-113) and alternative (a row of an empty choice, T-742); every generic key is in the core copy bound to its intent', () => {
+    expect([...FLOW_INTENTS].sort()).toEqual(['alternative', 'back', 'cancel', 'change', 'choose', 'continue', 'extend', 'next']);
+    expect(Object.keys(SPEC_KEYS).sort()).toEqual([...FLOW_INTENTS].filter((i) => i !== 'cancel' && i !== 'extend' && i !== 'alternative').sort());
     for (const [intent, k] of Object.entries(SPEC_KEYS)) expect(engineCopy[k], k).toMatchObject({ boundTo: intent });
   });
 

@@ -1,5 +1,5 @@
-// The assistant's confirmation dialog: the words and details (plain data, so tests can read them)
-// and the dialog itself (the skill's templates/site.js dialog, with its words from the copy table).
+// What SHAPESHIFT's confirmation lists for a write, from the site's own contract: the lines (label key and the value the site
+// formats) and the exact call, as plain data. The chat opens no dialog of its own (D-158); the words around the lines are the engine's.
 import { HotelError } from "../backend/hotel-backend.js";
 import { refusalFor } from "../backend/runtime-actions.js";
 
@@ -9,7 +9,7 @@ export const hasDialog = (action) => WRITES.includes(action) || action === "book
 /**
  * @param site  what js/site.js builds
  * @param item  { action, origin, effect, arguments } as the runtime passes to onActionConfirm
- * @return {title, sentence, confirm, decline, details:[[label, value]], exact} or {refusal} when
+ * @return {rows:[[label key, value]], details:[[label, value]], exact} or {refusal} when
  *         the site's own check would refuse the call
  */
 export function dialogContent(site, item) {
@@ -37,32 +37,13 @@ export function dialogContent(site, item) {
     holdMinutes: minutes, // a hold lasts this long
     extraMinutes: minutes, // an extension holds the room this long from now
   };
-  // The contract names what the visitor sees, so book_room shows every fee (I8, D-39, D-42).
-  const shown = backend.contracts[item.action].reviewDetails;
-  const key = (part) => `assistant.dialog.${item.action}.${part}`;
-  const words =
-    item.action === "book_room"
-      ? {
-          title: t("confirm.title"),
-          sentence: t("confirm.body", {
-            P1: values.room,
-            P2: tn("count.nights", facts.nights, { N1: facts.nights }),
-            N1: values.total,
-            T1: cancellation,
-          }),
-          confirm: t("confirm.yes"),
-          decline: t("confirm.no"),
-        }
-      : {
-          title: t(key("title")),
-          sentence: t(key("sentence"), { N1: hotel.holdMinutes }),
-          confirm: t(key("confirm")),
-          decline: t(key("decline")),
-        };
+  // The contract names what the visitor sees, so book_room shows every fee (I8, D-39, D-42). Its slyReads
+  // (the guest's name and email) are private: the review screen shows them from the vault, this dialog never does.
+  const contract = backend.contracts[item.action];
+  const shown = contract.reviewDetails.filter((name) => !contract.slyReads?.includes(name));
   // The lines the visitor sees: the label's copy key and the value the site formatted.
   const rows = shown.map((name) => [`assistant.label.${name}`, String(values[name])]);
   return {
-    ...words,
     rows,
     details: rows.map(([labelKey, value]) => [t(labelKey), value]),
     exact: `${item.action} on ${item.origin} (${item.effect})\n${JSON.stringify(item.arguments, null, 2)}`,
@@ -79,48 +60,4 @@ export function reviewDetails(site, item) {
   const content = dialogContent(site, item);
   if (content.refusal) throw new Error(content.refusal);
   return Object.fromEntries(content.rows);
-}
-
-/** Opens the dialog and resolves true only when the visitor presses the confirm button. */
-export function openDialog(site, content, resolve) {
-  const dialog = document.createElement("dialog");
-  dialog.className = "assistant-review";
-  dialog.setAttribute("aria-labelledby", "assistant-review-title");
-  const heading = document.createElement("h2");
-  heading.id = "assistant-review-title";
-  heading.textContent = content.title;
-  // Start on the heading, which Enter cannot activate, so a stray Enter confirms nothing.
-  heading.tabIndex = -1;
-  heading.autofocus = true;
-  const sentence = document.createElement("p");
-  sentence.textContent = content.sentence;
-  const list = document.createElement("dl");
-  for (const [label, value] of content.details) {
-    const term = document.createElement("dt");
-    term.textContent = label;
-    const description = document.createElement("dd");
-    description.textContent = value;
-    list.append(term, description);
-  }
-  const exact = document.createElement("details");
-  const exactLabel = document.createElement("summary");
-  exactLabel.textContent = site.t("assistant.technical");
-  const exactText = document.createElement("pre");
-  exactText.textContent = content.exact;
-  exact.append(exactLabel, exactText);
-  const confirmButton = document.createElement("button");
-  confirmButton.textContent = content.confirm;
-  confirmButton.addEventListener("click", dialog.close.bind(dialog, "confirm"));
-  const declineButton = document.createElement("button");
-  declineButton.className = "assistant-decline";
-  declineButton.textContent = content.decline;
-  declineButton.addEventListener("click", dialog.close.bind(dialog, "decline"));
-  // Escape also closes the dialog, without "confirm".
-  dialog.addEventListener("close", () => {
-    dialog.remove();
-    resolve(dialog.returnValue === "confirm");
-  });
-  dialog.append(heading, sentence, list, exact, declineButton, confirmButton); // No first, as on review.html
-  document.body.append(dialog);
-  dialog.showModal();
 }

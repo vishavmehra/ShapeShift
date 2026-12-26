@@ -30,8 +30,20 @@ function nodeFaults(node: ScreenNode, i: number, copy: CopyMap): string[] {
   return out;
 }
 
+/** A `moreDetails` term (D-98) is a copy key too: it exists, and it holds no token, because nothing fills one. */
+function detailFaults(plan: ScreenPlan, copy: CopyMap): string[] {
+  return plan.moreDetails.flatMap((d, i) => {
+    if (typeof d === 'string') return [];
+    const at = `moreDetails ${i}`;
+    if (!KEY.test(d.term)) return [`${at}: text is not a copy key`];
+    const entry = copy.get(d.term);
+    if (entry === undefined) return [`${at}: copy key is not in the table`];
+    return distinctTokenIds(entry.text).length > 0 ? [`${at}: a term holds a token nothing fills`] : [];
+  });
+}
+
 export function checkTextRefs(plan: ScreenPlan, copy: CopyMap): InvariantResult {
-  const errors = plan.nodes.flatMap((n, i) => nodeFaults(n, i, copy));
+  const errors = [...plan.nodes.flatMap((n, i) => nodeFaults(n, i, copy)), ...detailFaults(plan, copy)];
   return resultOf(errors.map((detail) => violation('I4', detail)));
 }
 

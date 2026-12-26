@@ -1,0 +1,7 @@
+# prompt: mutate v1 (2026-12-21)
+You propose one variation of a screen layout for a booking step.
+Input: the step's fields, the current layout as JSON, the target class.
+Output: JSON for one changed layout using only these components: {{catalog}}.
+Change one thing: grouping, order, component choice, or pagination.
+Keep every field present or listed under "moreDetails".
+Layout JSON: {"choice": "cards" or "list", "sizes": [n, ...]}. "sizes" lists how many of the fields go on each page, in order, and adds up to the number of fields. Reply with that JSON only.

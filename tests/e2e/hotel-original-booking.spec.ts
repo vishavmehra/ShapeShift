@@ -92,10 +92,10 @@ test('original path: book the Garden room for 2 nights and find the booking agai
   });
 
   await test.step('review: every cost and the cancellation term are visible text', async () => {
-    await expect(page.getByRole('heading', { level: 1, name: 'Check everything' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Check your booking' })).toBeVisible();
     for (const line of [
       'Room: Garden room',
-      '14 March 2027 to 16 March 2027, 2 nights',
+      '14 March to 16 March, 2 nights',
       'Guests: 2',
       'Room: ₹8,400', // 2 x ₹4,200
       'Cleaning fee: ₹600',
@@ -127,7 +127,7 @@ test('original path: book the Garden room for 2 nights and find the booking agai
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/review\.html/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Check everything' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Check your booking' })).toBeVisible();
     await expect(bookButton).toBeFocused(); // flow.md §14: closing returns focus to the opener
     await expectAxeClean(page, 'review after Esc');
 
@@ -138,7 +138,7 @@ test('original path: book the Garden room for 2 nights and find the booking agai
   let bookingRef = '';
   await test.step('confirmation: booking reference and receipt', async () => {
     await expect(page).toHaveURL(/confirmation\.html/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Booked' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Room booked' })).toBeVisible();
     bookingRef = firstMatch(await page.getByText(/^Your reference is SB-\d{4}\.$/).textContent(), /SB-\d{4}/);
     await expect(page.getByText('Total: ₹9,000', { exact: true })).toBeVisible();
     await expect(page.getByText('Cancellation: Non-refundable', { exact: true })).toBeVisible();

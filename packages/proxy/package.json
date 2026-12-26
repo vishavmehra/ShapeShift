@@ -8,8 +8,10 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --passWithNoTests",
+    "test:coverage": "vitest run --passWithNoTests --coverage",
     "dev:mock": "node scripts/dev-mock.mjs",
-    "smoke:local": "node scripts/smoke-local.mjs"
+    "smoke:local": "node scripts/smoke-local.mjs",
+    "measure:latency": "node scripts/measure-latency.mjs"
   },
   "devDependencies": {
     "wrangler": "4.176.0"

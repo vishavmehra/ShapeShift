@@ -24,7 +24,13 @@ function nodeFaults(node: ScreenNode, i: number, copy: CopyMap): string[] {
   return out;
 }
 
+/** A `moreDetails` term (D-98) names a value; an action label there would make a fact look like a button. */
+const detailFaults = (plan: ScreenPlan, copy: CopyMap): string[] =>
+  plan.moreDetails.flatMap((d, i) =>
+    typeof d !== 'string' && copy.get(d.term)?.boundTo !== undefined ? [`moreDetails ${i}: action label used where it names no control`] : [],
+  );
+
 export function checkHonestLabels(plan: ScreenPlan, copy: CopyMap): InvariantResult {
-  const errors = plan.nodes.flatMap((n, i) => nodeFaults(n, i, copy));
+  const errors = [...plan.nodes.flatMap((n, i) => nodeFaults(n, i, copy)), ...detailFaults(plan, copy)];
   return resultOf(errors.map((detail) => violation('I7', detail)));
 }

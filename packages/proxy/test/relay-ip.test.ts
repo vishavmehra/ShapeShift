@@ -72,13 +72,13 @@ describe('the per-IP limiter follows the address clientIp chose', () => {
     handleChat(await chatRequest(r.clock, undefined, { ip, headers }), r.deps);
 
   it('correct secret: two visitors behind one relay address are separate when their forwarded addresses differ', async () => {
-    const r = rig({ gemini: okProvider().call }, tight);
+    const r = rig({ nebius: okProvider().call }, tight);
     expect((await go(r, via(SECRET, CLIENT_A))).status).toBe(200);
     expect((await go(r, via(SECRET, CLIENT_B))).status).toBe(200);
   });
 
   it('correct secret: the same forwarded address is one client even when the relay egresses from different addresses', async () => {
-    const r = rig({ gemini: okProvider().call }, tight);
+    const r = rig({ nebius: okProvider().call }, tight);
     expect((await go(r, via(SECRET, CLIENT_A), '203.0.113.1')).status).toBe(200);
     const second = await go(r, via(SECRET, CLIENT_A), '203.0.113.2');
     expect(second.status).toBe(429);
@@ -90,7 +90,7 @@ describe('the per-IP limiter follows the address clientIp chose', () => {
     ['missing secret', via(null, CLIENT_A), via(null, CLIENT_B), tight],
     ['SS_RELAY_SECRET unset', via(SECRET, CLIENT_A), via(SECRET, CLIENT_B), { SS_PER_VISITOR_MIN: '1', SS_PER_IP_MULT: '1' }],
   ])('%s: different forwarded addresses do not help; both requests share the connecting address and the second is limited', async (_n, h1, h2, env) => {
-    const r = rig({ gemini: okProvider().call }, env);
+    const r = rig({ nebius: okProvider().call }, env);
     expect((await go(r, h1)).status).toBe(200);
     expect((await go(r, h2)).status).toBe(429);
     expect(r.logs.at(-1)).toMatchObject({ reason: 'ip' });
@@ -108,7 +108,7 @@ describe('the relay secret and the forwarded address never come back out', () =>
       vi.spyOn(console, m).mockImplementation((...a: unknown[]) => void lines.push(`${m}:${a.join(' ')}`)));
     const seen: string[] = [];
     try {
-      const r = rig({ gemini: statusProvider(500).call }, { SS_PER_VISITOR_MIN: '1', SS_PER_IP_MULT: '1', ...ENV });
+      const r = rig({ nebius: statusProvider(500).call }, { SS_PER_VISITOR_MIN: '1', SS_PER_IP_MULT: '1', ...ENV });
       r.deps.log = makeLog();
       const h = via(SECRET, FWD);
       const sent: Request[] = [
@@ -137,7 +137,7 @@ describe('the relay secret and the forwarded address never come back out', () =>
   });
 
   it('a header that merely looks like a secret is just ignored: it is not read, echoed or forwarded to a provider', async () => {
-    const r = rig({ gemini: okProvider('fine').call }, ENV);
+    const r = rig({ nebius: okProvider('fine').call }, ENV);
     const res = await handleChat(await chatRequest(r.clock, undefined, { headers: { 'X-Secret-Token': SECRET, Authorization: `Bearer ${SECRET}` } }), r.deps);
     expect(res.status).toBe(200);
     expect(await everything(res)).not.toContain('RELAYMARK');

@@ -16,16 +16,38 @@ export const SPEC_KEYS = {
 
 /**
  * The names a `$flow.<name>` binding may carry besides registered actions (invariant I2). `cancel` has no
- * generic key: a site that offers it gives the label in its spec (`SpecCopy.cancel`). `extend` is the
+ * generic key: a site that offers it gives the label in its spec (`SpecCopy.cancel`). `alternative` is one of the nearest
+ * alternatives an empty choice offers (T-742): a row of its list, whose words are the site's (`ChoiceCopy.empty`). `extend` is the
  * More-time button of a live hold (D-113): the shell runs the write's own extend action (`HoldView.extend`),
  * so the button is valid on every page of a split step (I3), and its label is the site's `hold.more`.
  */
-export const FLOW_INTENTS: ReadonlySet<string> = new Set([...Object.keys(SPEC_KEYS), 'cancel', 'extend']);
+export const FLOW_INTENTS: ReadonlySet<string> = new Set([...Object.keys(SPEC_KEYS), 'cancel', 'alternative', 'extend']);
 
 /** Property that identifies an option or a record. The value a choice stores, never a fact a person reads. */
 export const ID_FIELD = 'id';
 
 export const flow = (name: string): BindingPath => `$flow.${name}`;
+
+/**
+ * What a choice says when it has no options (design-doc §18 "Empty", T-742): its own heading, and the nearest alternatives
+ * as one-tap choices. A tap answers `field` (a question of an earlier step that feeds the same read) with the row's value and
+ * the read runs again; the other answers stay. The list is a list of records read from the action's output; each record
+ * holds the leaf named `field`, and the words of a row (`alt.link`) take their tokens from the record's leaves.
+ */
+export interface EmptyCopy {
+  /** The screen's heading, for example "No rooms are free". */
+  readonly title: CopyKey;
+  readonly alt: {
+    /** Legend of the alternatives, for example "Nearest free dates". */
+    readonly title: CopyKey;
+    /** One alternative's words, for example "Show rooms from ⟦D1⟧"; its tokens are leaves of a record. */
+    readonly link: CopyKey;
+    /** Where the alternatives are: a list in an action's output, for example `$data.search_rooms.nearestDates`. */
+    readonly from: BindingPath;
+    /** The flow field a tap answers, and the leaf of a record that holds its value, for example `checkIn`. */
+    readonly field: string;
+  };
+}
 
 /** Card and list copy a schema cannot give: the lines under a title, the button, "more", the option count. */
 export interface ChoiceCopy {
@@ -38,8 +60,16 @@ export interface ChoiceCopy {
   readonly row?: CopyKey;
   readonly button?: CopyKey;
   readonly more?: CopyKey;
+  /**
+   * A disclosure under each list row (lean, design-doc §28): the summary and the lines that open, each a copy key or a
+   * `$item.<leaf>` path into the details read the shell joins to the row (the read of the step after the choice).
+   * Absent: the row has none and nothing is fetched.
+   */
+  readonly details?: { readonly text: CopyKey; readonly lines: readonly CopyKey[] | readonly string[] };
   /** The most options. Default: the array's `maxItems` in the output schema. */
   readonly n?: number;
+  /** What the screen is when the list is empty. Absent: the page says only that there is nothing to choose from. */
+  readonly empty?: EmptyCopy;
 }
 
 /** One group of a review: what it shows, which step owns it, and the label of its Change control. */
@@ -83,6 +113,12 @@ export interface StepSpecContext {
   readonly copy?: SpecCopy;
   /** Is this key in the copy tables? Omitted: every key is trusted. */
   readonly hasCopy?: (key: CopyKey) => boolean;
+  /**
+   * A write step that has a title shows a screen of its own (one-step: "Hold this room?" is asked alone, design-doc §28).
+   * The screen before it then says Continue, and the write's own button is on the write's screen. Off: the write runs
+   * from the button of the screen before it.
+   */
+  readonly writeScreens?: boolean;
 }
 
 export type StepSpecResult =
@@ -115,6 +151,9 @@ export class Collector {
 export function primaryOf(step: FlowStep, ctx: StepSpecContext, c: Collector): ButtonSpec | undefined {
   const next = 'next' in step ? ctx.graph.steps.find((s) => s.id === step.next) : undefined;
   const label = ctx.copy?.submit?.[step.id];
+  const ownScreen = next?.kind === 'write' && ctx.writeScreens === true && next.title_key !== undefined;
+  // The site's label is bound to the write (I7), so it belongs on the write's own screen; the step before says Continue.
+  if (ownScreen) return { label: c.key(SPEC_KEYS.continue), action: flow('continue') };
   if (next?.kind !== 'write' && next?.kind !== 'irreversible') return { label: c.key(label ?? SPEC_KEYS.continue), action: flow('continue') };
   if (label === undefined) return void c.bad(`${step.id} leads into ${next.action}: it needs a submit label, bound to ${next.action}`);
   return { label: c.key(label), action: flow(next.action) };

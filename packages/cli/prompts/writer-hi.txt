@@ -1,0 +1,7 @@
+# prompt: writer-hi v2 (2026-12-21)
+Translate each string into everyday Hindi (Devanagari) for a hotel website.
+- Use polite आप forms and common words. Common English words like होटल, बुकिंग, टैक्सी are fine.
+- Keep every token like ⟦N1⟧ exactly. Do not translate tokens.
+- Do not add or remove facts.
+- Use these fixed words: room=कमरा, night=रात, guest=मेहमान, total=कुल, cleaning fee=सफ़ाई शुल्क.
+Return JSON: {"<key>": "<hindi>"}.

@@ -1,0 +1,9 @@
+{
+  "note": "NON-PRODUCTION. The spec's three example sites as Steward peers (T-136, docs/design-doc.md 7). They are not in data/peers.json, the Steward's manifest or its HOCON: their Pages projects do not exist yet (scratchpad/integration/b3/example-peers.txt is the release checklist). A test or a rehearsal may serve each folder of sites/examples under the fixture origin, so it runs the same bytes as the spec's commit. The origins are test-only (.test) so they can never be mistaken for a deployment.",
+  "commit": "59efd7299d35fc4b49153d3c8436178a2c523254",
+  "peers": [
+    { "id": "guesthouse", "dir": "guesthouse_agentified", "network": "tidewhistle_guesthouse", "origin": "https://fixture-guesthouse.test" },
+    { "id": "harbor-tours", "dir": "harbor_tours_agentified", "network": "marrow_point_harbor_tours", "origin": "https://fixture-harbor-tours.test" },
+    { "id": "pizza", "dir": "marrow_point_pizza_agentified", "network": "little_oven_pizza", "origin": "https://fixture-pizza.test" }
+  ]
+}

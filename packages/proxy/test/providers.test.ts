@@ -20,19 +20,19 @@ function capture() {
 
 describe('real provider requests (stubbed fetch; live proof is in the U-10 runs)', () => {
   it('only providers with credentials exist', () => {
-    const none = buildProviders(testConfig({ GEMINI_API_KEY: '', CF_AI_TOKEN: '', CF_ACCOUNT_ID: '' }));
+    const none = buildProviders(testConfig({ NEBIUS_API_KEY: '', CF_AI_TOKEN: '', CF_ACCOUNT_ID: '' }));
     expect(Object.keys(none)).toEqual([]);
-    const some = buildProviders(testConfig({ NEBIUS_API_KEY: 'n-key' }));
-    expect(Object.keys(some).sort()).toEqual(['gemini', 'nebius', 'workers-ai']);
-    expect(Object.keys(buildProviders(testConfig({ CF_ACCOUNT_ID: '' })))).toEqual(['gemini']); // workers-ai needs both
+    const some = buildProviders(testConfig({ NVIDIA_API_KEY: 'v-key' }));
+    expect(Object.keys(some).sort()).toEqual(['nebius', 'nvidia', 'workers-ai']);
+    expect(Object.keys(buildProviders(testConfig({ CF_ACCOUNT_ID: '' })))).toEqual(['nebius']); // workers-ai needs both
   });
 
   it('sends alias model and caps, streaming on, key only in Authorization', async () => {
     const { calls, fetchFn } = capture();
     const table = buildProviders(testConfig(), fetchFn);
-    await table.gemini?.(REQ, new AbortController().signal);
+    await table.nebius?.(REQ, new AbortController().signal);
     const c = calls[0];
-    expect(c?.url).toBe('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
+    expect(c?.url).toBe('https://api.studio.nebius.com/v1/chat/completions');
     const headers = c?.init.headers as Record<string, string>;
     expect(headers['Authorization']).toBe(`Bearer ${KEY}`);
     expect(Object.keys(headers).sort()).toEqual(['Authorization', 'Content-Type']); // no Cookie, no Origin forwarded
@@ -49,22 +49,22 @@ describe('real provider requests (stubbed fetch; live proof is in the U-10 runs)
     const { calls, fetchFn } = capture();
     const table = buildProviders(testConfig(), fetchFn);
     const bare: UpstreamReq = { model: REQ.model, maxTokens: REQ.maxTokens, temperature: REQ.temperature, messages: REQ.messages };
-    await table.gemini?.({ ...bare, responseFormat: { type: 'json_object' } }, new AbortController().signal);
+    await table.nebius?.({ ...bare, responseFormat: { type: 'json_object' } }, new AbortController().signal);
     const body = JSON.parse(String(calls[0]?.init.body)) as Record<string, unknown>;
     expect(body).not.toHaveProperty('tools');
     expect(body).not.toHaveProperty('tool_choice');
     expect(body['response_format']).toEqual({ type: 'json_object' });
   });
 
-  // U-10 runs (2026-12-21): Nebius and Gemini send no usage in a stream unless asked, so every real call logged tokens null.
+  // U-10 runs (2026-12-21): Nebius sends no usage in a stream unless asked, so every real call logged tokens null.
   // Asked with stream_options.include_usage it adds a usage object to the frames, which the runtime (llm.js:200) and
   // UsageTap both accept. Only providers proven that way get the option: an unknown field can be a provider 400.
-  it('asks Nebius and Gemini for usage (both proven live) and no other provider (not yet proven)', async () => {
+  it('asks Nebius for usage (proven live) and no other provider (not yet proven)', async () => {
     const { calls, fetchFn } = capture();
     const table = buildProviders(testConfig({ NEBIUS_API_KEY: 'n-key', NVIDIA_API_KEY: 'v-key' }), fetchFn);
-    for (const id of ['nebius', 'gemini', 'workers-ai', 'nvidia'] as const) await table[id]?.(REQ, new AbortController().signal);
+    for (const id of ['nebius', 'workers-ai', 'nvidia'] as const) await table[id]?.(REQ, new AbortController().signal);
     const opts = calls.map((c) => (JSON.parse(String(c.init.body)) as Record<string, unknown>)['stream_options']);
-    expect(opts).toEqual([{ include_usage: true }, { include_usage: true }, undefined, undefined]);
+    expect(opts).toEqual([{ include_usage: true }, undefined, undefined]);
   });
 
   it('anthropic exists only with its key and speaks the Messages API, not chat completions (D-101)', async () => {

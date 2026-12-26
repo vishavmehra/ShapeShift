@@ -1,0 +1,188 @@
+/*
+ * ss-preferences: "My settings". The dialog shell, the list of values and the action row are shared with
+ * ss-onboard (ss-onboard.css); this file holds what only the settings panel has. Tokens only.
+ * The two checkboxes are the native element, redrawn with the theme tokens because the browser's own
+ * unchecked box is a thin grey outline that misses 3:1 on some themes (WCAG 1.4.11). In forced colours
+ * the browser's own checkbox is used again, as ss-mode-switch does for its radios.
+ */
+.ss-prefs-dialog[open] {
+  display: block;
+}
+
+.ss-prefs-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap);
+}
+
+.ss-prefs-screen[hidden] {
+  display: none;
+}
+
+.ss-prefs-lead {
+  margin: 0;
+  max-inline-size: var(--ss-max-line);
+  overflow-wrap: anywhere;
+}
+
+.ss-prefs-screen > ss-heading[level="2"] > h2 {
+  margin-block-start: var(--ss-gap);
+}
+
+.ss-prefs-check {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--ss-gap);
+  min-block-size: var(--ss-target);
+  padding: calc(var(--ss-gap) / 2) var(--ss-gap);
+  border: var(--ss-border-width) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+}
+
+.ss-prefs-check > input {
+  font: inherit;
+  box-sizing: border-box;
+  grid-row: 1 / span 2;
+  inline-size: 1.5em;
+  block-size: 1.5em;
+  margin: 0;
+  accent-color: var(--ss-accent);
+}
+
+.ss-prefs-check > label {
+  grid-column: 2;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.ss-prefs-hint {
+  grid-column: 2;
+  margin: 0;
+  color: var(--ss-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: none) {
+  .ss-prefs-check > input {
+    appearance: none;
+    position: relative;
+    border: calc(var(--ss-border-width) * 2) solid var(--ss-border);
+    border-radius: calc(var(--ss-radius) / 2);
+    background: var(--ss-bg);
+  }
+
+  .ss-prefs-check > input:checked {
+    border-color: var(--ss-accent);
+    background: var(--ss-accent);
+  }
+
+  /* The tick is a shape, so a checked box is never told apart by colour alone. */
+  .ss-prefs-check > input:checked::before {
+    content: "";
+    position: absolute;
+    inset: 12% 14%;
+    background: var(--ss-accent-fg);
+    clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 38% 72%);
+  }
+
+  .ss-prefs-check > input:disabled {
+    opacity: 0.7;
+  }
+}
+
+.ss-prefs-check:has(input:focus-visible) {
+  outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+  outline-offset: var(--ss-focus-ring);
+}
+
+.ss-prefs-check > input:focus-visible {
+  outline: none;
+}
+
+/* ------------------------------ Change buttons, editors, status ------------------------------ */
+/* The Change button is a native button with aria-expanded; it takes the look of ss-button's outline button. */
+.ss-prefs-change {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--ss-target);
+  max-inline-size: 100%;
+  padding-inline: var(--ss-button-pad-inline);
+  padding-block: calc(var(--ss-gap) / 2);
+  border: var(--ss-border-width) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+  color: var(--ss-fg);
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* An open editor is marked by the shape of its button too (a heavier border), not by colour alone. */
+.ss-prefs-change[aria-expanded="true"] {
+  border-width: calc(var(--ss-border-width) * 3);
+  font-weight: bold;
+}
+
+@media (hover: hover) and (forced-colors: none) {
+  .ss-prefs-change:hover {
+    border-color: var(--ss-accent);
+  }
+}
+
+.ss-prefs-change:focus-visible {
+  outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+  outline-offset: var(--ss-focus-ring);
+}
+
+.ss-prefs-editor {
+  inline-size: 100%;
+  margin-block-start: calc(var(--ss-gap) / 2);
+}
+
+/* The language list: a native select with the Change button's tokens, so its edge, text and focus ring read like the other controls (1.4.11, 2.5.8). */
+.ss-prefs-select {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-inline-size: calc(var(--ss-target) * 3);
+  min-block-size: var(--ss-target);
+  padding-inline: var(--ss-button-pad-inline);
+  border: var(--ss-border-width) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+  color: var(--ss-fg);
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+}
+
+.ss-prefs-select:focus-visible {
+  outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+  outline-offset: var(--ss-focus-ring);
+}
+
+.ss-prefs-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--ss-gap) * 2);
+}
+
+/* "What changed": always in the tree (so a sentence put in it is announced); a bordered line when it has words. */
+.ss-prefs-changed {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ss-prefs-changed:not(:empty) {
+  padding: calc(var(--ss-gap) / 2) var(--ss-gap);
+  border-inline-start: calc(var(--ss-border-width) * 4) solid var(--ss-accent);
+  font-weight: bold;
+}

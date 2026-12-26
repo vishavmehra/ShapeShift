@@ -1,0 +1,52 @@
+{
+  "mode": "lean",
+  "reachedResult": true,
+  "screens": [
+    {
+      "screen": "Your stay|",
+      "focusOnH1": true
+    },
+    {
+      "screen": "Your room|",
+      "focusOnH1": true
+    },
+    {
+      "screen": "Check your booking|",
+      "focusOnH1": true
+    },
+    {
+      "screen": "Room booked|",
+      "focusOnH1": true
+    }
+  ],
+  "dialogs": [
+    "Hold this room? If you already hold a room, we release that hold. Nothing is charged. Room Garden room Check-in 14 March Nights 2 Guests 2 Held for 10 minutes Don't hold Hold the room",
+    "Book this room? It cannot be undone from here. Room Garden room Check-in 14 March Nights 2 Guests 2 Room cost ₹8,400 Cleaning fee ₹600 Total ₹9,000 Cancellation Non-refundable No, go back Yes, book it"
+  ],
+  "result": "Your reference is SB-4821.",
+  "store": {
+    "holds": {
+      "H-1001": {
+        "room": "garden",
+        "checkIn": "2027-03-14",
+        "nights": 2,
+        "guests": 2,
+        "expiresAtMs": 1797824400000,
+        "state": "booked"
+      }
+    },
+    "bookings": {
+      "SB-4821": {
+        "holdId": "H-1001",
+        "room": "garden",
+        "checkIn": "2027-03-14",
+        "nights": 2,
+        "guests": 2,
+        "total": 9000,
+        "status": "confirmed"
+      }
+    }
+  },
+  "dialogsOpened": 2,
+  "requestsToModel": []
+}

@@ -1,0 +1,65 @@
+/*
+ * ss-log: the Concierge's log (accessibility.md §5.10). Tokens only (tokens.css); no literal colours.
+ * Borders carry the shape, so forced colours (which drop backgrounds) still show each answer.
+ * Nothing animates: a new sentence appears, it does not slide in, so there is nothing to gate on
+ * prefers-reduced-motion.
+ */
+ss-log {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: var(--ss-max-line); /* CT 5 max-line */
+}
+
+/* The two headings are body size and bold, like every heading below h1 (ss-heading). */
+ss-log > h2,
+ss-log article > h3 {
+  margin: 0;
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  font-weight: bold;
+  line-height: var(--ss-line-height);
+  overflow-wrap: anywhere; /* 320 px reflow (SC 1.4.10) */
+}
+
+ss-log > h2 {
+  margin-block-end: calc(var(--ss-gap) / 2);
+}
+
+ss-log > [role="log"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap); /* CT 5 gap */
+}
+
+/* No answers yet: no box, but the region stays in the tree so the first answer is announced. */
+ss-log > [role="log"]:empty {
+  display: block;
+  min-block-size: 0;
+}
+
+ss-log article {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ss-gap) / 2);
+  padding: var(--ss-gap);
+  border: var(--ss-border-width) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+  color: var(--ss-fg);
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+  overflow-wrap: anywhere;
+}
+
+ss-log article p {
+  margin: 0;
+}
+
+/* A failed or unavailable note is plain text with a leading rule, not colour alone (SC 1.4.1). */
+ss-log article p[data-ss-note] {
+  padding-inline-start: var(--ss-gap);
+  border-inline-start: calc(var(--ss-border-width) * 2) solid var(--ss-border);
+  color: var(--ss-muted);
+}

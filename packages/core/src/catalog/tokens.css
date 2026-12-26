@@ -54,39 +54,60 @@
 
 /* ------------------------------------------------------------------ */
 /* 2. Modes (CT 5 table, one column per mode)                          */
+/*    Text size (NEW-31a). The visitor's scale is absolute, relative   */
+/*    to 1rem: the large modes' preset factor 1.125 IS their 18 px     */
+/*    base. So size = max(mode base, 1rem x scale): never below the    */
+/*    mode's base (D-49), 16 / 18 / 18 px at scale 1, 20 px for a      */
+/*    large mode at 1.25, 24 px for lean at 1.5. The h1 grows by the   */
+/*    same factor measured against the mode's own: x max(1, scale /    */
+/*    --ss-mode-scale). The shell writes --ss-text-scale             */
+/*    (shell/modes.ts applyLook) on the same element as data-ss-mode,   */
+/*    or on an ancestor; a scale set on a descendant would not reach    */
+/*    --ss-text-base. Absent, it is 1.                                  */
 /* ------------------------------------------------------------------ */
 :root,
 [data-ss-mode="lean"] {
-  --ss-text-base: 1rem; /* CT 5 text-base, Lean = 16 px */
+  --ss-mode-scale: 1; /* CT 5 text-base / 1rem: this mode's base as a scale (the preset's own x), beside the base so the h1 can compare */
+  --ss-text-base: max(1rem, calc(1rem * var(--ss-text-scale, 1))); /* CT 5 text-base, Lean = 16 px; larger when the visitor's scale is (NEW-31a) */
   --ss-line-height: 1.5; /* CT 5 line-height, Lean */
   --ss-target: 44px; /* CT 5 target, Lean; = MIN_TARGET_PX (CT 4) */
   --ss-gap: 8px; /* CT 5 gap, Lean */
   --ss-focus-ring: 3px; /* CT 5 focus-ring, Lean */
   --ss-contrast-min: 4.5; /* CT 5 contrast-min, Lean (WCAG 1.4.3) */
   --ss-max-line: 70ch; /* CT 5 max-line, Lean */
-  --ss-h1-size: 1.5rem; /* AS 9A Heading h1, Lean */
+  --ss-h1-size: calc(1.5rem * max(1, var(--ss-text-scale, 1) / var(--ss-mode-scale))); /* AS 9A Heading h1, Lean */
 }
 
 [data-ss-mode="large-simple"] {
-  --ss-text-base: 1.125rem; /* CT 5 text-base, Large and simple = 18 px */
+  --ss-mode-scale: 1.125; /* CT 5 text-base / 1rem */
+  --ss-text-base: max(1.125rem, calc(1rem * var(--ss-text-scale, 1))); /* CT 5 text-base, Large and simple = 18 px */
   --ss-line-height: 1.6; /* CT 5 line-height; WCAG 1.4.12, Devanagari >= 1.6 */
   --ss-target: 64px; /* CT 5 "calibrated >= 64 px"; = LARGE_MODE_MIN_TARGET_PX (CT 4) */
   --ss-gap: 16px; /* CT 5 gap, Large and simple */
   --ss-focus-ring: 4px; /* CT 5 focus-ring, Large and simple */
   --ss-contrast-min: 4.5; /* CT 5 (7 under the high-contrast theme, below) */
   --ss-max-line: 60ch; /* CT 5 max-line, Large and simple */
-  --ss-h1-size: 1.75rem; /* AS 9A Heading h1, Large and simple */
+  --ss-h1-size: calc(1.75rem * max(1, var(--ss-text-scale, 1) / var(--ss-mode-scale))); /* AS 9A Heading h1, Large and simple */
 }
 
 [data-ss-mode="one-step"] {
-  --ss-text-base: 1.125rem; /* CT 5 text-base, One step */
+  --ss-mode-scale: 1.125; /* CT 5 text-base / 1rem */
+  --ss-text-base: max(1.125rem, calc(1rem * var(--ss-text-scale, 1))); /* CT 5 text-base, One step = 18 px */
   --ss-line-height: 1.6; /* CT 5 line-height, One step */
   --ss-target: 64px; /* CT 5 "calibrated >= 64 px"; = LARGE_MODE_MIN_TARGET_PX (CT 4) */
   --ss-gap: 24px; /* CT 5 gap, One step */
   --ss-focus-ring: 4px; /* CT 5 focus-ring, One step */
   --ss-contrast-min: 4.5; /* CT 5 contrast-min, One step */
   --ss-max-line: 50ch; /* CT 5 max-line, One step */
-  --ss-h1-size: 2rem; /* AS 9A Heading h1, One step */
+  --ss-h1-size: calc(2rem * max(1, var(--ss-text-scale, 1) / var(--ss-mode-scale))); /* AS 9A Heading h1, One step */
+}
+
+/* Hindi in any mode (T-619). Devanagari needs 1.6 (config-and-thresholds.md, --ss-line-height row);
+   Lean is 1.5 for Latin text. The mode attribute and lang sit on the same render root, so the
+   two-part selector beats the mode blocks above whatever the source order. */
+:lang(hi),
+[data-ss-mode]:lang(hi) {
+  --ss-line-height: 1.6;
 }
 
 /* ------------------------------------------------------------------ */

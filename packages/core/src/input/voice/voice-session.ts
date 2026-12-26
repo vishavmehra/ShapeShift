@@ -7,6 +7,8 @@
 //   ready        voice is on, microphone closed.
 //   talk()       push to talk: the microphone opens for ONE utterance (and only now does the browser
 //                ask for permission). The first final result closes it again.
+//   endTalk()    the visitor let go of Talk (or pressed it again): the microphone closes now and what was
+//                heard is worked out ("transcribing"). A recognizer that ends by itself needs no call.
 // If no recognizer can work on this device the status is "unavailable" and that is the end: there is
 // no server fallback. Moonshine joins as one more entry in `recognizers`.
 //
@@ -30,6 +32,8 @@ export type VoiceStatus =
   | 'installing'
   | 'ready'
   | 'listening'
+  /** The microphone is closed and the words are being worked out. */
+  | 'transcribing'
   | 'denied'
   | 'no-mic';
 
@@ -49,6 +53,8 @@ export interface VoiceDeps {
   /** Show a copy key's text with `args` filling its placeholders in order. */
   readonly prompt: (key: PromptKey, args: readonly string[]) => void;
   readonly onStatus: (status: VoiceStatus) => void;
+  /** Download progress of the chosen recognizer while it installs: bytes so far, bytes in all. */
+  readonly onProgress?: (done: number, total: number) => void;
 }
 
 export interface VoiceSession {
@@ -57,9 +63,13 @@ export interface VoiceSession {
   enable(): Promise<VoiceStatus>;
   /** Download the language files. Call straight from the click, before any `await` (browser rule). */
   install(): Promise<VoiceStatus>;
+  /** What `install()` will download, in bytes, when the chosen recognizer knows it (for the consent line). */
+  installBytes(): number | undefined;
   /** Push to talk. Does nothing unless the status is "ready", so the microphone is never opened unasked. */
   talk(): void;
-  /** Close the microphone now. */
+  /** The visitor is done speaking: close the microphone and work out what was said. */
+  endTalk(): void;
+  /** Close the microphone now and drop anything not yet heard. */
   stop(): void;
   /** Call on every screen change. */
   screenChanged(): void;
@@ -77,6 +87,7 @@ export function createVoiceSession(d: VoiceDeps): VoiceSession {
   let utterance = 0; // rises for ever, even across disable(), so a replayed utterance can never count
   let epoch = 0; // bumped by disable(), so an enable() still waiting cannot switch voice on afterwards
 
+  const busy = (): boolean => status === 'listening' || status === 'transcribing';
   const set = (next: VoiceStatus): void => {
     if (next === status) return;
     status = next;
@@ -141,23 +152,24 @@ export function createVoiceSession(d: VoiceDeps): VoiceSession {
   }
 
   function attach(r: Recognizer): void {
-    // Only while listening: a late result after Stop, a screen change or Off is dropped here.
+    // Only while listening or transcribing: a late result after Stop, a screen change or Off is dropped here.
     r.onResult((h) => {
-      if (status !== 'listening') return;
+      if (!busy()) return;
       set('ready');
       r.stop(); // one utterance per press: the microphone is closed before anything acts on it
       heard(h.transcript); // the best guess only; the others stay unused until the regression set shows a need
     });
     r.onError((e) => {
-      if (status !== 'listening') return;
+      if (!busy()) return;
       r.stop();
       failed(e);
     });
     r.onEnd(() => {
-      if (status !== 'listening') return;
+      if (!busy()) return;
       set('ready');
       d.prompt('input.voice.none', []); // it ended with neither words nor an error
     });
+    r.onProgress?.((done, total) => d.onProgress?.(done, total));
   }
 
   async function pick(): Promise<readonly [Recognizer, Availability] | undefined> {
@@ -174,13 +186,20 @@ export function createVoiceSession(d: VoiceDeps): VoiceSession {
   }
 
   function stop(): void {
-    if (status !== 'listening') return;
+    if (!busy()) return;
     active?.stop();
     set('ready');
   }
 
+  function endTalk(): void {
+    if (status !== 'listening') return;
+    set('transcribing'); // before finish(): a recognizer may answer from inside it
+    active?.finish();
+  }
+
   return {
     status: () => status,
+    installBytes: () => active?.installBytes,
     async enable() {
       if (status !== 'off' && status !== 'unavailable' && status !== 'denied' && status !== 'no-mic') return status;
       const mine = ++epoch;
@@ -216,6 +235,7 @@ export function createVoiceSession(d: VoiceDeps): VoiceSession {
       set('listening'); // before start(): a recognizer may report an error from inside start()
       r.start();
     },
+    endTalk,
     stop,
     screenChanged: stop,
     dialog(view) {
@@ -224,6 +244,7 @@ export function createVoiceSession(d: VoiceDeps): VoiceSession {
     disable() {
       epoch += 1;
       active?.stop();
+      active?.unload?.(); // models are freed when voice is off (performance.md 12C)
       active = undefined;
       ladder = START;
       set('off');

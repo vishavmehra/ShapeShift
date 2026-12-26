@@ -21,7 +21,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { font-size: 100%; -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; color-scheme: light dark; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 1.125rem/1.6 var(--body); }
+/* A column the height of the window, so a short page keeps its footer at the bottom. */
+body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 1.125rem/1.6 var(--body); }
 p, ul, dl { margin: 0 0 1em; }
 h1, h2, h3 { font-family: var(--display); line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 0.5em; }
 h1 { font-size: clamp(2rem, 6vw, 3rem); }
@@ -31,7 +32,7 @@ h2 { font-size: 1.5rem; }
 main a:not(.btn), .site-footer a { color: var(--accent); text-underline-offset: 0.2em; text-decoration-thickness: 0.08em; }
 main a:not(.btn):hover { color: var(--accent-hover); }
 .wrap { width: min(100% - 2rem, 70rem); margin-inline: auto; }
-main { padding-block: 1.5rem 3rem; }
+main { flex: 1 0 auto; padding-block: 1.5rem 3rem; }
 
 /* Skip link */
 .skip { position: absolute; left: 0.75rem; top: -6rem; z-index: 10; padding: 0.75rem 1rem; font-weight: 700;
@@ -49,15 +50,35 @@ nav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-
   color: var(--ink); text-decoration: none; border-bottom: 0.1875rem solid transparent; }
 nav a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 nav a[aria-current="page"] { border-bottom-color: var(--accent); }
+/* Help, and the slot SHAPESHIFT mounts "Personalise this site" in: one group, the same place on every page. An empty slot takes no room. */
+.header-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.25rem; margin-inline: -0.75rem; }
+.header-slot:empty { display: none; }
+.help-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 0.75rem; font-weight: 600;
+  color: var(--ink); text-decoration: none; border-bottom: 0.1875rem solid transparent; }
+.help-link:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+.help-link[aria-current="page"] { border-bottom-color: var(--accent); }
+/* Narrow screens: two links a row at the normal text size, one a row when the text is larger (the column is at least 8rem, and rem
+   follows the text size), so no link is cut off at 320 px with the text at 200% (WCAG 1.4.10 with 1.4.4). Each keeps the 2.75rem target. */
+@media (max-width: 36rem) {
+  .bar nav { margin-inline: 0; flex: 1 0 100%; }
+  .header-tools { margin-inline: 0; flex: 1 0 100%; }
+  nav ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0 0.5rem; }
+  nav a, .help-link { padding-inline: 0.25rem; min-width: 0; overflow-wrap: anywhere; }
+}
+/* A long word breaks rather than lies beyond the edge: the page's own text at 320 px with the text at 200% (the display heading is
+   88 px there, wider than the column). `anywhere` also lowers the minimum width of grid and flex items, so nothing forces the page wide. */
+.wordmark, #main, .site-header, .site-footer { overflow-wrap: anywhere; }
 
 /* Footer */
 .site-footer { margin-top: 2rem; padding-block: 1.5rem; background: var(--surface); color: var(--ink); }
 .site-footer p { margin: 0; max-width: 44rem; }
+.site-footer ul { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.site-footer a { display: inline-block; padding-block: 0.5rem; } /* a 24 px target at least (WCAG 2.5.8) */
 
 /* Windows: arched scenes are the one memorable thing; everything else stays quiet */
 .arch { display: block; width: 6.5rem; height: auto; color: var(--ink); }
 .arch.hero-art { width: 100%; max-width: 20rem; justify-self: center; }
-.hero { display: grid; gap: 2rem; align-items: start; padding-block: 1rem 2rem; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; align-items: start; padding-block: 1rem 2rem; }
 .lede { font-size: 1.25rem; max-width: 36rem; }
 .panel { background: var(--surface); padding: 1.25rem clamp(1rem, 3vw, 1.75rem); margin-block: 1.5rem; max-width: 46rem; }
 .panel h2 { margin-top: 0; }
@@ -72,7 +93,7 @@ nav a[aria-current="page"] { border-bottom-color: var(--accent); }
 .result { margin: 1rem 0 0; font-weight: 700; }
 
 /* Home tiles */
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1.5rem; list-style: none; padding: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 1.5rem; list-style: none; padding: 0; }
 .tile { position: relative; }
 .tile .arch { width: 100%; max-width: 8rem; }
 .tile a { display: inline-block; margin-top: 0.5rem; font: 700 1.25rem/1.2 var(--display); }
@@ -91,7 +112,7 @@ nav a[aria-current="page"] { border-bottom-color: var(--accent); }
 .field { display: flex; flex-direction: column; }
 .field label { margin-bottom: 0.25rem; font-weight: 700; }
 .field input, .field select { margin-top: auto; }  /* inputs line up when hints differ in length */
-.stay-form .fields { grid-template-columns: 1fr; }
+.stay-form .fields { grid-template-columns: minmax(0, 1fr); }
 input, select { width: 100%; min-height: 3rem; padding: 0.5rem 0.75rem; font: inherit; color: var(--ink);
   background: var(--bg); border: 2px solid var(--line); border-radius: 0.25rem; }
 [aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
@@ -145,7 +166,10 @@ dialog h2 { margin-top: 0; }
   .btn, input, select { border: 2px solid ButtonText; }
   .error-summary, .notice, dialog { border: 3px solid CanvasText; }
   :focus-visible { outline: 3px solid Highlight; }
-  nav a { border-bottom-width: 0; }
-  nav a[aria-current="page"] { text-decoration: underline; }
+  nav a, .help-link { border-bottom-width: 0; }
+  nav a[aria-current="page"], .help-link[aria-current="page"] { text-decoration: underline; }
   .arch { forced-color-adjust: none; }
 }
+
+/* Empty state: the nearest free dates as one-tap choices (T-742). */
+.alt-list { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 2rem; padding: 0; list-style: none; }

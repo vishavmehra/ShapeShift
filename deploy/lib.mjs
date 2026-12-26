@@ -61,3 +61,23 @@ export const DEV_ORIGIN = /(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])/i;
 export const isRuntimeFile = (file) => file.startsWith('runtime/');
 
 export const mb = (bytes) => `${(bytes / 1024 / 1024).toFixed(2)} MiB`;
+
+/** The header a preview deployment adds next to the enforced policy (T-615; security.md section 8 "No inline script/style"). */
+export const REPORT_ONLY = 'Content-Security-Policy-Report-Only';
+
+/**
+ * The text of a `_headers` file for a PREVIEW deployment: every rule that enforces a page policy allowing inline styles (`style-src 'self' 'unsafe-inline'`,
+ * which the reference runtime needs, D-60) also gets a Report-Only copy of that policy WITHOUT 'unsafe-inline'. The browser then lists each inline style in its
+ * console while the visitor-facing policy is unchanged. No `report-uri` or `report-to`: nothing is sent anywhere, so nothing is stored (privacy.md, H7).
+ * Production is never given this (stage.mjs applies it only off the production branch). A file that already has the header is returned as it is.
+ */
+export function withReportOnly(text) {
+  if (text.includes(`${REPORT_ONLY}:`)) return text;
+  return text
+    .split('\n')
+    .flatMap((line) => {
+      const m = /^(\s+)Content-Security-Policy:\s*(.*style-src 'self' 'unsafe-inline'.*?)(\r?)$/.exec(line);
+      return m ? [line, `${m[1]}${REPORT_ONLY}: ${m[2].replace("style-src 'self' 'unsafe-inline'", "style-src 'self'")}${m[3]}`] : [line];
+    })
+    .join('\n');
+}

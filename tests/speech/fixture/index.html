@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- Static fixture for the speech output specs (*.pw.ts), opened over file://. Built by global-setup.ts:
+       npx esbuild tests/speech/fixture/entry.ts --bundle --format=iife --target=es2022 --outfile=tests/speech/fixture/dist/speech.js
+     The specs set data-ss-mode / data-ss-theme on <html>, call window.ssSpeech.start(), then show() screens. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SHAPESHIFT speech fixture</title>
+    <link rel="stylesheet" href="../../../packages/core/src/catalog/catalog.css" />
+    <link rel="stylesheet" href="../../../packages/core/src/catalog/ss-speak-toggle.css" />
+    <style>
+      /* Stands in for the host page, as in the catalog fixture. */
+      body {
+        margin: 0;
+        background: var(--ss-bg);
+        color: var(--ss-fg);
+        font-family: var(--ss-font);
+        font-size: var(--ss-text-base);
+        line-height: var(--ss-line-height);
+      }
+      main {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--ss-gap);
+        padding: var(--ss-gap);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section id="ss-screen" aria-label="Screen"></section>
+      <footer id="ss-footer"><ss-speak-toggle></ss-speak-toggle></footer>
+    </main>
+    <script src="./dist/speech.js"></script>
+  </body>
+</html>

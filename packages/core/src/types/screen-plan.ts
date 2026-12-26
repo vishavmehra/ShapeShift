@@ -1,4 +1,4 @@
-// ScreenPlan v1 (api-contracts §5). Declarative and string-free: every piece of text is a copy
+// ScreenPlan v2 (api-contracts §5; v2 = `MoreDetail` entries, D-98). Declarative and string-free: every piece of text is a copy
 // key (invariant I4) or a binding path into data; there is no field that can hold a literal
 // sentence. Size limit (4 KB) and `planHash` rules live in the compiler.
 // Node shapes follow schemas/catalog.schema.json (0.2.0, decision D-45): `ScreenNode` is the union
@@ -46,11 +46,22 @@ export interface ItemTemplate {
   readonly button: CopyKey;
 }
 
+/**
+ * A disclosure under a list row (lean room list, design-doc §28): `text` is its summary, `lines` what opens. Inside it
+ * `$item` is the row item's `details` record (a read the shell joined to the row, never the model's), and the tokens of a
+ * copy key fill from that record by name, as on a card. A row whose item has no `details` shows no disclosure.
+ */
+export interface RowDetails {
+  readonly text: CopyKey;
+  readonly lines: readonly TextRef[];
+}
+
 /** One row of `ss-choice-list` fed from data (the `item` of that component). */
 export interface RowTemplate {
   /** The value stored when the row is chosen, for example `$item.id`. */
   readonly value: BindingPath;
   readonly label: TextRef;
+  readonly details?: RowDetails;
 }
 
 /** One fixed option of `ss-choice-list` (the `options` array, when not fed from data). */
@@ -116,6 +127,15 @@ export interface ScreenNode {
   /** Level of the card titles in `ss-choice-cards`. */
   readonly headingLevel?: 2 | 3;
   readonly groups?: readonly ReviewGroup[];
+  // Added for catalog 0.4.0 (`ss-chart`, accessibility.md §5.12).
+  /** `ss-chart`: the bound `{ labels, series: [{ name, values }] }` the drawing and the data table are made from. */
+  readonly data?: BindingPath;
+  /** `ss-chart`: names the chart and its data table. */
+  readonly caption?: CopyKey;
+  /** `ss-chart`: the text summary shown first; without one the element writes a sentence from the highest and lowest value. */
+  readonly summary?: TextRef;
+  /** `ss-chart`: heads the first column of the data table. */
+  readonly category?: CopyKey;
 }
 
 /** Where a plan came from. Excluded from `planHash`. */
@@ -134,15 +154,27 @@ export interface PlanPage {
   readonly count: number;
 }
 
+/**
+ * One entry of `plan.moreDetails` (D-98, B-067): a data path alone (v1: the value shows with no name),
+ * or a path with the copy key that names it, drawn as a term/value line under "More details".
+ */
+export type MoreDetail = string | { readonly path: string; readonly term: CopyKey };
+
+/** The data path of an entry, whichever form it has. */
+export const pathOf = (d: MoreDetail): string => (typeof d === 'string' ? d : d.path);
+
+/** The ScreenPlan version written today. v1 held string entries only; `migrate/plan.ts` lifts it. */
+export const PLAN_VERSION = 2 as const;
+
 export interface ScreenPlan {
-  readonly v: 1;
+  readonly v: typeof PLAN_VERSION;
   /** Catalog major version the plan is pinned to; a mismatch forces a re-solve. */
   readonly catalog: string;
   readonly step: StepId;
   readonly class: ClassId;
   readonly nodes: readonly ScreenNode[];
-  /** Data field paths shown under "More details" (invariant I6). */
-  readonly moreDetails: readonly string[];
+  /** Data fields shown under "More details" (invariant I6): a path, or a path with its term key (D-98). */
+  readonly moreDetails: readonly MoreDetail[];
   readonly page?: PlanPage;
   readonly source: PlanSource;
 }

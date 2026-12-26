@@ -1,12 +1,12 @@
 // D-101: Anthropic Messages stream -> OpenAI chat.completion.chunk stream (what runtime/llm.js:179-254 reads),
 // failures before the first byte become a status the handler can fail over on, failures after it error the stream.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleChat } from '../src/handler';
 import { PROPOSED } from '../src/config';
 import { anthropicProvider } from '../src/providers/anthropic';
 import { SseJson } from '../src/providers/anthropic-stream';
 import type { UpstreamReq } from '../src/types';
-import { KEY, MARKER, chatRequest, okProvider, rig, runtimeRead } from './helpers';
+import { FakeClock, KEY, MARKER, chatRequest, cookie, okProvider, rig, runtimeRead } from './helpers';
 
 const enc = new TextEncoder();
 const ev = (d: Record<string, unknown>) => `event: ${String(d['type'])}\ndata: ${JSON.stringify(d)}\n\n`;
@@ -217,7 +217,21 @@ describe('failure after output: the stream errors, it is never cut short silentl
 
 describe('through the handler (D-101 failover and breaker rules)', () => {
   const MAP = JSON.stringify({ 'ss-concierge': { provider: 'anthropic', model: 'claude-sonnet-5-5', max_tokens: 600, temperature: 0.3, fallback: [{ provider: 'nebius', model: 'n-1' }] } });
-  const go = async (r: ReturnType<typeof rig>) => handleChat(await chatRequest(r.clock), r.deps);
+  // The breaker cases make many requests, and every request costs several WebCrypto calls (cookie, HMAC, two hashes). On a busy machine
+  // the old single 18-request case took 4.6 s against vitest's 5 s limit. So: one cookie for the whole block (every rig's FakeClock
+  // starts at the same instant, so it verifies in each), one test per case, and the handler's timers (first byte, silence) faked so
+  // no wall-clock timer can fire during a slow run. The limiter already runs on FakeClock, so nothing here waits in real time.
+  let sid = '';
+  beforeAll(async () => {
+    sid = await cookie(new FakeClock().t);
+  });
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const go = async (r: ReturnType<typeof rig>) => handleChat(await chatRequest(r.clock, undefined, { cookie: sid }), r.deps);
   const claude = (chunks: string[], status = 200) => anthropicProvider(KEY, upstream(chunks, status));
 
   it('an answer is served, the log has counts only', async () => {
@@ -240,26 +254,27 @@ describe('through the handler (D-101 failover and breaker rules)', () => {
 
   // 401/403/429/529 are provider faults like any non-request-shaped status: each fails over AND feeds the breaker.
   // Only 400 and 422 (shaped by the request, or a refusal) fail over without counting.
-  it('401, 403, 429 and 529 (HTTP status or in-stream error event) fail over and open the breaker after SS_BREAKER_FAILS', async () => {
-    const errEvent = (type: string) => [ev({ type: 'error', error: { type, message: MARKER } })];
-    const cases: [string, string[], number][] = [
-      ['http 401', [], 401], ['http 403', [], 403], ['http 429', [], 429], ['http 529', [], 529],
-      ['event overloaded', errEvent('overloaded_error'), 200], ['event rate_limit', errEvent('rate_limit_error'), 200],
-    ];
-    for (const [name, chunks, status] of cases) {
-      const next = okProvider('from nebius');
-      const r = rig({ anthropic: claude(chunks, status), nebius: next.call }, { SS_ALIAS_MAP: MAP });
-      for (let i = 0; i < r.deps.cfg.limits.breakerFails; i++) expect(await (await go(r)).text(), name).toContain('from nebius');
-      expect((await r.deps.limiter.health()).breaker['anthropic'], name).toBe('open');
-    }
+  const errEvent = (type: string) => [ev({ type: 'error', error: { type, message: MARKER } })];
+  const FAULTS: [string, string[], number][] = [
+    ['http 401', [], 401], ['http 403', [], 403], ['http 429', [], 429], ['http 529', [], 529],
+    ['event overloaded', errEvent('overloaded_error'), 200], ['event rate_limit', errEvent('rate_limit_error'), 200],
+  ];
+  it.each(FAULTS)('%s fails over and opens the breaker after SS_BREAKER_FAILS', async (name, chunks, status) => {
+    const next = okProvider('from nebius');
+    const r = rig({ anthropic: claude(chunks, status), nebius: next.call }, { SS_ALIAS_MAP: MAP });
+    for (let i = 0; i < r.deps.cfg.limits.breakerFails; i++) expect(await (await go(r)).text(), name).toContain('from nebius');
+    expect((await r.deps.limiter.health()).breaker['anthropic'], name).toBe('open');
+    expect(next.seen).toHaveLength(r.deps.cfg.limits.breakerFails); // and each request was still answered by the fallback
   });
 
-  it('400 and 422 style failures (invalid request event, refusal) fail over but never open the breaker', async () => {
-    for (const chunks of [[ev({ type: 'error', error: { type: 'invalid_request_error', message: 'x' } })], [start(), finish('refusal')]]) {
-      const r = rig({ anthropic: claude(chunks), nebius: okProvider('from nebius').call }, { SS_ALIAS_MAP: MAP });
-      for (let i = 0; i < r.deps.cfg.limits.breakerFails + 1; i++) expect(await (await go(r)).text()).toContain('from nebius');
-      expect((await r.deps.limiter.health()).breaker['anthropic'] ?? 'closed').toBe('closed');
-    }
+  const SHAPED: [string, string[]][] = [
+    ['an invalid_request event', [ev({ type: 'error', error: { type: 'invalid_request_error', message: 'x' } })]],
+    ['a refusal', [start(), finish('refusal')]],
+  ];
+  it.each(SHAPED)('%s (a 400 or 422 style failure) fails over but never opens the breaker', async (_name, chunks) => {
+    const r = rig({ anthropic: claude(chunks), nebius: okProvider('from nebius').call }, { SS_ALIAS_MAP: MAP });
+    for (let i = 0; i < r.deps.cfg.limits.breakerFails + 1; i++) expect(await (await go(r)).text()).toContain('from nebius');
+    expect((await r.deps.limiter.health()).breaker['anthropic'] ?? 'closed').toBe('closed');
   });
 
   it('with no fallback left, a provider error text never reaches the visitor', async () => {

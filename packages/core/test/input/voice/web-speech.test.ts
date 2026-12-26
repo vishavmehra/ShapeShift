@@ -182,6 +182,24 @@ describe('stop releases the microphone', () => {
   });
 });
 
+describe('finish ends the capture but keeps what was heard', () => {
+  it('uses the browser stop(), not abort(), so the result still arrives', () => {
+    const { rec, fake, heard } = setup();
+    rec.start();
+    const i = fake.last();
+    rec.finish();
+    expect([i.stopped, i.aborted]).toEqual([1, 0]);
+    i.final('the second one');
+    expect(heard.map((h) => h.transcript)).toEqual(['the second one']);
+  });
+
+  it('does nothing when nothing is listening', () => {
+    const { rec, fake } = setup();
+    rec.finish();
+    expect(fake.instances).toHaveLength(0);
+  });
+});
+
 describe('install', () => {
   it('asks for the local language files and nothing else', async () => {
     const { rec, fake } = setup();

@@ -16,10 +16,10 @@ import { buildActions } from "../backend/runtime-actions.js";
 
 /**
  * The sites allowed to call these reads, as exact origins with the port. Never "*": the runtime
- * checks this list against the page the visitor is on. Add the deployed Steward's origin here when
- * it is known (docs/handover.md hosting step).
+ * checks this list against the page the visitor is on. Production origins only (D-134): a local run swaps the
+ * Steward's for its port when it serves this file (tools/lib/dev-origins.mjs).
  */
-export const CALLERS = ["http://localhost:8783"];
+export const CALLERS = ["https://shapeshift-steward.pages.dev"];
 
 /** The page's own read actions this bridge shares, by name. get_booking is one visitor's, so it stays out. */
 export const SHARED_READS = ["get_service_info", "get_ride_quote"];

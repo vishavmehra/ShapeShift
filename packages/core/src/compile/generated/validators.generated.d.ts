@@ -6,3 +6,4 @@ export declare const glossary: ValidateFn;
 export declare const auditRecord: ValidateFn;
 export declare const flowGraph: ValidateFn;
 export declare const siteSpec: ValidateFn;
+export declare const profile: ValidateFn;

@@ -67,8 +67,8 @@ describe('provider slot and 8 s queue', () => {
     const { clock, core } = mk();
     const l = { ...BASE, rpm: 1 };
     const t0 = clock.t;
-    expect(await core.slot({ provider: 'gemini', queueMs: 8000, limits: l })).toBe('ok');
-    expect(await core.slot({ provider: 'gemini', queueMs: 8000, limits: l })).toBe('busy');
+    expect(await core.slot({ provider: 'nebius', queueMs: 8000, limits: l })).toBe('ok');
+    expect(await core.slot({ provider: 'nebius', queueMs: 8000, limits: l })).toBe('busy');
     expect(clock.t).toBe(t0); // no sleeping: no slot could appear within 8 s
   });
 
@@ -76,33 +76,33 @@ describe('provider slot and 8 s queue', () => {
     const { clock, core } = mk();
     const l = { ...BASE, rpm: 2 };
     const t0 = clock.t;
-    await core.slot({ provider: 'gemini', queueMs: 8000, limits: l });
+    await core.slot({ provider: 'nebius', queueMs: 8000, limits: l });
     clock.t += 55_000;
-    await core.slot({ provider: 'gemini', queueMs: 8000, limits: l });
-    expect(await core.slot({ provider: 'gemini', queueMs: 8000, limits: l })).toBe('ok'); // waits 5 s
+    await core.slot({ provider: 'nebius', queueMs: 8000, limits: l });
+    expect(await core.slot({ provider: 'nebius', queueMs: 8000, limits: l })).toBe('ok'); // waits 5 s
     expect(clock.t).toBe(t0 + 60_000);
   });
 
   it('gives up when the wait is longer than SS_QUEUE_MS, and each provider has its own window', async () => {
     const { clock, core } = mk();
     const l = { ...BASE, rpm: 1 };
-    await core.slot({ provider: 'gemini', queueMs: 4000, limits: l });
+    await core.slot({ provider: 'nebius', queueMs: 4000, limits: l });
     clock.t += 55_000;
-    expect(await core.slot({ provider: 'gemini', queueMs: 4000, limits: l })).toBe('busy'); // needs 5 s
+    expect(await core.slot({ provider: 'nebius', queueMs: 4000, limits: l })).toBe('busy'); // needs 5 s
     expect(await core.slot({ provider: 'workers-ai', queueMs: 4000, limits: l })).toBe('ok');
   });
 });
 
 describe('circuit breaker', () => {
-  const fail = (core: LimiterCore, n = 1, limits = BASE) => Promise.all(Array.from({ length: n }, () => core.report({ provider: 'gemini', ok: false, limits })));
-  const slot = (core: LimiterCore) => core.slot({ provider: 'gemini', queueMs: 8000, limits: BASE });
+  const fail = (core: LimiterCore, n = 1, limits = BASE) => Promise.all(Array.from({ length: n }, () => core.report({ provider: 'nebius', ok: false, limits })));
+  const slot = (core: LimiterCore) => core.slot({ provider: 'nebius', queueMs: 8000, limits: BASE });
 
   it('opens after 3 consecutive failures and skips the provider for 60 s', async () => {
     const { clock, core } = mk();
     await fail(core, 2);
     expect(await slot(core)).toBe('ok');
     await fail(core);
-    expect((await core.health({ limits: BASE })).breaker['gemini']).toBe('open');
+    expect((await core.health({ limits: BASE })).breaker['nebius']).toBe('open');
     expect(await slot(core)).toBe('open');
     clock.t += 59_999;
     expect(await slot(core)).toBe('open');
@@ -111,7 +111,7 @@ describe('circuit breaker', () => {
   it('a success between failures resets the count', async () => {
     const { core } = mk();
     await fail(core, 2);
-    await core.report({ provider: 'gemini', ok: true, limits: BASE });
+    await core.report({ provider: 'nebius', ok: true, limits: BASE });
     await fail(core, 2);
     expect(await slot(core)).toBe('ok');
   });
@@ -120,11 +120,11 @@ describe('circuit breaker', () => {
     const { clock, core } = mk();
     await fail(core, 3);
     clock.t += 60_000;
-    expect((await core.health({ limits: BASE })).breaker['gemini']).toBe('half-open');
+    expect((await core.health({ limits: BASE })).breaker['nebius']).toBe('half-open');
     expect(await slot(core)).toBe('ok'); // the probe
     expect(await slot(core)).toBe('open'); // a second request while the probe is out
     await fail(core); // probe failed
-    expect((await core.health({ limits: BASE })).breaker['gemini']).toBe('open');
+    expect((await core.health({ limits: BASE })).breaker['nebius']).toBe('open');
     clock.t += 59_999;
     expect(await slot(core)).toBe('open');
     clock.t += 1;
@@ -136,8 +136,8 @@ describe('circuit breaker', () => {
     await fail(core, 3);
     clock.t += 60_000;
     expect(await slot(core)).toBe('ok');
-    await core.report({ provider: 'gemini', ok: true, limits: BASE });
-    expect((await core.health({ limits: BASE })).breaker['gemini']).toBe('closed');
+    await core.report({ provider: 'nebius', ok: true, limits: BASE });
+    expect((await core.health({ limits: BASE })).breaker['nebius']).toBe('closed');
     expect(await slot(core)).toBe('ok');
     expect(await slot(core)).toBe('ok');
   });
@@ -155,11 +155,11 @@ describe('circuit breaker', () => {
     const { clock, core } = mk();
     // breakerMs 30 s < the 60 s start window, so the gate can still be full when the breaker is half-open.
     const l = { ...BASE, rpm: 1, breakerMs: 30_000 };
-    expect(await core.slot({ provider: 'gemini', queueMs: 8000, limits: l })).toBe('ok'); // fills the gate
+    expect(await core.slot({ provider: 'nebius', queueMs: 8000, limits: l })).toBe('ok'); // fills the gate
     await fail(core, 3, l);
     clock.t += 30_000;
-    expect((await core.health({ limits: l })).breaker['gemini']).toBe('half-open');
-    expect(await core.slot({ provider: 'gemini', queueMs: 8000, limits: l })).toBe('busy'); // next start is 30 s away
-    expect(core.snapshot().breakers['gemini']?.probeAt).toBeNull();
+    expect((await core.health({ limits: l })).breaker['nebius']).toBe('half-open');
+    expect(await core.slot({ provider: 'nebius', queueMs: 8000, limits: l })).toBe('busy'); // next start is 30 s away
+    expect(core.snapshot().breakers['nebius']?.probeAt).toBeNull();
   });
 });

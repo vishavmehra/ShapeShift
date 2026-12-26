@@ -112,10 +112,31 @@ export function context(loaded, actions, model, confirm, slyData) {
   };
 }
 
-/** The front agent's tool for a website action, or undefined when it is not offered. */
+/** The four writes D-158 took off the front agent's tools: hold, extend, release and book. No agent lists them now. */
+export const WRITE_ACTIONS = ["hold_room", "release_hold", "extend_hold", "book_room"];
+
+/**
+ * The network and manifest as they stood before D-158, with the four writes offered to the front agent again.
+ * The shipped network offers none (agentified.test.mjs asserts that). The write gate, the approval ledger and the
+ * dialogs still guard a write that reaches the page by a reviewed proposal, so their tests drive them through this
+ * copy. It is a test fixture only: nothing here is shipped.
+ */
+export function withWritesOffered(loaded) {
+  const config = structuredClone(loaded.config);
+  const refs = WRITE_ACTIONS.map((name) => `website_${name}`);
+  const front = config.tools.find((agent) => agent.name === loaded.network.findFrontMan());
+  front.tools = [...front.tools, ...refs];
+  config.tools.push(...refs.map((ref) => ({ name: ref, toolbox: ref })));
+  const manifest = structuredClone(loaded.manifest);
+  manifest.actions.agentTools = [...manifest.actions.agentTools, ...WRITE_ACTIONS];
+  return { config, manifest, network: new AgentNetwork(config, NETWORK_NAME) };
+}
+
+/** The tool for a website action as the agent that lists it is offered it (D-106: reads sit on rates_desk), or undefined. */
 export async function tool(loaded, ctx, name) {
-  const spec = loaded.network.getAgentSpec(loaded.network.findFrontMan());
-  const table = await buildToolTable(ctx, spec, [], null);
+  const owner = loaded.config.tools.map((agent) => agent.name).find((agent) => (loaded.network.getAgentSpec(agent).tools ?? []).includes(`website_${name}`));
+  if (!owner) return undefined;
+  const table = await buildToolTable(ctx, loaded.network.getAgentSpec(owner), [], null);
   return table.toolByName.get(`website_${name}`);
 }
 
@@ -175,8 +196,10 @@ export const focusedIds = () => [...document.elements].filter(([, element]) => e
 
 /** Run an action as the model's tool: the runner's own dispatch, with a confirm handler and sly_data. */
 export async function asTool(loaded, actions, name, args, { confirm = approve, slyData } = {}) {
-  const ctx = context(loaded, actions, new ScriptedModel([]), confirm, slyData);
-  const entry = await tool(loaded, ctx, name);
+  // A write is no model tool on the shipped network (D-158), so it runs through the pre-D-158 copy (withWritesOffered).
+  const offered = WRITE_ACTIONS.includes(name) ? withWritesOffered(loaded) : loaded;
+  const ctx = context(offered, actions, new ScriptedModel([]), confirm, slyData);
+  const entry = await tool(offered, ctx, name);
   assert.ok(entry, `website_${name} is not offered.`);
   const { dispatchToolCall } = await import("../runtime/runner.js");
   return dispatchToolCall(ctx, entry, args, null, []);

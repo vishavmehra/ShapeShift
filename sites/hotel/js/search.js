@@ -1,7 +1,7 @@
 // Home and rooms pages: validate the search form, and on the rooms page show what is free.
 import { loadSite } from "./site.js";
 import { $, clearErrors, showErrors } from "./ui.js";
-import { setupStayForm, readStay, fullDateMessage } from "./stay-form.js";
+import { setupStayForm, readStay, fullDateMessage, nearestStays } from "./stay-form.js";
 
 const site = await loadSite();
 const form = $(".stay-form");
@@ -53,10 +53,29 @@ function showResults() {
     line.hidden = false;
     $("a.btn", item).href = `room-${id}.html?${query}`;
   });
+  $("#no-rooms").hidden = result.count > 0;
+  $("#no-rooms-alts").hidden = true;
   if (!result.count) {
     const fits = values.guests <= site.helpers.maxCapacity;
     $("#no-rooms").textContent = fits ? fullDateMessage(site, values) : site.t("rooms.none.guests");
-    $("#no-rooms").hidden = false;
+    showNearest(fits ? nearestStays(site, values) : []);
   }
   clearErrors();
+}
+
+/** The nearest free dates as one-tap links (T-742): each repeats the search from that day. */
+function showNearest(stays) {
+  const list = $("#no-rooms-alts ul");
+  list.replaceChildren(
+    ...stays.map(({ label, query }) => {
+      const link = document.createElement("a");
+      link.className = "btn";
+      link.href = `rooms.html?${query}`;
+      link.textContent = label;
+      const item = document.createElement("li");
+      item.append(link);
+      return item;
+    }),
+  );
+  $("#no-rooms-alts").hidden = stays.length === 0;
 }

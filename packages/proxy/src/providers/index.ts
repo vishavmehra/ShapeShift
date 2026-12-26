@@ -1,11 +1,11 @@
 // Provider table: which providers are configured, and how to call each.
-// Gemini, Workers AI, Nebius and NVIDIA are called through their OpenAI-compatible chat-completions endpoint;
+// Workers AI, Nebius and NVIDIA are called through their OpenAI-compatible chat-completions endpoint;
 // Anthropic has its own Messages API and is translated in ./anthropic (D-101).
 // No real key exists yet; nothing here has run against a live provider.
 import type { Config } from '../config-parse';
 import type { ProviderCall, ProviderTable, RealProviderId, UpstreamReq } from '../types';
 import { anthropicProvider } from './anthropic';
-import { mockProvider } from './mock';
+import { makeMockProvider } from './mock';
 
 type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -14,9 +14,6 @@ type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
 // `usage`: the provider is known to accept stream_options.include_usage and then reports token counts for the log.
 function endpoint(id: RealProviderId, s: Config['secrets']): { url: string; key: string; usage?: true } | null {
   switch (id) {
-    case 'gemini':
-      // Proven live on 2026-12-21 (U-10 on Gemini): the endpoint accepts include_usage and adds a usage object to the stream.
-      return s.gemini ? { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', key: s.gemini, usage: true } : null;
     case 'workers-ai':
       return s.cfAiToken && s.cfAccountId
         ? { url: `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(s.cfAccountId)}/ai/v1/chat/completions`, key: s.cfAiToken }
@@ -32,8 +29,7 @@ function endpoint(id: RealProviderId, s: Config['secrets']): { url: string; key:
 }
 
 // Only fields we choose reach the provider: alias model and caps, never the client's.
-// Messages and tools pass through untouched so unknown fields (Gemini 3's tool-call
-// extra_content, runtime/llm.js:218-220) survive the round trip.
+// Messages and tools pass through untouched so unknown fields the runtime adds survive the round trip.
 function body(req: UpstreamReq, usage: boolean): string {
   return JSON.stringify({
     model: req.model,
@@ -49,10 +45,10 @@ function body(req: UpstreamReq, usage: boolean): string {
   });
 }
 
-export const REAL_IDS: readonly RealProviderId[] = ['gemini', 'workers-ai', 'nebius', 'nvidia', 'anthropic'];
+export const REAL_IDS: readonly RealProviderId[] = ['workers-ai', 'nebius', 'nvidia', 'anthropic'];
 
 export function buildProviders(cfg: Config, fetchFn: FetchFn = (u, i) => fetch(u, i)): ProviderTable {
-  if (cfg.mock) return { mock: mockProvider };
+  if (cfg.mock) return { mock: makeMockProvider(cfg.mockCanned) };
   const table: ProviderTable = {};
   if (cfg.secrets.anthropic) table.anthropic = anthropicProvider(cfg.secrets.anthropic, fetchFn);
   for (const id of REAL_IDS) {

@@ -5,6 +5,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { derive } from '../../src/derive/derive';
+import { MODE_PRESET } from '../../src/shell/modes';
+import type { PresetId } from '../../src/types';
 
 const read = (relative: string): string => readFileSync(new URL(relative, import.meta.url), 'utf8');
 const componentsCss = read('../../src/catalog/components.css');
@@ -124,15 +127,65 @@ function contrast(a: string | undefined, b: string | undefined): number {
   return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
 }
 
+/**
+ * A mode block with the visitor's text scale put in (NEW-31a, D-49). The scale is absolute, relative to 1rem (the preset's x: 1.125 IS the large
+ * modes' 18 px base), so text = max(the mode's base, 1rem x scale) and the h1 = its table size x max(1, scale / the mode's own ratio). Never below the
+ * table. A block whose size tokens do not have exactly this shape throws, so a change of shape cannot slip past the figures below.
+ */
+const BASE_SHAPE = /^max\(([\d.]+)rem, calc\(1rem \* var\(--ss-text-scale, 1\)\)\)$/;
+const H1_SHAPE = /^calc\(([\d.]+)rem \* max\(1, var\(--ss-text-scale, 1\) \/ var\(--ss-mode-scale\)\)\)$/;
+const rem = (n: number): string => `${Number(n.toFixed(6))}rem`;
+
+function atScale(block: Record<string, string>, scale: number): Record<string, string> {
+  const base = BASE_SHAPE.exec(block['--ss-text-base'] ?? '');
+  const h1 = H1_SHAPE.exec(block['--ss-h1-size'] ?? '');
+  const ratio = Number.parseFloat(block['--ss-mode-scale'] ?? 'NaN');
+  if (base === null || h1 === null || Number.isNaN(ratio)) throw new Error('--ss-text-base, --ss-h1-size or --ss-mode-scale has an unexpected shape');
+  return {
+    ...Object.fromEntries(Object.entries(block).filter(([name]) => name !== '--ss-mode-scale')),
+    '--ss-text-base': rem(Math.max(Number(base[1]), scale)),
+    '--ss-h1-size': rem(Number(h1[1]) * Math.max(1, scale / ratio)),
+  };
+}
+
+const px = (value: string | undefined): number => Number.parseFloat(value ?? 'NaN') * 16;
+
 describe('tokens.css modes (config-and-thresholds.md §5)', () => {
   for (const [mode, expected] of Object.entries(MODES)) {
-    it(`${mode} block matches the table exactly`, () => {
-      expect(tokensOf(`[data-ss-mode="${mode}"]`)).toEqual(expected);
+    const block = tokensOf(`[data-ss-mode="${mode}"]`);
+    const base = Number.parseFloat(expected['--ss-text-base']);
+    const h1 = Number.parseFloat(expected['--ss-h1-size']);
+
+    it(`${mode} block matches the table exactly at text scale 1`, () => {
+      expect(atScale(block, 1)).toEqual(expected);
     });
+
+    it(`${mode}: the ratio is declared beside the base and is the base over 1rem, so no number is invented`, () => {
+      expect(Number.parseFloat(block['--ss-mode-scale'] ?? 'NaN')).toBe(base);
+    });
+
+    // A scale below the base (a page with no scale reads 1; a damaged profile is clamped to 1 by derive) never shrinks anything.
+    for (const scale of [0.5, 1, 1.25, 1.5, 2]) {
+      it(`${mode} at text scale ${scale}: text = max(base, ${scale}rem), h1 = table x max(1, ${scale} / ${base}); nothing else moves`, () => {
+        expect(atScale(block, scale)).toEqual({
+          ...expected, '--ss-text-base': rem(Math.max(base, scale)), '--ss-h1-size': rem(h1 * Math.max(1, scale / base)),
+        });
+      });
+    }
   }
 
+  it('the figures the personas see, in px: lean 16, large-simple 18, one-step 18, bright-sun 20, low-vision-zoom 24, and never below the mode base', () => {
+    const at = (mode: string, scale: number): number => px(atScale(tokensOf(`[data-ss-mode="${mode}"]`), scale)['--ss-text-base']);
+    expect(at('lean', 1)).toBe(16); // keyboard-fast, screen-reader
+    expect(at('large-simple', 1.125)).toBe(18); // large-simple preset: its own base, not 18 x 1.125
+    expect(at('one-step', 1.125)).toBe(18); // one-step preset
+    expect(at('large-simple', 1.25)).toBe(20); // bright-sun
+    expect(at('lean', 1.5)).toBe(24); // low-vision-zoom
+    expect(at('large-simple', 1)).toBe(18); // a page with no scale in a large mode
+  });
+
   it('lean is also the default on :root', () => {
-    expect(tokensOf(':root')).toMatchObject(MODES.lean);
+    expect(atScale(tokensOf(':root'), 1)).toMatchObject(MODES.lean);
   });
 });
 
@@ -168,6 +221,14 @@ describe('tokens.css palette (assets.md §4.1, §4B)', () => {
     expect(tokensOf('[data-ss-theme="high-contrast"]')).toMatchObject({
       '--ss-border-width': '2px', '--ss-focus-ring': '4px', '--ss-contrast-min': '7',
     });
+  });
+
+  // T-241 (b6b, 2026-12-25; accessibility.md §9A "Contrast: 7:1 (1.4.6 AAA), high contrast preset"): the chain is preset, then derived contrast,
+  // then the root's data-ss-theme (shell/modes.ts applyTokens, tested in test/shell/modes.test.ts), then the palette above held at >= 7:1.
+  const derived = (preset: string): string => derive({ v: 1, preset: preset as PresetId, needs: {}, updated: '1970-01-01' }).tokens.contrast;
+  it('the two high-contrast presets ask for the 7:1 palette, and no mode preset does', () => {
+    expect(['high-contrast', 'bright-sun'].map(derived)).toEqual(['high', 'high']);
+    expect(Object.values(MODE_PRESET).map(derived)).toEqual(['normal', 'normal', 'normal']);
   });
 });
 

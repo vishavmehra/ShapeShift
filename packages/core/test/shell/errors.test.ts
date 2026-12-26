@@ -6,6 +6,11 @@ import { describe, expect, it } from 'vitest';
 import type { CopyTableFile } from '../../src/types/copy';
 import { hotelCopyFile, GUEST, STAY, fieldsOf, makeSite, toGuest } from './fake-site';
 
+/** The hotel's copy without its own words for these fields, so the engine's generic words are what is said. */
+const generic = Object.fromEntries(
+  Object.entries(hotelCopyFile).filter(([k]) => !/^error\.(checkIn|nights|guests|room|guestName|guestEmail)\./.test(k)),
+) as unknown as CopyTableFile;
+
 const summaryOf = (t: Awaited<ReturnType<typeof makeSite>>) => t.surface.last.plan.nodes.filter((n) => n.c === 'ss-error-summary');
 
 describe('a refused Continue on the guest details', () => {
@@ -25,8 +30,17 @@ describe('a refused Continue on the guest details', () => {
     expect(t.failures).toEqual([]);
   });
 
-  it('with no words from the site the generic message names the field by its label, with no value in it', async () => {
+  it('the error summary takes focus, so the status line does not say the same thing in the same tick (S-14)', async () => {
     const t = await makeSite();
+    await toGuest(t);
+    const said = t.surface.statuses.length;
+    await t.tap('$flow.continue', { guestName: '', guestEmail: '' });
+    expect(t.surface.last.plan.nodes[0]?.c).toBe('ss-error-summary'); // drawn: focus goes there
+    expect(t.surface.statuses.slice(said).filter((s) => s !== null)).toEqual([]);
+  });
+
+  it('with no words from the site the generic message names the field by its label, with no value in it', async () => {
+    const t = await makeSite({ options: { copyFile: generic } });
     await toGuest(t);
     await t.tap('$flow.continue', { guestName: GUEST.guestName, guestEmail: '' });
     const errors = t.surface.last.io.errors ?? [];
@@ -37,7 +51,7 @@ describe('a refused Continue on the guest details', () => {
   });
 
   it('the site\'s own `error.<field>.required` wins over the generic words', async () => {
-    const copyFile = { ...hotelCopyFile, 'error.guestEmail.required': { text: 'Enter your email.' } } as unknown as CopyTableFile;
+    const copyFile = { ...generic, 'error.guestEmail.required': { text: 'Enter your email.' } } as unknown as CopyTableFile;
     const t = await makeSite({ options: { copyFile } });
     await toGuest(t);
     await t.tap('$flow.continue', { guestName: GUEST.guestName, guestEmail: '' });
@@ -92,10 +106,9 @@ describe('the engine\'s own heading when the site has none', () => {
 
 describe('a value that cannot be used', () => {
   it('text where a number is wanted is an invalid answer: said, not stored, nothing runs', async () => {
-    const t = await makeSite();
-    await t.tap('$flow.continue', { checkIn: STAY.checkIn });
-    expect(await t.tap('$flow.continue', { nights: 'two' })).toBe(false);
-    expect(t.at()).toBe('nights');
+    const t = await makeSite({ options: { copyFile: generic } });
+    expect(await t.tap('$flow.continue', { checkIn: STAY.checkIn, nights: 'two', guests: STAY.guests })).toBe(false);
+    expect(t.at()).toBe('dates'); // lean asks all three on one screen: nothing is stored until every answer is usable (D-156)
     expect(t.surface.last.io.errors?.map((e) => e.field)).toEqual(['nights']);
     expect(t.site.store.state().answers).not.toHaveProperty('nights');
     expect(t.surface.last.io.errors?.[0]?.text).toContain('not valid');
@@ -103,7 +116,7 @@ describe('a value that cannot be used', () => {
 
   it('an emptied date is a missing answer', async () => {
     const t = await makeSite();
-    await t.tap('$flow.continue', { checkIn: '' });
+    await t.tap('$flow.continue', { checkIn: '', nights: STAY.nights, guests: STAY.guests });
     expect(t.at()).toBe('dates');
     expect(t.surface.last.io.errors?.map((e) => e.field)).toEqual(['checkIn']);
   });

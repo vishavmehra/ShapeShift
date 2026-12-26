@@ -51,7 +51,7 @@ describe('spans carry names and timings only', () => {
       ['ss.action', 'outcome', ['succeeded', 'unknown', 'not_started', 'cancelled', 'error', 'CONFIRM_BYPASSED']],
       ['ss.turn', 'outcome', ['completed', 'failed', 'abandoned']],
       ['ss.turn', 'alias', ['ss-concierge']],
-      ['ss.fallback', 'tier', ['runtime-default', 'consent', 'guard']],
+      ['ss.fallback', 'tier', ['runtime-default', 'consent', 'guard', 'model-integrity']],
       ['ss.fallback', 'reason', ['confirm_presenter_error', 'request_too_long', 'confirm_bypassed', 'foreign_origin', 'stale_turn']],
       ['ss.audit', 'planHash', ['a'.repeat(64)]],
     ] as const)('%s.%s keeps members of its set', (name, key, members) => {
@@ -118,6 +118,12 @@ describe('spans carry names and timings only', () => {
       expect(kept('ss.screen', 'source', true)).toBe(false);
       expect(kept('ss.audit', 'violations', true)).toBe(false);
     });
+  });
+
+  it('T-161: the model-integrity note keeps its tier and nothing a loader could add (file name, hash)', () => {
+    const trace = new FakeTrace();
+    createSpans(trace).note('ss.fallback', { tier: 'model-integrity', reason: 'moonshine-tiny.onnx', file: 'sha256-ab12' } as never);
+    expect(trace.events).toEqual([{ phase: 'note', kind: 'ss.fallback', tier: 'model-integrity' }]);
   });
 
   it('is a no-op without a usable trace, and drops trace errors silently', () => {

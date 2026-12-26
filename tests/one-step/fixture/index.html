@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Static fixture for the one-step component tests (*.pw.ts). Opened over file://. Same page as the catalog
+     fixture plus ss-chrome.css. The tests set data-ss-mode / data-ss-theme on <html> and mount nodes into
+     #ss-fixture-root. The bundle is built by global-setup.ts. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SHAPESHIFT one-step fixture</title>
+    <link rel="stylesheet" href="../../../packages/core/src/catalog/catalog.css" />
+    <link rel="stylesheet" href="../../../packages/core/src/catalog/ss-chrome.css" />
+    <style>
+      body {
+        margin: 0;
+        background: var(--ss-bg);
+        color: var(--ss-fg);
+        font-family: var(--ss-font);
+        font-size: var(--ss-text-base);
+        line-height: var(--ss-line-height);
+      }
+      main {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--ss-gap);
+        padding: var(--ss-gap);
+      }
+      p {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="ss-fixture-root"></main>
+    <script src="./dist/one-step.js"></script>
+  </body>
+</html>

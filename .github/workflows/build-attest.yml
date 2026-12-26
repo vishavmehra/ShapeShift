@@ -1,0 +1,117 @@
+# Build and attest (docs/api-contracts.md section 10, docs/audit.md). Runs the CLI over the hotel:
+#   1. `shapeshift build` (mode plans plus the seeded layout search) and a drift check: the committed
+#      sites/hotel/attest/build.json and plans.json (the plan bodies behind its hashes) must be exactly what the build writes. Byte-identical for the same
+#      sources and seed, so any difference is a source change that did not ship its build.
+#   1b. `shapeshift regress`: the regression agents' sweep, with its own drift check (attest/regression.json).
+#   2. `shapeshift lint`: the flow's own rules (irreversible needs a review and a reconcile read, ...).
+#   3. `shapeshift verify` on the committed records, when there are any: does the browser trust them?
+#   4. Only on main and only when the secret SS_SIGNING_KEY exists: browser audit, then sign, then verify.
+# The key is read from the secret by the one sign step and is never written to a file, a log or an
+# output. Pull requests from forks never see secrets, so they stop after step 3 by design.
+# Where the signed files go: this workflow does not upload or commit them. actions/upload-artifact has no
+# row in docs/dependencies.md section 7 and a bot commit to main needs the owner's decision, so the signed
+# records stay on the runner and the job proves they verify. Until that is decided, run the same three
+# commands locally with the key (scratchpad notes, docs/env.template.md section 10D) and commit the result.
+# Secret (name only, set once under Settings > Secrets and variables > Actions): SS_SIGNING_KEY.
+# Actions are pinned by full commit SHA (docs/dependencies.md section 7). Same pins as ci.yml.
+name: build-attest
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-attest-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SITE: sites/hotel
+  SHAPESHIFT: node packages/cli/dist/index.js
+
+jobs:
+  attest:
+    name: build and attest (Node 22)
+    runs-on: ubuntu-latest
+    # The search and build take about a minute; the browser audit of every screen is the long part.
+    # docs/technical-doc.md section 5.4 budgets 20 minutes for the hotel; the cap is that budget (T-598, tools/ci-budgets.json).
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the CLI and the attest build set
+        run: npm run attest:build
+
+      # The build wrote sites/hotel/attest/build.json and plans.json again. They must be tracked and unchanged.
+      - name: Drift check (attest/build.json and plans.json are what the sources build to)
+        run: |
+          git ls-files --error-unmatch "$SITE/attest/build.json" "$SITE/attest/plans.json" > /dev/null
+          git diff --exit-code -- "$SITE/attest/build.json" "$SITE/attest/plans.json"
+
+      # The regression agents (testing.md section 9) re-run the same seeded search and score every layout family.
+      # Modelled limits, not human outcomes: the file says so by key and the owner report prints the sentence.
+      - name: Regression agents
+        run: $SHAPESHIFT regress "$SITE"
+
+      - name: Drift check (attest/regression.json is what the agents score)
+        run: |
+          git ls-files --error-unmatch "$SITE/attest/regression.json" > /dev/null
+          git diff --exit-code -- "$SITE/attest/regression.json"
+
+      - name: Lint the flow
+        run: $SHAPESHIFT lint "$SITE"
+
+      - name: Verify the committed records
+        if: ${{ hashFiles('sites/hotel/attest/records.json') != '' }}
+        run: $SHAPESHIFT verify "$SITE"
+
+      # A secret cannot be tested in an `if` directly; map it to a plain yes/no output. The value is
+      # compared with '' and never echoed.
+      - name: Is a signing key available
+        id: key
+        env:
+          HAS_KEY: ${{ secrets.SS_SIGNING_KEY != '' }}
+        run: echo "present=$HAS_KEY" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.key.outputs.present == 'true' }}
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Browser audit of every screen
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.key.outputs.present == 'true' }}
+        run: |
+          npx playwright install --with-deps chromium
+          $SHAPESHIFT audit "$SITE"
+
+      # The key is in the environment of this one step only. SOURCE_DATE_EPOCH is the commit's own time,
+      # so the same commit signs to the same bytes.
+      - name: Sign
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.key.outputs.present == 'true' }}
+        env:
+          SS_SIGNING_KEY: ${{ secrets.SS_SIGNING_KEY }}
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          $SHAPESHIFT sign "$SITE"
+
+      - name: Verify what was signed, and that the key is the committed one
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.key.outputs.present == 'true' }}
+        run: |
+          $SHAPESHIFT verify "$SITE"
+          if git ls-files --error-unmatch "$SITE/attest/public-key.json" > /dev/null 2>&1; then
+            git diff --exit-code -- "$SITE/attest/public-key.json"
+          fi

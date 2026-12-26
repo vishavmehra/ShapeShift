@@ -50,14 +50,32 @@ nav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-
   color: var(--cab-ink); text-decoration: none; border-bottom: 0.25rem solid transparent; }
 nav a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 nav a[aria-current="page"] { border-bottom-color: var(--cab-ink); }
+/* Help, and the slot SHAPESHIFT mounts "Personalise this site" in: one group, the same place on every page. An empty slot takes no room. */
+.header-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.25rem; margin-inline: -0.75rem; }
+.header-slot:empty { display: none; }
+.help-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 0.75rem; font-weight: 700;
+  color: var(--cab-ink); text-decoration: none; border-bottom: 0.25rem solid transparent; }
+.help-link:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+.help-link[aria-current="page"] { border-bottom-color: var(--cab-ink); }
+/* Narrow screens: the navigation and the tools each take a full row, and a long word breaks rather than lies beyond the edge
+   (WCAG 1.4.10 with 1.4.4: 320 px, text at 200%). */
+@media (max-width: 36rem) {
+  .bar nav, .header-tools { margin-inline: 0; flex: 1 0 100%; }
+  nav a, .help-link { min-width: 0; overflow-wrap: anywhere; }
+}
+/* A long word breaks rather than lies beyond the edge: the page's own text at 320 px with the text at 200% (the display heading is
+   80 px there, wider than the column). `anywhere` also lowers the minimum width of grid and flex items, so nothing forces the page wide. */
+.wordmark, #main, .site-header, .site-footer { overflow-wrap: anywhere; }
 .site-header :focus-visible { outline-color: var(--cab-ink); }
 
 /* Footer */
 .site-footer { margin-top: 2rem; padding-block: 1.5rem; background: var(--surface); color: var(--ink); }
 .site-footer p { margin: 0; max-width: 44rem; }
+.site-footer ul { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.site-footer a { display: inline-block; padding-block: 0.5rem; } /* a 24 px target at least (WCAG 2.5.8) */
 
 /* Home */
-.hero { display: grid; gap: 2rem; align-items: start; padding-block: 1rem 2rem; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; align-items: start; padding-block: 1rem 2rem; }
 .lede { font-size: 1.25rem; max-width: 36rem; }
 .panel { background: var(--surface); padding: 1.25rem clamp(1rem, 3vw, 1.75rem); margin-block: 1.5rem; max-width: 46rem; }
 .panel h2 { margin-top: 0; }
@@ -82,6 +100,8 @@ nav a[aria-current="page"] { border-bottom-color: var(--cab-ink); }
 .slip tbody tr + tr > * { border-top: 2px dotted var(--rule); }
 .slip .num { text-align: right; white-space: nowrap; }
 .slip tfoot th, .slip tfoot td { padding-block: 0.75rem; font-size: 1.25rem; font-weight: 700; border-top: 3px double var(--ink); }
+/* Narrow: the slip keeps each figure whole and gives up padding instead (320 px with the text at 200%). */
+@media (max-width: 36rem) { .slip th, .slip td { padding-inline: 0.5rem; } }
 
 /* Forms */
 .fields { display: grid; gap: 1rem 1.25rem; margin-bottom: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
@@ -110,6 +130,10 @@ input, select { width: 100%; min-height: 3rem; padding: 0.5rem 0.75rem; font: in
 .btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .btn-secondary { color: var(--accent); background: transparent; }
 .btn-secondary:hover { color: var(--on-accent); }
+/* The button the launcher puts in the header slot (js/shaped-launcher.js) is on the cab-yellow band in both schemes, so it takes the band's ink,
+   not the page's accent: the accent on yellow is 1.7:1 in dark and under 4.5:1 in light. The pair is test/contrast.test.js's cab-ink on cab. */
+.site-header .btn-secondary { color: var(--cab-ink); border-color: var(--cab-ink); }
+.site-header .btn-secondary:hover { color: var(--cab); background: var(--cab-ink); border-color: var(--cab-ink); }
 
 /* Confirmation dialog (native <dialog>) */
 dialog { width: calc(100% - 2rem); max-width: 30rem; padding: 1.5rem; color: var(--ink); background: var(--bg);
@@ -133,8 +157,34 @@ dialog h2 { margin-top: 0; }
   .btn, input, select { border: 2px solid ButtonText; }
   .error-summary, .notice, dialog, .slip { border: 3px solid CanvasText; }
   :focus-visible { outline: 3px solid Highlight; }
-  nav a { border-bottom-width: 0; }
-  nav a[aria-current="page"] { text-decoration: underline; }
+  nav a, .help-link { border-bottom-width: 0; }
+  nav a[aria-current="page"], .help-link[aria-current="page"] { text-decoration: underline; }
   .slip-wrap { filter: none; }
   .slip-wrap::after { background: none; }
 }
+
+/* The vehicle picture on the fare page: decorative, so it only needs to stay small and keep its shape. */
+.vehicle-art { display: block; width: 100%; max-width: 15rem; height: auto; margin: 0.5rem 0 1.5rem; }
+
+/* The strips SHAPESHIFT puts around the screens (shell extensions): the header strip before #ss-root, the footer strip (the
+   Concierge, the head and voice controls) after it. They sit in the page's flex column, so they get the same width and centring
+   as #ss-root, and every size, gap and colour is the engine's token (--ss-*): the three modes, the dark scheme, high contrast
+   and forced colours all reach them through the tokens. Nothing here is a fixed pixel size, so it reflows at 320 px and at 200% text. */
+[data-ss-header], [data-ss-footer] {
+  box-sizing: border-box; width: min(100% - 2rem, 70rem); margin-inline: auto; min-width: 0;
+  color: var(--ss-fg, var(--ink)); font-size: var(--ss-text-base, 1rem); line-height: var(--ss-line-height, 1.5);
+  overflow-wrap: anywhere;
+}
+[data-ss-header] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ss-gap, 1rem); padding-block: var(--ss-gap, 1rem) 0; }
+[data-ss-footer] {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--ss-gap, 1rem);
+  margin-block: 0 2rem; padding-block: var(--ss-gap, 1rem);
+  border-block-start: var(--ss-border-width, 1px) solid var(--ss-border, var(--line));
+}
+[data-ss-footer] > *, [data-ss-header] > * { max-width: 100%; min-width: 0; }
+[data-ss-concierge-host], [data-ss-concierge] { width: 100%; }
+[data-ss-concierge] { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ss-gap, 1rem); max-width: var(--ss-max-line, 44rem); }
+[data-ss-concierge] > * { max-width: 100%; min-width: 0; }
+[data-ss-concierge] > h2 { margin: 0; font-size: 1.25em; line-height: 1.3; }
+[data-ss-concierge] > p { margin: 0; }
+[data-ss-concierge] > ss-text, [data-ss-concierge] > ss-log { width: 100%; }

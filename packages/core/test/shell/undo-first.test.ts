@@ -14,9 +14,7 @@ async function toSecondHold(behaviour: SiteBehaviour = {}): Promise<TestSite> {
   const t = await makeSite({ behaviour });
   await toReview(t);
   await t.tap('$flow.change', undefined, 'stay');
-  await t.tap('$flow.continue', { checkIn: STAY.checkIn });
-  await t.tap('$flow.continue', { nights: 3 });
-  await t.tap('$flow.continue', { guests: STAY.guests });
+  await t.tap('$flow.continue', { checkIn: STAY.checkIn, nights: 3, guests: STAY.guests });
   await t.tap('$flow.choose', { room: 'garden' });
   expect(t.at()).toBe('room_details');
   return t;

@@ -24,7 +24,9 @@ describe('build-core', () => {
     expect(css).not.toMatch(/@import/);
     expect(css).toMatch(/--ss-target-px|--ss-/); // the token sheet is in there
     expect(r.out).toMatch(/shapeshift\.js[\s\S]*shapeshift\.css/);
-  });
+    // 120 s, not vitest's 5 s: this runs the real esbuild bundle of packages/core, which takes about 15 s when other agents
+    // or the three-engine suites are using the machine (the voice and head chunks are built in the same step).
+  }, 120_000);
 });
 
 describe('sites-build', () => {
@@ -95,6 +97,7 @@ describe('sites-build engine files', () => {
         for (const file of ['shapeshift.js', 'shapeshift.css', 'audit-axe.js']) expect(existsSync(join(out, file)), `${name}/${file}`).toBe(true);
         expect(readFileSync(join(out, 'catalog.schema.json'))).toEqual(readFileSync(join(root, 'packages/core/schemas/catalog.schema.json')));
         expect(readFileSync(join(out, 'en.json'))).toEqual(readFileSync(join(root, 'packages/core/src/copy/en.json')));
+        expect(readFileSync(join(out, 'hi.json'))).toEqual(readFileSync(join(root, 'packages/core/src/copy/hi.json')));
       }
     },
     120_000,

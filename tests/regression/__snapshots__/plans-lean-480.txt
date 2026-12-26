@@ -1,0 +1,94 @@
+## Your stay|
+screen data-ss-screen="" data-ss-step="dates" lang="en-IN" overflow-x=no
+  ss-heading level="1" text="Your stay" | Your stay
+  ss-date data-ss-field="checkIn" hint="For example, 14 March" label="When do you arrive?" name="checkIn" required="" | When do you arrive? For example, 14 March Day 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 Month January February March April May June July August September October November December Year 2026 2027
+  ss-stepper data-ss-field="nights" label="How many nights?" max="14" min="1" name="nights" required="" | How many nights? Decrease Increase
+  ss-stepper data-ss-field="guests" label="How many guests?" max="6" min="1" name="guests" required="" | How many guests? Decrease Increase
+  ss-button data-ss-action="continue" label="Show free rooms" variant="primary" | Show free rooms
+  ss-status  | 
+  ss-help aria-label="Help" label="Help" role="group" text="Not sure about something? You can ask someone you trust to look at this with you."
+    ss-trust area-label="A summary you can send to someone you trust" copied="Copied. You can paste it into a message." copy-label="Copy" label="Ask someone I trust"
+      ss-button label="Ask someone I trust" | Ask someone I trust
+      ss-button label="Copy" | Copy
+
+## Your room|
+screen data-ss-screen="" data-ss-step="choose_room" lang="en-IN" overflow-x=no
+  ss-heading level="1" text="Your room" | Your room
+  ss-choice-list data-ss-action="choose" data-ss-field="room" legend="Choose a room" name="room" required="" items=[{"value":"garden","label":"Garden room, ₹4,200 a night, sleeps up to 2"},{"value":"seaview","label":"Sea view room, ₹5,800 a night, sleeps up to 3"},{"value":"harbour","label":"Harbour suite, ₹9,500 a night, sleeps up to 4"}] | Choose a room Garden room, ₹4,200 a night, sleeps up to 2 Sea view room, ₹5,800 a night, sleeps up to 3 Harbour suite, ₹9,500 a night, sleeps up to 4
+  ss-button data-ss-action="hold_room" label="Hold this room" variant="primary" | Hold this room
+  ss-button data-ss-action="back" label="Back" | Back
+  ss-status  | 
+  ss-help aria-label="Help" label="Help" role="group" text="Not sure about something? You can ask someone you trust to look at this with you."
+    ss-trust area-label="A summary you can send to someone you trust" copied="Copied. You can paste it into a message." copy-label="Copy" label="Ask someone I trust"
+      ss-button label="Ask someone I trust" | Ask someone I trust
+      ss-button label="Copy" | Copy
+
+## Your room| (the same screen, asking again)
+screen data-ss-screen="" data-ss-step="guest_details" lang="en-IN" overflow-x=no
+  ss-heading level="1" text="Your room" | Your room
+  ss-text-block text="Your room is held until 21 December at 09:10. Choose More time if you need longer." | Your room is held until 21 December at 09:10. Choose More time if you need longer.
+  ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
+  ss-button data-ss-action="extend" label="More time" | More time
+  ss-heading level="2" text="Garden room" | Garden room
+  ss-text-block text="Breakfast included" | Breakfast included
+  ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
+  ss-text-block text="Floor 0" | Floor 0
+  ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
+  ss-text-block text="Yes" | Yes
+  ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
+  ss-text-block text="Roll-in shower" | Roll-in shower
+  ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
+  ss-text-block text="Non-refundable" | Non-refundable
+  ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
+  ss-text-block text="Cleaning fee: ₹600 for the whole stay" | Cleaning fee: ₹600 for the whole stay
+  ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
+  ss-more-details count="3" data-ss-count="3" text="3 more details"
+    ss-review  | 
+  ss-text autocomplete="name" data-ss-field="guestName" label="Your full name" name="guestName" required="" type="text" | Your full name
+  ss-text autocomplete="email" data-ss-field="guestEmail" hint="We send the booking confirmation here." label="Your email" name="guestEmail" required="" type="email" | Your email We send the booking confirmation here.
+  ss-button data-ss-action="continue" label="Check your booking" variant="primary" | Check your booking
+  ss-button data-ss-action="back" label="Back" | Back
+  ss-status  | 
+  ss-undo action="release_hold" label="Undo"
+    ss-button data-ss-action="release_hold" label="Undo" variant="secondary" | Undo
+  ss-help aria-label="Help" label="Help" role="group" text="Not sure about something? You can ask someone you trust to look at this with you."
+    ss-trust area-label="A summary you can send to someone you trust" copied="Copied. You can paste it into a message." copy-label="Copy" label="Ask someone I trust"
+      ss-button label="Ask someone I trust" | Ask someone I trust
+      ss-button label="Copy" | 
+
+## Check your booking|
+screen data-ss-screen="" data-ss-step="review" lang="en-IN" overflow-x=no
+  ss-heading level="1" text="Check your booking" | Check your booking
+  ss-text-block text="Your room is held until 21 December at 09:10. Choose More time if you need longer." | Your room is held until 21 December at 09:10. Choose More time if you need longer.
+  ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
+  ss-button data-ss-action="extend" label="More time" | More time
+  ss-review data-ss-change="{"stay":"change","price":"change","guest":"change"}"
+    ss-button label="Change Your stay" | Change Your stay
+    ss-button label="Change Room and price" | Change Room and price
+    ss-button label="Change Your details" | Change Your details
+  ss-button data-ss-action="book_room" label="Book this room" variant="primary" | Book this room
+  ss-button data-ss-action="back" label="Back" | Back
+  ss-status  | 
+  ss-undo action="release_hold" label="Undo"
+    ss-button data-ss-action="release_hold" label="Undo" variant="secondary" | Undo
+  ss-help aria-label="Help" label="Help" role="group" text="Not sure about something? You can ask someone you trust to look at this with you."
+    ss-trust area-label="A summary you can send to someone you trust" copied="Copied. You can paste it into a message." copy-label="Copy" label="Ask someone I trust"
+      ss-button label="Ask someone I trust" | Ask someone I trust
+      ss-button label="Copy" | Copy
+
+## Room booked|
+screen data-ss-screen="" data-ss-step="result" lang="en-IN" overflow-x=no
+  ss-heading level="1" text="Room booked" | Room booked
+  ss-text-block text="Your reference is SB-4821." | Your reference is SB-4821.
+  ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
+  ss-text-block text="Total: ₹9,000" | Total: ₹9,000
+  ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
+  ss-text-block text="Status: confirmed" | Status: confirmed
+  ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
+  ss-status  | 
+  ss-help aria-label="Help" label="Help" role="group" text="Not sure about something? You can ask someone you trust to look at this with you."
+    ss-trust area-label="A summary you can send to someone you trust" copied="Copied. You can paste it into a message." copy-label="Copy" label="Ask someone I trust"
+      ss-button label="Ask someone I trust" | Ask someone I trust
+      ss-button label="Copy" | Copy
+
+reference: Your reference is SB-4821.

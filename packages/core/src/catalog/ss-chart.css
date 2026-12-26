@@ -1,0 +1,125 @@
+/*
+ * ss-chart (accessibility.md 5.12): summary, then the drawing (aria-hidden), then the data table.
+ * Tokens only (tokens.css), so it follows the mode, the theme and forced colours. Nothing animates:
+ * there is no transition or animation here, so prefers-reduced-motion has nothing to switch off.
+ * Reflow: rows and the table wrap; the table never scrolls sideways.
+ */
+ss-chart {
+  display: block;
+  max-inline-size: 100%;
+}
+
+ss-chart .ss-chart-figure {
+  display: grid;
+  gap: var(--ss-gap);
+  margin: 0;
+  min-inline-size: 0;
+}
+
+ss-chart figcaption {
+  font-weight: bold;
+}
+
+ss-chart .ss-chart-summary {
+  margin: 0;
+  line-height: var(--ss-line-height);
+}
+
+ss-chart .ss-chart-visual {
+  display: grid;
+  gap: var(--ss-gap);
+  min-inline-size: 0;
+}
+
+/* The shared pattern definitions take no room. */
+ss-chart .ss-chart-defs {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+}
+
+ss-chart .ss-chart-group {
+  display: grid;
+  gap: 0.25em;
+}
+
+ss-chart .ss-chart-label {
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+ss-chart .ss-chart-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25em 0.75em;
+}
+
+/* The bar follows the text size, so zoom and large type scale it. The stroke is half outside the box: overflow shows it. */
+ss-chart .ss-chart-bar {
+  flex: 1 1 8em;
+  min-inline-size: 0;
+  block-size: 1.25em;
+  margin-inline: var(--ss-border-width);
+  overflow: visible;
+  forced-color-adjust: none; /* the tokens already are system colours in forced-colors mode (tokens.css) */
+}
+
+ss-chart .ss-chart-value {
+  flex: 0 1 auto;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+ss-chart .ss-chart-track {
+  fill: none;
+  stroke: var(--ss-border);
+  stroke-width: var(--ss-border-width);
+}
+
+ss-chart .ss-chart-bar-rect {
+  stroke: var(--ss-fg);
+  stroke-width: var(--ss-border-width);
+}
+
+ss-chart .ss-chart-fill-accent {
+  fill: var(--ss-accent);
+}
+
+ss-chart .ss-chart-fill-fg {
+  fill: var(--ss-fg);
+}
+
+ss-chart .ss-chart-mark {
+  fill: none;
+  stroke: var(--ss-bg);
+  stroke-width: 2px;
+}
+
+ss-chart .ss-chart-dot {
+  fill: var(--ss-bg);
+  stroke: none;
+}
+
+ss-chart table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+ss-chart caption {
+  padding-block-end: 0.25em;
+  text-align: start;
+  font-weight: bold;
+}
+
+ss-chart th,
+ss-chart td {
+  padding: 0.5em;
+  border: var(--ss-border-width) solid var(--ss-border);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+ss-chart td {
+  font-variant-numeric: tabular-nums;
+}

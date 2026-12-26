@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "steward",
+      "front_man": "steward_assistant",
+      "aliases": [
+        "steward",
+        "steward_assistant"
+      ],
+      "url": "steward"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

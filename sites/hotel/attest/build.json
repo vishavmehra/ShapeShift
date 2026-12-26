@@ -1,0 +1,3212 @@
+{
+  "v": 1,
+  "site": "hotel",
+  "catalogHash": "127df6e815e191480469487de37cbf857a734b20c53c6aa7101d2e1e805ac396",
+  "catalogVersion": "0.3.0",
+  "audit": "browser-sandbox",
+  "checked": [
+    "I1",
+    "I2",
+    "I3",
+    "I4 references",
+    "I6",
+    "I7",
+    "I8",
+    "I4 resolved text",
+    "I5 audit",
+    "axe",
+    "analytic"
+  ],
+  "browserOnly": [],
+  "search": {
+    "seed": 20270111,
+    "evalsPerStep": 2000,
+    "archives": 192,
+    "evals": 31872,
+    "accepted": 256,
+    "refused": 0,
+    "improved": 0,
+    "niches": 512,
+    "unserved": 0,
+    "rejected": []
+  },
+  "plans": [
+    {
+      "planHash": "31af6e3225c025a9e4dedb91a5d875534a48447635446dcde5df41a1592a7c54",
+      "step": "dates",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C10/b1@1440x900",
+        "C10/b1@390x844",
+        "C10/b2@1440x900",
+        "C10/b2@390x844",
+        "C10/b3@1440x900",
+        "C10/b3@390x844",
+        "C10/b4@1440x900",
+        "C10/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "3cb394163f85dc7124649115af0716d28909cb177174ed681e5765e85df6fc91",
+      "step": "dates",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C2/b1@1440x900",
+        "C2/b1@390x844",
+        "C2/b2@1440x900",
+        "C2/b2@390x844",
+        "C2/b3@1440x900",
+        "C2/b3@390x844",
+        "C2/b4@1440x900",
+        "C2/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "4a80b26c2e0616b2467f6fdcc5cd9842d7a3605a0286a85941f8327974c21399",
+      "step": "dates",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900",
+        "C6/b1@390x844",
+        "C6/b2@1440x900",
+        "C6/b2@390x844",
+        "C6/b3@1440x900",
+        "C6/b3@390x844",
+        "C6/b4@1440x900",
+        "C6/b4@390x844",
+        "one-step@1440x900",
+        "one-step@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "4c86c835992841b74a53fb8c568ed76f50fc5d32f17b995eeabb7215ebc76a15",
+      "step": "dates",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C3/b1@1440x900",
+        "C3/b1@390x844",
+        "C3/b2@1440x900",
+        "C3/b2@390x844",
+        "C3/b3@1440x900",
+        "C3/b3@390x844",
+        "C3/b4@1440x900",
+        "C3/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "50bbea610128e95608c7cb6107c6ad4e99049cb5b4bffd769f53f7673efb50b8",
+      "step": "dates",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C1/b1@1440x900",
+        "C1/b1@390x844",
+        "C1/b2@1440x900",
+        "C1/b2@390x844",
+        "C1/b3@1440x900",
+        "C1/b3@390x844",
+        "C1/b4@1440x900",
+        "C1/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "613ef3b83e6a81ea8a632d797edbd595419e7126a67d292b7b4443b327aacfc8",
+      "step": "dates",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "large-simple@1440x900",
+        "large-simple@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "7cf4aeec9503954d4f643900370b55c8a17e1412b0b06c76c51b692707ffd2fb",
+      "step": "dates",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C5/b1@1440x900",
+        "C5/b1@390x844",
+        "C5/b2@1440x900",
+        "C5/b2@390x844",
+        "C5/b3@1440x900",
+        "C5/b3@390x844",
+        "C5/b4@1440x900",
+        "C5/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "9a5e81c2971b8bf2714ee3b2e95ab61bf879bd531defe4d4c58df086a3aec433",
+      "step": "dates",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C4/b1@1440x900",
+        "C4/b1@390x844",
+        "C4/b2@1440x900",
+        "C4/b2@390x844",
+        "C4/b3@1440x900",
+        "C4/b3@390x844",
+        "C4/b4@1440x900",
+        "C4/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "e0e4889c2df1ef9c29ffb93029d00fb9312b6121a9cfbb07d5e5824e4b4e8e77",
+      "step": "dates",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "lean@1440x900",
+        "lean@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "f22bd9f93df4105030169a17dca52f0ec3d827d023bf685bb1d0ebf3084312f7",
+      "step": "dates",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900",
+        "C7/b1@390x844",
+        "C7/b2@1440x900",
+        "C7/b2@390x844",
+        "C7/b3@1440x900",
+        "C7/b3@390x844",
+        "C7/b4@1440x900",
+        "C7/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "21ae7e17f9640816e8018703cd7f14d3b18af7ec02902b7cca7d4a0306f16d63",
+      "step": "nights",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C1/b1@1440x900",
+        "C1/b1@390x844",
+        "C1/b2@1440x900",
+        "C1/b2@390x844",
+        "C1/b3@1440x900",
+        "C1/b3@390x844",
+        "C1/b4@1440x900",
+        "C1/b4@390x844",
+        "lean@1440x900",
+        "lean@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "34cde535c6574de70b3fc030c6e897d4512b57f41f34bfec554632d1416ef6d6",
+      "step": "nights",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C4/b1@1440x900",
+        "C4/b1@390x844",
+        "C4/b2@1440x900",
+        "C4/b2@390x844",
+        "C4/b3@1440x900",
+        "C4/b3@390x844",
+        "C4/b4@1440x900",
+        "C4/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "4d36df9532e9384695b80f380b239881806912dd8e20599c31ef92bde6a3f39e",
+      "step": "nights",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C2/b1@1440x900",
+        "C2/b1@390x844",
+        "C2/b2@1440x900",
+        "C2/b2@390x844",
+        "C2/b3@1440x900",
+        "C2/b3@390x844",
+        "C2/b4@1440x900",
+        "C2/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "5228281a884e92df05de2125c38608650e327a799336ef6331a6d8b3fb3fdbf4",
+      "step": "nights",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C5/b1@1440x900",
+        "C5/b1@390x844",
+        "C5/b2@1440x900",
+        "C5/b2@390x844",
+        "C5/b3@1440x900",
+        "C5/b3@390x844",
+        "C5/b4@1440x900",
+        "C5/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "c873181cb193530ea894ddece027a29f12baeaca9277a4cba6be72bfa1477c3c",
+      "step": "nights",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900",
+        "C6/b1@390x844",
+        "C6/b2@1440x900",
+        "C6/b2@390x844",
+        "C6/b3@1440x900",
+        "C6/b3@390x844",
+        "C6/b4@1440x900",
+        "C6/b4@390x844",
+        "one-step@1440x900",
+        "one-step@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "ccbb8cc59bc2ba3d32d928171060b21e365c407003ac58e67e3ee5b7460b942b",
+      "step": "nights",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C3/b1@1440x900",
+        "C3/b1@390x844",
+        "C3/b2@1440x900",
+        "C3/b2@390x844",
+        "C3/b3@1440x900",
+        "C3/b3@390x844",
+        "C3/b4@1440x900",
+        "C3/b4@390x844",
+        "large-simple@1440x900",
+        "large-simple@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "df46a95a9ba516708e3c4976d7805bc437b64e1b591cc3e993f9df43ab2093a0",
+      "step": "nights",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900",
+        "C7/b1@390x844",
+        "C7/b2@1440x900",
+        "C7/b2@390x844",
+        "C7/b3@1440x900",
+        "C7/b3@390x844",
+        "C7/b4@1440x900",
+        "C7/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "e285b36201ec48bc08505a6a4b7664d3cf67958f628803732a303039d1296f01",
+      "step": "nights",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C10/b1@1440x900",
+        "C10/b1@390x844",
+        "C10/b2@1440x900",
+        "C10/b2@390x844",
+        "C10/b3@1440x900",
+        "C10/b3@390x844",
+        "C10/b4@1440x900",
+        "C10/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "033496604f3073d453ffa33fc56e344cf13cf2407a7d1caf7ee2a8a43e1586ff",
+      "step": "guests",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C4/b1@1440x900",
+        "C4/b1@390x844",
+        "C4/b2@1440x900",
+        "C4/b2@390x844",
+        "C4/b3@1440x900",
+        "C4/b3@390x844",
+        "C4/b4@1440x900",
+        "C4/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "13eebfcaba2675651f2f5d66cf0e67c97703a5a215c84743fb76234a998b4d5d",
+      "step": "guests",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C1/b1@1440x900",
+        "C1/b1@390x844",
+        "C1/b2@1440x900",
+        "C1/b2@390x844",
+        "C1/b3@1440x900",
+        "C1/b3@390x844",
+        "C1/b4@1440x900",
+        "C1/b4@390x844",
+        "lean@1440x900",
+        "lean@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "4e9dae59c54af95ec15681c70e23e055274a56eaaa86e7339f1591cfca37c678",
+      "step": "guests",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C2/b1@1440x900",
+        "C2/b1@390x844",
+        "C2/b2@1440x900",
+        "C2/b2@390x844",
+        "C2/b3@1440x900",
+        "C2/b3@390x844",
+        "C2/b4@1440x900",
+        "C2/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "7fb81671a51749f9fbefa97ad11d6dcbecac35a7695ca4f97d93c087b1c7e084",
+      "step": "guests",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C10/b1@1440x900",
+        "C10/b1@390x844",
+        "C10/b2@1440x900",
+        "C10/b2@390x844",
+        "C10/b3@1440x900",
+        "C10/b3@390x844",
+        "C10/b4@1440x900",
+        "C10/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "9138d377a4a3e4b690fcd17ca3fb67a73531296c0f99acafaf595faa1a1c0802",
+      "step": "guests",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900",
+        "C7/b1@390x844",
+        "C7/b2@1440x900",
+        "C7/b2@390x844",
+        "C7/b3@1440x900",
+        "C7/b3@390x844",
+        "C7/b4@1440x900",
+        "C7/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "cc0371bc10c697227c19c42ea70337ce977548326584bb030db871762302c5a9",
+      "step": "guests",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C5/b1@1440x900",
+        "C5/b1@390x844",
+        "C5/b2@1440x900",
+        "C5/b2@390x844",
+        "C5/b3@1440x900",
+        "C5/b3@390x844",
+        "C5/b4@1440x900",
+        "C5/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "e53eee4868cae57de3059152713ed54fd628548a2044f8c256f63d17044d47b9",
+      "step": "guests",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C3/b1@1440x900",
+        "C3/b1@390x844",
+        "C3/b2@1440x900",
+        "C3/b2@390x844",
+        "C3/b3@1440x900",
+        "C3/b3@390x844",
+        "C3/b4@1440x900",
+        "C3/b4@390x844",
+        "large-simple@1440x900",
+        "large-simple@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "f22262db7f140f347c73f3b92b5277a3980b0a4a18b0af3f23ccebd19b79ee4e",
+      "step": "guests",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900",
+        "C6/b1@390x844",
+        "C6/b2@1440x900",
+        "C6/b2@390x844",
+        "C6/b3@1440x900",
+        "C6/b3@390x844",
+        "C6/b4@1440x900",
+        "C6/b4@390x844",
+        "one-step@1440x900",
+        "one-step@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "2d03078bd373732e851baa0e0fd95910a14223c73356b8a5db85ced26f28e318",
+      "step": "choose_room",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900",
+        "C6/b1@390x844",
+        "C6/b2@1440x900",
+        "C6/b2@390x844",
+        "C6/b3@1440x900",
+        "C6/b3@390x844",
+        "C6/b4@1440x900",
+        "C6/b4@390x844",
+        "one-step@1440x900",
+        "one-step@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "33ed378d8c07e67c9170b881b4e6a2d3729eda7683a60410d78f2a9569cfc8d2",
+      "step": "choose_room",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C5/b1@1440x900",
+        "C5/b1@390x844",
+        "C5/b2@1440x900",
+        "C5/b2@390x844",
+        "C5/b3@1440x900",
+        "C5/b3@390x844",
+        "C5/b4@1440x900",
+        "C5/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "4ef0bbe28e65a9c9f6db7e45db6e0fa970d949fde227e633d7dbd4e97af68348",
+      "step": "choose_room",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C2/b1@1440x900",
+        "C2/b1@390x844",
+        "C2/b2@1440x900",
+        "C2/b2@390x844",
+        "C2/b3@1440x900",
+        "C2/b3@390x844",
+        "C2/b4@1440x900",
+        "C2/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "643910beb7f302fb1bfe406944902ff84555793f6f6726ef03e18ca7932dd9e2",
+      "step": "choose_room",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C10/b1@1440x900",
+        "C10/b1@390x844",
+        "C10/b2@1440x900",
+        "C10/b2@390x844",
+        "C10/b3@1440x900",
+        "C10/b3@390x844",
+        "C10/b4@1440x900",
+        "C10/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "6c64f0420eb5b884903131f98052b1758c408be6fbe4731b75ebed5bddab03ea",
+      "step": "choose_room",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C4/b1@1440x900",
+        "C4/b1@390x844",
+        "C4/b2@1440x900",
+        "C4/b2@390x844",
+        "C4/b3@1440x900",
+        "C4/b3@390x844",
+        "C4/b4@1440x900",
+        "C4/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "908b5beea82ff1895744775e4e4f8bc0e238b5ea59a1c4d39778c3f9a7517af5",
+      "step": "choose_room",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C3/b1@1440x900",
+        "C3/b1@390x844",
+        "C3/b2@1440x900",
+        "C3/b2@390x844",
+        "C3/b3@1440x900",
+        "C3/b3@390x844",
+        "C3/b4@1440x900",
+        "C3/b4@390x844",
+        "large-simple@1440x900",
+        "large-simple@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "ad7b490258651bca84d379801fe26ea342d0874a7764ecdf89bf4598f147dec9",
+      "step": "choose_room",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900",
+        "C7/b1@390x844",
+        "C7/b2@1440x900",
+        "C7/b2@390x844",
+        "C7/b3@1440x900",
+        "C7/b3@390x844",
+        "C7/b4@1440x900",
+        "C7/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "d67d46b69e666580d5381dca20459ea9adb64dc4ba8c0a7407a3f004200abfc8",
+      "step": "choose_room",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C1/b1@1440x900",
+        "C1/b1@390x844",
+        "C1/b2@1440x900",
+        "C1/b2@390x844",
+        "C1/b3@1440x900",
+        "C1/b3@390x844",
+        "C1/b4@1440x900",
+        "C1/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "eccdb06d28bd1c406e047066702bc5237a9e4cff85b5b7d846610b7c0ab0ec62",
+      "step": "choose_room",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "lean@1440x900",
+        "lean@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "3a3bafe9a610f53abc46cb84a5d955932a536eaadf20253172343e2e35d4b8f7",
+      "step": "room_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C4/b1@1440x900",
+        "C4/b1@390x844",
+        "C4/b2@1440x900",
+        "C4/b2@390x844",
+        "C4/b3@1440x900",
+        "C4/b3@390x844",
+        "C4/b4@1440x900",
+        "C4/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "557a8f9922bb5f2a01d36b67afc4d28497263ed80ecee8234abf81c27dabd14b",
+      "step": "room_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900",
+        "C6/b1@390x844",
+        "C6/b2@1440x900",
+        "C6/b2@390x844",
+        "C6/b3@1440x900",
+        "C6/b3@390x844",
+        "C6/b4@1440x900",
+        "C6/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "6bb8087a4493e98953aaa96ad1e4e2eaa340c3a7baa68a24cf8c14bcfa98306c",
+      "step": "room_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C10/b1@1440x900",
+        "C10/b1@390x844",
+        "C10/b2@1440x900",
+        "C10/b2@390x844",
+        "C10/b3@1440x900",
+        "C10/b3@390x844",
+        "C10/b4@1440x900",
+        "C10/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "847edfcc359dbb3d0891845b2840d68983b0afdad2d88ee29ff5bf3300374c6b",
+      "step": "room_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C1/b1@1440x900",
+        "C1/b1@390x844",
+        "C1/b2@1440x900",
+        "C1/b2@390x844",
+        "C1/b3@1440x900",
+        "C1/b3@390x844",
+        "C1/b4@1440x900",
+        "C1/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "abf44816c9f56232a5e40be0c9309fe8770b2d617d961d504a8d7127f7caafd7",
+      "step": "room_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C3/b1@1440x900",
+        "C3/b1@390x844",
+        "C3/b2@1440x900",
+        "C3/b2@390x844",
+        "C3/b3@1440x900",
+        "C3/b3@390x844",
+        "C3/b4@1440x900",
+        "C3/b4@390x844",
+        "large-simple@1440x900",
+        "large-simple@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "b3b8186810d48e425cb3f5ee44fb790da212d65e45f95e66f749d92d86434859",
+      "step": "room_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C2/b1@1440x900",
+        "C2/b1@390x844",
+        "C2/b2@1440x900",
+        "C2/b2@390x844",
+        "C2/b3@1440x900",
+        "C2/b3@390x844",
+        "C2/b4@1440x900",
+        "C2/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "bd391262c867f364386b484d6c93eb8bd3ff8a5919556c90a034cf759bd4ea22",
+      "step": "room_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "one-step@1440x900",
+        "one-step@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "d37c2a01cb53441d459c167c5c5c71897696bec28e61769330eb2e0c0038eb23",
+      "step": "room_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900",
+        "C7/b1@390x844",
+        "C7/b2@1440x900",
+        "C7/b2@390x844",
+        "C7/b3@1440x900",
+        "C7/b3@390x844",
+        "C7/b4@1440x900",
+        "C7/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "ef4f561deede161536ddf63da388df9580af200645b14dc661a2fcd2ce0163d0",
+      "step": "room_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C5/b1@1440x900",
+        "C5/b1@390x844",
+        "C5/b2@1440x900",
+        "C5/b2@390x844",
+        "C5/b3@1440x900",
+        "C5/b3@390x844",
+        "C5/b4@1440x900",
+        "C5/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "0a858fd57e85084188b6d8f7f2b60b285aa099541d1ce49505c6b19fbda88ae7",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C5/b1@1440x900",
+        "C5/b1@390x844",
+        "C5/b2@1440x900",
+        "C5/b2@390x844",
+        "C5/b3@1440x900",
+        "C5/b3@390x844",
+        "C5/b4@1440x900",
+        "C5/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "0ec07ff7177af124eff6e6f61128ee49d766c6b3cbc5a1c09b38cf4415a4ad9c",
+      "step": "guest_details",
+      "page": {
+        "index": 0,
+        "count": 2
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900+hold(hold_room)",
+        "C7/b1@390x844+hold(hold_room)",
+        "C7/b2@1440x900+hold(hold_room)",
+        "C7/b2@390x844+hold(hold_room)",
+        "C7/b3@1440x900+hold(hold_room)",
+        "C7/b3@390x844+hold(hold_room)",
+        "C7/b4@1440x900+hold(hold_room)",
+        "C7/b4@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "0f4df1c5f6a6f699cb67a751d2a46ca735f2d27186994933d71bdcf91ee863ff",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C4/b1@1440x900+hold(hold_room)",
+        "C4/b1@390x844+hold(hold_room)",
+        "C4/b2@1440x900+hold(hold_room)",
+        "C4/b2@390x844+hold(hold_room)",
+        "C4/b3@1440x900+hold(hold_room)",
+        "C4/b3@390x844+hold(hold_room)",
+        "C4/b4@1440x900+hold(hold_room)",
+        "C4/b4@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "10aa30ded5124bb46daece695a735eefb7253832de7b7be4fdcdeff439127e51",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C5/b1@1440x900+hold(extend_hold)",
+        "C5/b1@390x844+hold(extend_hold)",
+        "C5/b2@1440x900+hold(extend_hold)",
+        "C5/b2@390x844+hold(extend_hold)",
+        "C5/b3@1440x900+hold(extend_hold)",
+        "C5/b3@390x844+hold(extend_hold)",
+        "C5/b4@1440x900+hold(extend_hold)",
+        "C5/b4@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "1e3a2a5e288d4072ddd20483213943e9518115ad23e5d844d26e2cd6d8f86f14",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "lean@1440x900+hold(hold_room)",
+        "lean@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "288cddb79a84dfe3bcef65fe29c6981da2b2378e2fbed0d42d207a04164a45c2",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C10/b1@1440x900+hold(extend_hold)",
+        "C10/b1@390x844+hold(extend_hold)",
+        "C10/b2@1440x900+hold(extend_hold)",
+        "C10/b2@390x844+hold(extend_hold)",
+        "C10/b3@1440x900+hold(extend_hold)",
+        "C10/b3@390x844+hold(extend_hold)",
+        "C10/b4@1440x900+hold(extend_hold)",
+        "C10/b4@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "370586e6aa4b42727bb0174f3013e91b6b55080761378184caeb9487499c90b5",
+      "step": "guest_details",
+      "page": {
+        "index": 0,
+        "count": 2
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900",
+        "C6/b1@390x844",
+        "C6/b2@1440x900",
+        "C6/b2@390x844",
+        "C6/b3@1440x900",
+        "C6/b3@390x844",
+        "C6/b4@1440x900",
+        "C6/b4@390x844",
+        "one-step@1440x900",
+        "one-step@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "3918f0c614066938f0690b6656c87debeac8a75f6a1aefa05ced0ada32c505ff",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C3/b1@1440x900+hold(hold_room)",
+        "C3/b1@390x844+hold(hold_room)",
+        "C3/b2@1440x900+hold(hold_room)",
+        "C3/b2@390x844+hold(hold_room)",
+        "C3/b3@1440x900+hold(hold_room)",
+        "C3/b3@390x844+hold(hold_room)",
+        "C3/b4@1440x900+hold(hold_room)",
+        "C3/b4@390x844+hold(hold_room)",
+        "large-simple@1440x900+hold(hold_room)",
+        "large-simple@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "394f84c0ab829d82a0f4747c93d05173d0a034bdc422165dd889f3117e742d3f",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C2/b1@1440x900+hold(hold_room)",
+        "C2/b1@390x844+hold(hold_room)",
+        "C2/b2@1440x900+hold(hold_room)",
+        "C2/b2@390x844+hold(hold_room)",
+        "C2/b3@1440x900+hold(hold_room)",
+        "C2/b3@390x844+hold(hold_room)",
+        "C2/b4@1440x900+hold(hold_room)",
+        "C2/b4@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "69da736a331aefb7a6fcc0371b6cc18df9ac4c0295543be1e7acc8bad8316c9d",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C1/b1@1440x900",
+        "C1/b1@390x844",
+        "C1/b2@1440x900",
+        "C1/b2@390x844",
+        "C1/b3@1440x900",
+        "C1/b3@390x844",
+        "C1/b4@1440x900",
+        "C1/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "807145967ae5a7c9a195f028e92f4045372c9991aa093258bd1dd458135a7809",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C10/b1@1440x900+hold(hold_room)",
+        "C10/b1@390x844+hold(hold_room)",
+        "C10/b2@1440x900+hold(hold_room)",
+        "C10/b2@390x844+hold(hold_room)",
+        "C10/b3@1440x900+hold(hold_room)",
+        "C10/b3@390x844+hold(hold_room)",
+        "C10/b4@1440x900+hold(hold_room)",
+        "C10/b4@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "85c529f191b4ff0b387d586070cab2b09647d66cdac3f89450e412283b0c3938",
+      "step": "guest_details",
+      "page": {
+        "index": 0,
+        "count": 2
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900",
+        "C7/b1@390x844",
+        "C7/b2@1440x900",
+        "C7/b2@390x844",
+        "C7/b3@1440x900",
+        "C7/b3@390x844",
+        "C7/b4@1440x900",
+        "C7/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "863a24672697cf1381c9997e1614e243b92bdaf77c90ead3409820a7e0325373",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C3/b1@1440x900",
+        "C3/b1@390x844",
+        "C3/b2@1440x900",
+        "C3/b2@390x844",
+        "C3/b3@1440x900",
+        "C3/b3@390x844",
+        "C3/b4@1440x900",
+        "C3/b4@390x844",
+        "large-simple@1440x900",
+        "large-simple@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "878742f19ca15fbafcc33dfb8f2b6b9003f0abc0cc4446251695d286e031a896",
+      "step": "guest_details",
+      "page": {
+        "index": 0,
+        "count": 2
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900+hold(extend_hold)",
+        "C6/b1@390x844+hold(extend_hold)",
+        "C6/b2@1440x900+hold(extend_hold)",
+        "C6/b2@390x844+hold(extend_hold)",
+        "C6/b3@1440x900+hold(extend_hold)",
+        "C6/b3@390x844+hold(extend_hold)",
+        "C6/b4@1440x900+hold(extend_hold)",
+        "C6/b4@390x844+hold(extend_hold)",
+        "one-step@1440x900+hold(extend_hold)",
+        "one-step@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "9429d1864c71cad5a20fee002be3460594f5f44f5c15b53f47cdb7097d982a96",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C10/b1@1440x900",
+        "C10/b1@390x844",
+        "C10/b2@1440x900",
+        "C10/b2@390x844",
+        "C10/b3@1440x900",
+        "C10/b3@390x844",
+        "C10/b4@1440x900",
+        "C10/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "9498575c54efee9b78eab69add9faf873d71e89c969fa5b94d4043321f0452f9",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C4/b1@1440x900+hold(extend_hold)",
+        "C4/b1@390x844+hold(extend_hold)",
+        "C4/b2@1440x900+hold(extend_hold)",
+        "C4/b2@390x844+hold(extend_hold)",
+        "C4/b3@1440x900+hold(extend_hold)",
+        "C4/b3@390x844+hold(extend_hold)",
+        "C4/b4@1440x900+hold(extend_hold)",
+        "C4/b4@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "9a0fe1f89bfbb11eddd28d1c907fa5c5401470bb597072d4fb94f6285111301f",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C1/b1@1440x900+hold(hold_room)",
+        "C1/b1@390x844+hold(hold_room)",
+        "C1/b2@1440x900+hold(hold_room)",
+        "C1/b2@390x844+hold(hold_room)",
+        "C1/b3@1440x900+hold(hold_room)",
+        "C1/b3@390x844+hold(hold_room)",
+        "C1/b4@1440x900+hold(hold_room)",
+        "C1/b4@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "9a6a1315d168c2f08f460e9b7c21fd81a90df2b42f42665cd23056f3d27ca447",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C3/b1@1440x900+hold(extend_hold)",
+        "C3/b1@390x844+hold(extend_hold)",
+        "C3/b2@1440x900+hold(extend_hold)",
+        "C3/b2@390x844+hold(extend_hold)",
+        "C3/b3@1440x900+hold(extend_hold)",
+        "C3/b3@390x844+hold(extend_hold)",
+        "C3/b4@1440x900+hold(extend_hold)",
+        "C3/b4@390x844+hold(extend_hold)",
+        "large-simple@1440x900+hold(extend_hold)",
+        "large-simple@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "a11298115b9c164c812993af2e65f9c0725389b71da3b7b546a251ef6feb14fc",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "lean@1440x900",
+        "lean@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "a402fd08b63dda8f2437560d7caecef1655bc33838a301ad7725c806edbdf201",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "lean@1440x900+hold(extend_hold)",
+        "lean@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "c8f268fa0d37326e86ec491af7dcb9f4236137b008e30b0dcce266b93d7fa6d7",
+      "step": "guest_details",
+      "page": {
+        "index": 0,
+        "count": 2
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900+hold(extend_hold)",
+        "C7/b1@390x844+hold(extend_hold)",
+        "C7/b2@1440x900+hold(extend_hold)",
+        "C7/b2@390x844+hold(extend_hold)",
+        "C7/b3@1440x900+hold(extend_hold)",
+        "C7/b3@390x844+hold(extend_hold)",
+        "C7/b4@1440x900+hold(extend_hold)",
+        "C7/b4@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "d08ae0336423e6b2c6a2f5a198a74ec5108f7f15be1586aef3e55b076c9e85fc",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C1/b1@1440x900+hold(extend_hold)",
+        "C1/b1@390x844+hold(extend_hold)",
+        "C1/b2@1440x900+hold(extend_hold)",
+        "C1/b2@390x844+hold(extend_hold)",
+        "C1/b3@1440x900+hold(extend_hold)",
+        "C1/b3@390x844+hold(extend_hold)",
+        "C1/b4@1440x900+hold(extend_hold)",
+        "C1/b4@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "d30ff99bb9cc560960f56cf00f6d1d8183cedb83f633b1caf6578fa0d4e33ccd",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C4/b1@1440x900",
+        "C4/b1@390x844",
+        "C4/b2@1440x900",
+        "C4/b2@390x844",
+        "C4/b3@1440x900",
+        "C4/b3@390x844",
+        "C4/b4@1440x900",
+        "C4/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "d63816359d08b8c3f067f5f04ab869481614986502d9f0594f1da80dbcc7ec61",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C5/b1@1440x900+hold(hold_room)",
+        "C5/b1@390x844+hold(hold_room)",
+        "C5/b2@1440x900+hold(hold_room)",
+        "C5/b2@390x844+hold(hold_room)",
+        "C5/b3@1440x900+hold(hold_room)",
+        "C5/b3@390x844+hold(hold_room)",
+        "C5/b4@1440x900+hold(hold_room)",
+        "C5/b4@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "d9e6bdd342283e90940d0b8c3e8d55d77e98d1c2514cdb6654d8288b5f26ff0e",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C2/b1@1440x900+hold(extend_hold)",
+        "C2/b1@390x844+hold(extend_hold)",
+        "C2/b2@1440x900+hold(extend_hold)",
+        "C2/b2@390x844+hold(extend_hold)",
+        "C2/b3@1440x900+hold(extend_hold)",
+        "C2/b3@390x844+hold(extend_hold)",
+        "C2/b4@1440x900+hold(extend_hold)",
+        "C2/b4@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "e7012751f754163eed2640b93dcee81415c6b6870e1a3c7a9f024651bfd188b5",
+      "step": "guest_details",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C2/b1@1440x900",
+        "C2/b1@390x844",
+        "C2/b2@1440x900",
+        "C2/b2@390x844",
+        "C2/b3@1440x900",
+        "C2/b3@390x844",
+        "C2/b4@1440x900",
+        "C2/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "f44cb569746570862bb986103cc6b25d2146f0b899f53235b6bbb8c3ea160487",
+      "step": "guest_details",
+      "page": {
+        "index": 0,
+        "count": 2
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900+hold(hold_room)",
+        "C6/b1@390x844+hold(hold_room)",
+        "C6/b2@1440x900+hold(hold_room)",
+        "C6/b2@390x844+hold(hold_room)",
+        "C6/b3@1440x900+hold(hold_room)",
+        "C6/b3@390x844+hold(hold_room)",
+        "C6/b4@1440x900+hold(hold_room)",
+        "C6/b4@390x844+hold(hold_room)",
+        "one-step@1440x900+hold(hold_room)",
+        "one-step@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "385c4c6febc8196e4e7386e113467faae8ef8078bf5a88037a75a524a5bbb87a",
+      "step": "guest_details",
+      "page": {
+        "index": 1,
+        "count": 2
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900+hold(extend_hold)",
+        "C6/b1@390x844+hold(extend_hold)",
+        "C6/b2@1440x900+hold(extend_hold)",
+        "C6/b2@390x844+hold(extend_hold)",
+        "C6/b3@1440x900+hold(extend_hold)",
+        "C6/b3@390x844+hold(extend_hold)",
+        "C6/b4@1440x900+hold(extend_hold)",
+        "C6/b4@390x844+hold(extend_hold)",
+        "one-step@1440x900+hold(extend_hold)",
+        "one-step@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "4c7c9f9fc83524d8b05019db311016e2e5a3c6b3156a9c9a086f30db9c722dcf",
+      "step": "guest_details",
+      "page": {
+        "index": 1,
+        "count": 2
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900+hold(extend_hold)",
+        "C7/b1@390x844+hold(extend_hold)",
+        "C7/b2@1440x900+hold(extend_hold)",
+        "C7/b2@390x844+hold(extend_hold)",
+        "C7/b3@1440x900+hold(extend_hold)",
+        "C7/b3@390x844+hold(extend_hold)",
+        "C7/b4@1440x900+hold(extend_hold)",
+        "C7/b4@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "8d14b0c80ad6fc132b4437ea11f3a52f1c00b6c7a949deb1fb4106573c43417b",
+      "step": "guest_details",
+      "page": {
+        "index": 1,
+        "count": 2
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900+hold(hold_room)",
+        "C6/b1@390x844+hold(hold_room)",
+        "C6/b2@1440x900+hold(hold_room)",
+        "C6/b2@390x844+hold(hold_room)",
+        "C6/b3@1440x900+hold(hold_room)",
+        "C6/b3@390x844+hold(hold_room)",
+        "C6/b4@1440x900+hold(hold_room)",
+        "C6/b4@390x844+hold(hold_room)",
+        "one-step@1440x900+hold(hold_room)",
+        "one-step@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "9ab9ebcc83f039d5fe7ebc29219072ce9a1c83bd925f83cc65a9e1f617e89dad",
+      "step": "guest_details",
+      "page": {
+        "index": 1,
+        "count": 2
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900",
+        "C7/b1@390x844",
+        "C7/b2@1440x900",
+        "C7/b2@390x844",
+        "C7/b3@1440x900",
+        "C7/b3@390x844",
+        "C7/b4@1440x900",
+        "C7/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "c0190f7ed373ae7f74531dd851182e518f7b6f824edaecf0036aaa82aa3fb2d2",
+      "step": "guest_details",
+      "page": {
+        "index": 1,
+        "count": 2
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900",
+        "C6/b1@390x844",
+        "C6/b2@1440x900",
+        "C6/b2@390x844",
+        "C6/b3@1440x900",
+        "C6/b3@390x844",
+        "C6/b4@1440x900",
+        "C6/b4@390x844",
+        "one-step@1440x900",
+        "one-step@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "d8e7dcf6855029cda0bcfa30dec86866ad9f99058399a879f634c87dffd5d77a",
+      "step": "guest_details",
+      "page": {
+        "index": 1,
+        "count": 2
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900+hold(hold_room)",
+        "C7/b1@390x844+hold(hold_room)",
+        "C7/b2@1440x900+hold(hold_room)",
+        "C7/b2@390x844+hold(hold_room)",
+        "C7/b3@1440x900+hold(hold_room)",
+        "C7/b3@390x844+hold(hold_room)",
+        "C7/b4@1440x900+hold(hold_room)",
+        "C7/b4@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "00749088eac23382e8458f0c8ca4947f3de470e80e4eb4ad6f39e78499611e8a",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C5/b1@1440x900+hold(extend_hold)",
+        "C5/b1@390x844+hold(extend_hold)",
+        "C5/b2@1440x900+hold(extend_hold)",
+        "C5/b2@390x844+hold(extend_hold)",
+        "C5/b3@1440x900+hold(extend_hold)",
+        "C5/b3@390x844+hold(extend_hold)",
+        "C5/b4@1440x900+hold(extend_hold)",
+        "C5/b4@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "0d390112f743f18d1cf02f5651cbb611f9a7d61a8af0b79fe2356f80bcfedd72",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C5/b1@1440x900+hold(hold_room)",
+        "C5/b1@390x844+hold(hold_room)",
+        "C5/b2@1440x900+hold(hold_room)",
+        "C5/b2@390x844+hold(hold_room)",
+        "C5/b3@1440x900+hold(hold_room)",
+        "C5/b3@390x844+hold(hold_room)",
+        "C5/b4@1440x900+hold(hold_room)",
+        "C5/b4@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "11f41a13d1b1de49c75a6570ee67e0d0269357ea148280a0af1b544a6bcaf163",
+      "step": "review",
+      "page": {
+        "index": 0,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900+hold(hold_room)",
+        "C7/b1@390x844+hold(hold_room)",
+        "C7/b2@1440x900+hold(hold_room)",
+        "C7/b2@390x844+hold(hold_room)",
+        "C7/b3@1440x900+hold(hold_room)",
+        "C7/b3@390x844+hold(hold_room)",
+        "C7/b4@1440x900+hold(hold_room)",
+        "C7/b4@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "13566ca69011b2ad94a9d391901499d83b459f3b6cc3fd21e0d7ee3ca4a99685",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C10/b1@1440x900+hold(extend_hold)",
+        "C10/b1@390x844+hold(extend_hold)",
+        "C10/b2@1440x900+hold(extend_hold)",
+        "C10/b2@390x844+hold(extend_hold)",
+        "C10/b3@1440x900+hold(extend_hold)",
+        "C10/b3@390x844+hold(extend_hold)",
+        "C10/b4@1440x900+hold(extend_hold)",
+        "C10/b4@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "2b528638893da93210953b465f694e40377456ed8896e9d82cb6a2821c87000d",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C3/b1@1440x900+hold(extend_hold)",
+        "C3/b1@390x844+hold(extend_hold)",
+        "C3/b2@1440x900+hold(extend_hold)",
+        "C3/b2@390x844+hold(extend_hold)",
+        "C3/b3@1440x900+hold(extend_hold)",
+        "C3/b3@390x844+hold(extend_hold)",
+        "C3/b4@1440x900+hold(extend_hold)",
+        "C3/b4@390x844+hold(extend_hold)",
+        "large-simple@1440x900+hold(extend_hold)",
+        "large-simple@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "354c6f24e9814e5cea7499114604932aaaf9fa1b1cf79f6ded379ef2091909f6",
+      "step": "review",
+      "page": {
+        "index": 0,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900+hold(extend_hold)",
+        "C6/b1@390x844+hold(extend_hold)",
+        "C6/b2@1440x900+hold(extend_hold)",
+        "C6/b2@390x844+hold(extend_hold)",
+        "C6/b3@1440x900+hold(extend_hold)",
+        "C6/b3@390x844+hold(extend_hold)",
+        "C6/b4@1440x900+hold(extend_hold)",
+        "C6/b4@390x844+hold(extend_hold)",
+        "one-step@1440x900+hold(extend_hold)",
+        "one-step@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "426d595009cdacef4d26b7976a773b8006d13bb133603e4a3ef461efb4942562",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C1/b1@1440x900",
+        "C1/b1@390x844",
+        "C1/b2@1440x900",
+        "C1/b2@390x844",
+        "C1/b3@1440x900",
+        "C1/b3@390x844",
+        "C1/b4@1440x900",
+        "C1/b4@390x844",
+        "lean@1440x900",
+        "lean@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "4397ed9d8aba6bec1adc8c9b19d67e615b7a23f40487544750c2f0abaf135219",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C4/b1@1440x900+hold(extend_hold)",
+        "C4/b1@390x844+hold(extend_hold)",
+        "C4/b2@1440x900+hold(extend_hold)",
+        "C4/b2@390x844+hold(extend_hold)",
+        "C4/b3@1440x900+hold(extend_hold)",
+        "C4/b3@390x844+hold(extend_hold)",
+        "C4/b4@1440x900+hold(extend_hold)",
+        "C4/b4@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "5aa820d1d07b1442f5a12422cd382faeb75e4fcb088f862ea5f529d6c7b7aee3",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C10/b1@1440x900",
+        "C10/b1@390x844",
+        "C10/b2@1440x900",
+        "C10/b2@390x844",
+        "C10/b3@1440x900",
+        "C10/b3@390x844",
+        "C10/b4@1440x900",
+        "C10/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "7a529495616566d1cd1720b2e0e396ee88a731965f476d42cd74a80de9e191cc",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C2/b1@1440x900",
+        "C2/b1@390x844",
+        "C2/b2@1440x900",
+        "C2/b2@390x844",
+        "C2/b3@1440x900",
+        "C2/b3@390x844",
+        "C2/b4@1440x900",
+        "C2/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "8163f012d2ed9de7ef4e59015ac2cc20504c0d585f184c6b8ad18bb5b1658000",
+      "step": "review",
+      "page": {
+        "index": 0,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900",
+        "C6/b1@390x844",
+        "C6/b2@1440x900",
+        "C6/b2@390x844",
+        "C6/b3@1440x900",
+        "C6/b3@390x844",
+        "C6/b4@1440x900",
+        "C6/b4@390x844",
+        "one-step@1440x900",
+        "one-step@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "8af29e3e825e0da79ef21ccba22cdb4790d445ca69114b9dc6dc73a3d6fdfa08",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C2/b1@1440x900+hold(hold_room)",
+        "C2/b1@390x844+hold(hold_room)",
+        "C2/b2@1440x900+hold(hold_room)",
+        "C2/b2@390x844+hold(hold_room)",
+        "C2/b3@1440x900+hold(hold_room)",
+        "C2/b3@390x844+hold(hold_room)",
+        "C2/b4@1440x900+hold(hold_room)",
+        "C2/b4@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "a484ce2998d97312d643af74ea8eb2c56b10bd806a3fe23470ed2a5e07685037",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C4/b1@1440x900",
+        "C4/b1@390x844",
+        "C4/b2@1440x900",
+        "C4/b2@390x844",
+        "C4/b3@1440x900",
+        "C4/b3@390x844",
+        "C4/b4@1440x900",
+        "C4/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "ac980f55275afeafa66e4d020e487c659cbc5b809218f20af6a7717053088874",
+      "step": "review",
+      "page": {
+        "index": 0,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900+hold(hold_room)",
+        "C6/b1@390x844+hold(hold_room)",
+        "C6/b2@1440x900+hold(hold_room)",
+        "C6/b2@390x844+hold(hold_room)",
+        "C6/b3@1440x900+hold(hold_room)",
+        "C6/b3@390x844+hold(hold_room)",
+        "C6/b4@1440x900+hold(hold_room)",
+        "C6/b4@390x844+hold(hold_room)",
+        "one-step@1440x900+hold(hold_room)",
+        "one-step@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "ae2b35ddfcbcce5c90782cf8259e6f0cd6a511b529d5e7251a56f4d08ed583b6",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C1/b1@1440x900+hold(hold_room)",
+        "C1/b1@390x844+hold(hold_room)",
+        "C1/b2@1440x900+hold(hold_room)",
+        "C1/b2@390x844+hold(hold_room)",
+        "C1/b3@1440x900+hold(hold_room)",
+        "C1/b3@390x844+hold(hold_room)",
+        "C1/b4@1440x900+hold(hold_room)",
+        "C1/b4@390x844+hold(hold_room)",
+        "lean@1440x900+hold(hold_room)",
+        "lean@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "b8c9cbf937a0c6a482da969d4d907d84b4c0a0ef1b5d2dc19c2aba1c7a9ca7db",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C3/b1@1440x900",
+        "C3/b1@390x844",
+        "C3/b2@1440x900",
+        "C3/b2@390x844",
+        "C3/b3@1440x900",
+        "C3/b3@390x844",
+        "C3/b4@1440x900",
+        "C3/b4@390x844",
+        "large-simple@1440x900",
+        "large-simple@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "c0e2e1afcff4c6bdce7e2d6528c30f60ebfa474f9997e2e660060dc8d49bc147",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C2/b1@1440x900+hold(extend_hold)",
+        "C2/b1@390x844+hold(extend_hold)",
+        "C2/b2@1440x900+hold(extend_hold)",
+        "C2/b2@390x844+hold(extend_hold)",
+        "C2/b3@1440x900+hold(extend_hold)",
+        "C2/b3@390x844+hold(extend_hold)",
+        "C2/b4@1440x900+hold(extend_hold)",
+        "C2/b4@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "d8192731cb64ebb6dec3d2254fd0aa00d9a7af3930314597059cc4f19f7e0134",
+      "step": "review",
+      "page": {
+        "index": 0,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900+hold(extend_hold)",
+        "C7/b1@390x844+hold(extend_hold)",
+        "C7/b2@1440x900+hold(extend_hold)",
+        "C7/b2@390x844+hold(extend_hold)",
+        "C7/b3@1440x900+hold(extend_hold)",
+        "C7/b3@390x844+hold(extend_hold)",
+        "C7/b4@1440x900+hold(extend_hold)",
+        "C7/b4@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "debd7da553ada1df6bd4a5d69cb8a827a46386ac02daf6bdd12f4017df15a914",
+      "step": "review",
+      "page": {
+        "index": 0,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900",
+        "C7/b1@390x844",
+        "C7/b2@1440x900",
+        "C7/b2@390x844",
+        "C7/b3@1440x900",
+        "C7/b3@390x844",
+        "C7/b4@1440x900",
+        "C7/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "ef16a88b9231c874eb8bd5b55af4b3e6c986b338029f9a519f9ee0da5df63ee8",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C1/b1@1440x900+hold(extend_hold)",
+        "C1/b1@390x844+hold(extend_hold)",
+        "C1/b2@1440x900+hold(extend_hold)",
+        "C1/b2@390x844+hold(extend_hold)",
+        "C1/b3@1440x900+hold(extend_hold)",
+        "C1/b3@390x844+hold(extend_hold)",
+        "C1/b4@1440x900+hold(extend_hold)",
+        "C1/b4@390x844+hold(extend_hold)",
+        "lean@1440x900+hold(extend_hold)",
+        "lean@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "f156aaca649aa7fcda453fb95144762cf814c0eede6369a9409f78143b14912e",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C10/b1@1440x900+hold(hold_room)",
+        "C10/b1@390x844+hold(hold_room)",
+        "C10/b2@1440x900+hold(hold_room)",
+        "C10/b2@390x844+hold(hold_room)",
+        "C10/b3@1440x900+hold(hold_room)",
+        "C10/b3@390x844+hold(hold_room)",
+        "C10/b4@1440x900+hold(hold_room)",
+        "C10/b4@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "f4da9e54838de0204f379907d3d6126a9273d18e8cfd45ac5ae64ce43cd2bf51",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C5/b1@1440x900",
+        "C5/b1@390x844",
+        "C5/b2@1440x900",
+        "C5/b2@390x844",
+        "C5/b3@1440x900",
+        "C5/b3@390x844",
+        "C5/b4@1440x900",
+        "C5/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "fa4b8f8ae1a104f62ee72754ca02b495fb0b3d97ebec3c45ab9b7016fde18a69",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C4/b1@1440x900+hold(hold_room)",
+        "C4/b1@390x844+hold(hold_room)",
+        "C4/b2@1440x900+hold(hold_room)",
+        "C4/b2@390x844+hold(hold_room)",
+        "C4/b3@1440x900+hold(hold_room)",
+        "C4/b3@390x844+hold(hold_room)",
+        "C4/b4@1440x900+hold(hold_room)",
+        "C4/b4@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "fba2e2725a5c66b75a7413173ff9597ea713f14cce36d4eccc2b0f84c02dbde7",
+      "step": "review",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C3/b1@1440x900+hold(hold_room)",
+        "C3/b1@390x844+hold(hold_room)",
+        "C3/b2@1440x900+hold(hold_room)",
+        "C3/b2@390x844+hold(hold_room)",
+        "C3/b3@1440x900+hold(hold_room)",
+        "C3/b3@390x844+hold(hold_room)",
+        "C3/b4@1440x900+hold(hold_room)",
+        "C3/b4@390x844+hold(hold_room)",
+        "large-simple@1440x900+hold(hold_room)",
+        "large-simple@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "01c53916395c90804163b8eb6f03878ef67027afa3cc9257f4c861d4e67a7e0f",
+      "step": "review",
+      "page": {
+        "index": 1,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900+hold(hold_room)",
+        "C7/b1@390x844+hold(hold_room)",
+        "C7/b2@1440x900+hold(hold_room)",
+        "C7/b2@390x844+hold(hold_room)",
+        "C7/b3@1440x900+hold(hold_room)",
+        "C7/b3@390x844+hold(hold_room)",
+        "C7/b4@1440x900+hold(hold_room)",
+        "C7/b4@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "6fcffadf07e9931c5598782b2efe5db095aa9b34b0bb6d19a7a5ba43a2dd19d3",
+      "step": "review",
+      "page": {
+        "index": 1,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900",
+        "C6/b1@390x844",
+        "C6/b2@1440x900",
+        "C6/b2@390x844",
+        "C6/b3@1440x900",
+        "C6/b3@390x844",
+        "C6/b4@1440x900",
+        "C6/b4@390x844",
+        "one-step@1440x900",
+        "one-step@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "7e2cf1e301b80a47d1cb2b0bdd4549d31bc3ae061e205f52a8d5d9581b514781",
+      "step": "review",
+      "page": {
+        "index": 1,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900+hold(extend_hold)",
+        "C6/b1@390x844+hold(extend_hold)",
+        "C6/b2@1440x900+hold(extend_hold)",
+        "C6/b2@390x844+hold(extend_hold)",
+        "C6/b3@1440x900+hold(extend_hold)",
+        "C6/b3@390x844+hold(extend_hold)",
+        "C6/b4@1440x900+hold(extend_hold)",
+        "C6/b4@390x844+hold(extend_hold)",
+        "one-step@1440x900+hold(extend_hold)",
+        "one-step@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "7e3eb233d3bc9d5fff26d071924fc3bdba4b72dc1d9d8be6161c33dfc10e9c06",
+      "step": "review",
+      "page": {
+        "index": 1,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900+hold(extend_hold)",
+        "C7/b1@390x844+hold(extend_hold)",
+        "C7/b2@1440x900+hold(extend_hold)",
+        "C7/b2@390x844+hold(extend_hold)",
+        "C7/b3@1440x900+hold(extend_hold)",
+        "C7/b3@390x844+hold(extend_hold)",
+        "C7/b4@1440x900+hold(extend_hold)",
+        "C7/b4@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "850dba07b0d4efc82489759cc42ea3c6dea999b1d72b39082c9738b22ac42736",
+      "step": "review",
+      "page": {
+        "index": 1,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900",
+        "C7/b1@390x844",
+        "C7/b2@1440x900",
+        "C7/b2@390x844",
+        "C7/b3@1440x900",
+        "C7/b3@390x844",
+        "C7/b4@1440x900",
+        "C7/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "addca6eb6133a20e9438f87ca0db204c9f4cd6472729ec44667e371309454884",
+      "step": "review",
+      "page": {
+        "index": 1,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900+hold(hold_room)",
+        "C6/b1@390x844+hold(hold_room)",
+        "C6/b2@1440x900+hold(hold_room)",
+        "C6/b2@390x844+hold(hold_room)",
+        "C6/b3@1440x900+hold(hold_room)",
+        "C6/b3@390x844+hold(hold_room)",
+        "C6/b4@1440x900+hold(hold_room)",
+        "C6/b4@390x844+hold(hold_room)",
+        "one-step@1440x900+hold(hold_room)",
+        "one-step@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "1f58fa02bff75f5dea74036d32bd68c6345003b5ffffcb9e50113a704813a45f",
+      "step": "review",
+      "page": {
+        "index": 2,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900",
+        "C6/b1@390x844",
+        "C6/b2@1440x900",
+        "C6/b2@390x844",
+        "C6/b3@1440x900",
+        "C6/b3@390x844",
+        "C6/b4@1440x900",
+        "C6/b4@390x844",
+        "one-step@1440x900",
+        "one-step@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "47a07444ff06dcfb8e26ec5fe365aeb0f8f390596e7c55ed810831886ac4f9c7",
+      "step": "review",
+      "page": {
+        "index": 2,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900+hold(extend_hold)",
+        "C6/b1@390x844+hold(extend_hold)",
+        "C6/b2@1440x900+hold(extend_hold)",
+        "C6/b2@390x844+hold(extend_hold)",
+        "C6/b3@1440x900+hold(extend_hold)",
+        "C6/b3@390x844+hold(extend_hold)",
+        "C6/b4@1440x900+hold(extend_hold)",
+        "C6/b4@390x844+hold(extend_hold)",
+        "one-step@1440x900+hold(extend_hold)",
+        "one-step@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "9f2de1a6d022a9a2734c0fcb69c4c0719fdb902f65706190bf1cdcbfd02d6ad1",
+      "step": "review",
+      "page": {
+        "index": 2,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900",
+        "C7/b1@390x844",
+        "C7/b2@1440x900",
+        "C7/b2@390x844",
+        "C7/b3@1440x900",
+        "C7/b3@390x844",
+        "C7/b4@1440x900",
+        "C7/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "e60d8e2130057a6df217ee96f9dafb8b3c6fea628cd47f48b8a5e78d6c4cbd14",
+      "step": "review",
+      "page": {
+        "index": 2,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900+hold(extend_hold)",
+        "C7/b1@390x844+hold(extend_hold)",
+        "C7/b2@1440x900+hold(extend_hold)",
+        "C7/b2@390x844+hold(extend_hold)",
+        "C7/b3@1440x900+hold(extend_hold)",
+        "C7/b3@390x844+hold(extend_hold)",
+        "C7/b4@1440x900+hold(extend_hold)",
+        "C7/b4@390x844+hold(extend_hold)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "f4fdd992ca0f9c56d47c7d2377de6bcaabd8c04d9cccebc7b1f0c077e46697f2",
+      "step": "review",
+      "page": {
+        "index": 2,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900+hold(hold_room)",
+        "C7/b1@390x844+hold(hold_room)",
+        "C7/b2@1440x900+hold(hold_room)",
+        "C7/b2@390x844+hold(hold_room)",
+        "C7/b3@1440x900+hold(hold_room)",
+        "C7/b3@390x844+hold(hold_room)",
+        "C7/b4@1440x900+hold(hold_room)",
+        "C7/b4@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "fa22af2269f54a7c945d11e374d60c3043cab01d7f5a8a81efb0ce7827f57e48",
+      "step": "review",
+      "page": {
+        "index": 2,
+        "count": 3
+      },
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900+hold(hold_room)",
+        "C6/b1@390x844+hold(hold_room)",
+        "C6/b2@1440x900+hold(hold_room)",
+        "C6/b2@390x844+hold(hold_room)",
+        "C6/b3@1440x900+hold(hold_room)",
+        "C6/b3@390x844+hold(hold_room)",
+        "C6/b4@1440x900+hold(hold_room)",
+        "C6/b4@390x844+hold(hold_room)",
+        "one-step@1440x900+hold(hold_room)",
+        "one-step@390x844+hold(hold_room)"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "4284912288ddced8ff8d4a8df37592631ff73a8b291bd5187a0a1554c84f8073",
+      "step": "result",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C3/b1@1440x900",
+        "C3/b1@390x844",
+        "C3/b2@1440x900",
+        "C3/b2@390x844",
+        "C3/b3@1440x900",
+        "C3/b3@390x844",
+        "C3/b4@1440x900",
+        "C3/b4@390x844",
+        "large-simple@1440x900",
+        "large-simple@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "4e4ceb9b52f70e963d057a6f608b15a87826cd6b82a5d090b05d11b7e39aa08a",
+      "step": "result",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C2/b1@1440x900",
+        "C2/b1@390x844",
+        "C2/b2@1440x900",
+        "C2/b2@390x844",
+        "C2/b3@1440x900",
+        "C2/b3@390x844",
+        "C2/b4@1440x900",
+        "C2/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "6374df4451c1fb6a9a8f864f749da4822ed7fe6b95e89631f12dbe5247f8f760",
+      "step": "result",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C4/b1@1440x900",
+        "C4/b1@390x844",
+        "C4/b2@1440x900",
+        "C4/b2@390x844",
+        "C4/b3@1440x900",
+        "C4/b3@390x844",
+        "C4/b4@1440x900",
+        "C4/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "72f9105b8d3c918753fb6a4595c545aaeaa0e573572934fd467a0eb449ce3922",
+      "step": "result",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C6/b1@1440x900",
+        "C6/b1@390x844",
+        "C6/b2@1440x900",
+        "C6/b2@390x844",
+        "C6/b3@1440x900",
+        "C6/b3@390x844",
+        "C6/b4@1440x900",
+        "C6/b4@390x844",
+        "one-step@1440x900",
+        "one-step@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "9921fe263ae4b2f5a8ffa069ba1637d85531e0f7b4466a45bc7bb1d845b4889a",
+      "step": "result",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C1/b1@1440x900",
+        "C1/b1@390x844",
+        "C1/b2@1440x900",
+        "C1/b2@390x844",
+        "C1/b3@1440x900",
+        "C1/b3@390x844",
+        "C1/b4@1440x900",
+        "C1/b4@390x844",
+        "lean@1440x900",
+        "lean@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "ac1bb88d3e54f021ead1c433c9baa44432d1e9fefdd24cfccf3d7b1afc5dce45",
+      "step": "result",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C5/b1@1440x900",
+        "C5/b1@390x844",
+        "C5/b2@1440x900",
+        "C5/b2@390x844",
+        "C5/b3@1440x900",
+        "C5/b3@390x844",
+        "C5/b4@1440x900",
+        "C5/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "dbc62b88209caa71a0722e57e871cb63bb244709ed60a533dab97c9e21a6eb5f",
+      "step": "result",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C10/b1@1440x900",
+        "C10/b1@390x844",
+        "C10/b2@1440x900",
+        "C10/b2@390x844",
+        "C10/b3@1440x900",
+        "C10/b3@390x844",
+        "C10/b4@1440x900",
+        "C10/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    },
+    {
+      "planHash": "ea5bc4543954712223ea6ee29cd0668cde63d3bf5b313e2e950d689d9207b1cd",
+      "step": "result",
+      "checks": {
+        "axe": {
+          "violations": 0,
+          "incomplete": 0,
+          "rulesVersion": "4.14.1"
+        },
+        "analytic": "pass"
+      },
+      "for": [
+        "C7/b1@1440x900",
+        "C7/b1@390x844",
+        "C7/b2@1440x900",
+        "C7/b2@390x844",
+        "C7/b3@1440x900",
+        "C7/b3@390x844",
+        "C7/b4@1440x900",
+        "C7/b4@390x844"
+      ],
+      "audit": {
+        "rules": []
+      }
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 // READY TO APPLY to the listing repo (D-141). Copy to app/api/llm/v1/[...path]/route.ts. Not part of the SHAPESHIFT build.
 //
 // The relay between a Vercel-hosted page and the model proxy, so the browser still calls its own origin at /llm/v1:
-//   browser -> /llm/v1/<route>   (next.config.js rewrite to /api/llm/v1/<route>, see deploy/listing/rewrite.txt)
+//   browser -> /llm/v1/<route>   (next.config.js rewrite to /api/llm/v1/<route>, see deploy/listing/apply.txt, step 2)
 //           -> this handler, on Vercel's server
 //           -> https://<SS_PROXY_ORIGIN>/llm/v1/<route>   with two extra request headers (packages/proxy/src/config.ts RELAY_HEADERS):
 //                x-ss-relay-secret   SS_RELAY_SECRET, proof that this relay may vouch for an address

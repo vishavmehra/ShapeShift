@@ -14,14 +14,14 @@ import { isPresetId, presetDef } from '../steward/presets';
 import type { LayoutWhy, PointerBand, PresetId, WhyRejection } from '../types';
 import { DEFAULT_BIN, binAbility } from './ability-bins';
 import { COMPONENT } from './nodes';
-import type { ScreenSpec, SolveInput, Solved } from './spec';
+import type { SolveInput, SolverSpec, Solved } from './spec';
 
 /** A unit conversion, not a tunable: the estimate is shown in whole seconds. */
 const MS_PER_S = 1_000;
 
-/** Splittable units: fields of a form, groups of a review; an info screen has none. */
-const unitsOf = (s: ScreenSpec): number =>
-  s.kind === 'review' ? s.groups.length : s.kind === 'info' ? 0 : s.fields.length;
+/** Splittable units: fields of a form, groups of a review, the one list of an empty choice; an info screen has none. */
+const unitsOf = (s: SolverSpec): number =>
+  s.kind === 'review' ? s.groups.length : s.kind === 'info' ? 0 : s.kind === 'empty' ? 1 : s.fields.length;
 
 const bandOf = (bBin: number): PointerBand =>
   bBin < DEFAULT_BIN ? 'faster' : bBin > DEFAULT_BIN ? 'slower' : 'typical';

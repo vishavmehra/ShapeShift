@@ -15,9 +15,17 @@ import type { RuntimeConfirmItem } from '../types/presenter';
 import type { RuntimeReceipt } from '../types/receipt';
 import { reveal } from '../vault/pii';
 import type { Vault } from '../vault/vault';
+import type { VaultReader } from '../types';
 import type { Activity } from './activity';
+import type { ConfirmOpts } from './confirm-port';
 import { mapReceipt, refusalCode, synthesize, type Mapped } from './receipt-map';
 import type { Bag, JsonArgs, RuntimeActionEntry, RuntimeEngine, RuntimePlanItem } from './runtime-engine';
+
+/**
+ * The read-only view the renderer draws a `$vault.<field>` review line from (D-111, SC 3.3.4). This module is the
+ * only one that holds the opener (`reveal`); it is never exported, only a reader that has it (R6, PQ-4).
+ */
+export const vaultReader = (v: Vault): VaultReader => v.reader(reveal);
 
 /** Codes on `Receipt.code` when the call did not reach, or did not complete in, the runtime. */
 export const DIRECT_ERROR_CODES = {
@@ -46,7 +54,7 @@ export type RunDirect = (
 ) => Promise<DirectOutcome>;
 
 /** The confirm handler the catalog installs: its second argument says how many leading items are disclosed. */
-type DisclosingConfirm = (items: readonly RuntimeConfirmItem[], opts?: { readonly disclosed?: number }) => Promise<boolean>;
+type DisclosingConfirm = (items: readonly RuntimeConfirmItem[], opts?: ConfirmOpts) => Promise<boolean>;
 
 export interface DirectActionDeps {
   readonly engine: RuntimeEngine;
@@ -154,7 +162,7 @@ export function createDirectActionPort(deps: DirectActionDeps): { runDirect: Run
       // Proven by tests/e2e/seams-consent.spec.ts: askVisitor queues behind consent prompts and calls
       // onActionConfirm. With an undo first, the catalog dialog shows both as one (D-67).
       const ask = engine.onActionConfirm as DisclosingConfirm;
-      const ok = await engine.askVisitor(() => (first ? ask(items, { disclosed: 1 }) : ask(items)));
+      const ok = await engine.askVisitor(() => (first ? ask(items, { disclosed: 1, direct: true }) : ask(items, { direct: true })));
       confirmed = ok === true;
       if (confirmed) accepted = items;
       return confirmed;

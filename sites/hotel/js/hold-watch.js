@@ -23,14 +23,17 @@ export function watchHold(site, held, sync) {
   };
   showUntil();
   let warned = false;
+  // The one way a hold ends on this page, whether the clock ran out or More time found it already gone.
+  const end = () => {
+    clearInterval(timer);
+    status.textContent = site.t("hold.ended");
+    again.hidden = false;
+    hide(more, out); // the way out takes focus from the button that is about to go
+  };
   const tick = () => {
     const left = expiresAt - Date.now();
-    if (left <= 0) {
-      clearInterval(timer);
-      status.textContent = site.t("hold.ended");
-      again.hidden = false;
-      hide(more, out); // the way out takes focus from the button that is about to go
-    } else if (!warned && left <= site.hotel.holdWarnSeconds * 1000) {
+    if (left <= 0) end();
+    else if (!warned && left <= site.hotel.holdWarnSeconds * 1000) {
       warned = true; // once: the status is an alert, so a second write would be spoken again
       const minutes = Math.ceil(left / 60000);
       status.textContent = site.tn("hold.warning", minutes, { N1: minutes });
@@ -39,13 +42,17 @@ export function watchHold(site, held, sync) {
   };
   const timer = setInterval(tick, 1000);
   tick();
+  // A background tab's timers slow down, so the warning or the end could come late: look again on return.
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && tick());
+  // D-108: this page's own More time button calls extend_hold without a dialog. The visitor's click on a button
+  // that says what it does is the consent; the assistant's dialog is for an action the visitor did not click.
   more.addEventListener("click", () => {
     try {
       const extended = site.actions.extend_hold({ holdId: held.holdId });
       sync.afterExtend(held.holdId, extended);
       expiresAt = Date.parse(extended.expiresAt);
     } catch {
-      status.textContent = site.t("hold.ended");
+      end(); // the hold is gone: the same message, the way out, and no clock left running
       return;
     }
     warned = false; // the new hold warns again

@@ -10,6 +10,8 @@
  * localhost, so tests must run on the same host name a developer uses. The server still binds
  * 127.0.0.1 only.
  */
+import { existsSync } from 'node:fs';
+
 export const DEFAULT_PORT_BASE = 8781;
 const DEV_MOCK = { first: 8881, last: 8883 };
 
@@ -34,3 +36,12 @@ export const SITE_URLS = {
   taxi: `http://localhost:${SITE_PORTS.taxi}`,
   steward: `http://localhost:${SITE_PORTS.steward}`,
 } as const;
+
+/**
+ * Whether sites/<site>/ is in this checkout. A spec that goes through several sites skips one that is absent
+ * (a partial checkout, a branch without it) and fails only on one that is there, so a missing folder never
+ * reads as a broken site and a broken site never reads as a missing folder.
+ */
+export const sitePresent = (site: keyof typeof SITE_PORTS): boolean =>
+  !(process.env['SS_E2E_ABSENT'] ?? '').split(',').includes(site) && // SS_E2E_ABSENT=steward,taxi: rehearse a partial checkout
+  existsSync(new URL(`../../sites/${site}/`, import.meta.url));

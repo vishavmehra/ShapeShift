@@ -238,3 +238,61 @@ describe('stale turns (D-79)', () => {
     expect(trace.events.map((e) => e['reason'])).toEqual(['foreign_origin']);
   });
 });
+
+describe('a button a model proposed (D-158)', () => {
+  const read: RuntimeConfirmItem = { ...item, action: 'search_rooms', effect: 'read' };
+  const undo: RuntimeConfirmItem = { ...item, action: 'release_hold', effect: 'write' };
+  const ours = { declineModelWrites: true } as const;
+
+  it('declines a write with no direct flag: no dialog, no runtime dialog, and says why', async () => {
+    const trace = new FakeTrace();
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const { handler, fallback } = make(presenter, { ...ours, spans: createSpans(trace) });
+    expect(await handler([item])).toBe(false);
+    expect(presenter).not.toHaveBeenCalled();
+    expect(fallback).not.toHaveBeenCalled();
+    expect(trace.events).toEqual([{ phase: 'note', kind: 'ss.fallback', tier: 'guard', reason: 'model_write' }]);
+  });
+
+  it.each(['write', 'irreversible'] as const)('declines a %s item from the runtime whatever else is in the plan, and the proposal stays declined each time', async (effect) => {
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const { handler } = make(presenter, ours);
+    expect(await handler([read, { ...item, effect }])).toBe(false);
+    expect(await handler([{ ...item, effect }])).toBe(false);
+    expect(presenter).not.toHaveBeenCalled();
+  });
+
+  it('asks for the direct port: its flag lets the dialog show and Yes through', async () => {
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const { handler } = make(presenter, ours);
+    expect(await handler([item], { direct: true })).toBe(true);
+    expect(presenter).toHaveBeenCalledTimes(1);
+  });
+
+  it('an undo that shares the dialog of the write after it is one dialog, direct', async () => {
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const { handler } = make(presenter, ours);
+    expect(await handler([undo, item], { disclosed: 1, direct: true })).toBe(true);
+    expect(presenter).toHaveBeenCalledTimes(1);
+  });
+
+  it('a read needs no flag: it is not a commitment', async () => {
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const { handler } = make(presenter, ours);
+    expect(await handler([read])).toBe(true);
+  });
+
+  it('without the option (a site that keeps write tools, the taxi) nothing changes', async () => {
+    const presenter = vi.fn<ConfirmPresenter>(async () => true);
+    const { handler } = make(presenter);
+    expect(await handler([item])).toBe(true);
+    expect(presenter).toHaveBeenCalledTimes(1);
+  });
+
+  it('the foreign-origin check still comes first and is the one recorded', async () => {
+    const trace = new FakeTrace();
+    const { handler } = make(async () => true, { ...ours, spans: createSpans(trace) });
+    await handler([{ ...item, origin: 'https://taxi.test' }]);
+    expect(trace.events.map((e) => e['reason'])).toEqual(['foreign_origin']);
+  });
+});

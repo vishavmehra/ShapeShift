@@ -5,12 +5,15 @@
  * for a confirmation never answers to a synonym.
  */
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { matchUtterance } from '../../../src/input/voice/match';
 import { tokens } from '../../../src/input/voice/text';
 import type { Candidate, MatchResult } from '../../../src/input/voice/types';
 import { DETAILS, LEX, REVIEW, ROOMS, button, choose } from './fixtures';
 import { VOICE_ACCEPT } from '../../../src/config/thresholds';
+
+// Thousands of random cases: a slow or busy machine needs more than the default 5 s, and that is not a failure of the rule.
+vi.setConfig({ testTimeout: 60_000 });
 
 const WORDS = ['garden', 'sea', 'view', 'room', 'suite', 'book', 'this', 'back', 'go', 'on', 'continue', 'more', 'next', 'page', 'first', 'second',
   'last', 'one', 'two', '3', 'the', 'please', 'help', 'repeat', 'pause', 'is', 'what', 'banana', 'yes', 'no', 'ahead', 'confirm', 'courtyard', 'gardin'];

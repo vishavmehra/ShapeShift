@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "network": "seabreeze_hotel",
+  "front": "concierge v3",
+  "prompts": {
+    "rates_desk": "concierge-rates-desk v1",
+    "seabreeze_assistant": "concierge v3"
+  }
+}

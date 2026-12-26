@@ -2,12 +2,23 @@
   "name": "@shapeshift/cli",
   "version": "0.0.0",
   "private": true,
-  "description": "SHAPESHIFT build-time CLI: infer, lint, build, audit. Node 20, headless.",
+  "description": "SHAPESHIFT build-time CLI: infer, lint, build (with the seeded layout search), audit, floor, sign, verify, report, keygen. Planned: copy. Node 22, headless.",
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "shapeshift": "dist/index.js"
+  },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --format=esm --packages=external --outfile=dist/index.js",
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node22 --format=esm --packages=external --outfile=dist/index.js",
     "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "canonicalize": "5.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2"
   }
 }

@@ -2,7 +2,7 @@
 // Field names follow the pinned runtime (`runtime/cruse.js` `validComponent`, `runtime/ui.js`
 // `renderWidget`), not the draft table in api-contracts §10H (`DOCS TO UPDATE`). Every other kind is
 // recorded as not adapted. Text is data: nothing here builds markup, and nothing is trusted.
-import { PEER_TEXT_MAX_CHARS, PEER_TOTAL_MAX_CHARS } from '../config/thresholds';
+import { PEER_OPTIONS_MAX, PEER_TEXT_MAX_CHARS, PEER_TOTAL_MAX_CHARS } from '../config/thresholds';
 import { chunkText, isBlank } from './chunk';
 import type { MapContext, PeerOption, UnadaptedKind } from './types';
 
@@ -81,7 +81,7 @@ function addChoice(c: Obj, r: Reading, ctx: MapContext): void {
   if (r.options.length > 0 || !Array.isArray(list)) return void r.unadapted.add('part');
   const words = (v: unknown): string => chunkText(textOf(v) ?? '', PEER_TEXT_MAX_CHARS)[0] ?? ''; // the reply names the pick in the peer's own words
   for (const [i, o] of (list as readonly unknown[]).entries()) {
-    if (r.spent.full) return void r.unadapted.add('part');
+    if (r.spent.full || r.options.length >= PEER_OPTIONS_MAX) return void r.unadapted.add('part'); // the rest is listed, not shown
     const label = isObj(o) ? labelOf(o, ctx) : undefined;
     if (!isObj(o) || label === undefined) {
       r.unadapted.add('part');

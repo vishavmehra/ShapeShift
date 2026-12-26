@@ -2,7 +2,7 @@
 // While the read is on its way the step waits and the status line says so; it never draws a screen with a
 // value missing ("no value for roomName"), and never the room of an earlier visit.
 import { describe, expect, it, vi } from 'vitest';
-import { STAY, ROOMS, macrotask, makeSite, toReview, type TestSite } from './fake-site';
+import { STAY, ROOMS, macrotask, makeSite, noStayCopy, toReview, type TestSite } from './fake-site';
 
 const isDetails = (plan: unknown): boolean => JSON.stringify(plan).includes('step.details.title');
 const detailsShown = (t: TestSite) => t.surface.shown.filter((s) => isDetails(s.plan));
@@ -27,10 +27,8 @@ const readIsOut = async (t: TestSite): Promise<void> => {
 
 /** Walk to the point just before the details: the visitor taps a room while its read is held. */
 async function chooseWhileHeld(gate: ReturnType<typeof slow>) {
-  const t = await makeSite({ behaviour: { details: roomRead(gate) } });
-  await t.tap('$flow.continue', { checkIn: STAY.checkIn });
-  await t.tap('$flow.continue', { nights: STAY.nights });
-  await t.tap('$flow.continue', { guests: STAY.guests });
+  const t = await makeSite({ behaviour: { details: roomRead(gate) }, options: { copyFile: noStayCopy } });
+  await t.tap('$flow.continue', { checkIn: STAY.checkIn, nights: STAY.nights, guests: STAY.guests });
   void t.surface.last.io.onTap({ action: '$flow.choose', values: { room: 'garden' } }); // not awaited: the read is held
   await readIsOut(t);
   return t;
@@ -85,13 +83,11 @@ describe('the room details wait for their read', () => {
 
   it('a second visit waits for its own read: it never shows the room of the first', async () => {
     const gate = slow(false); // the first visit is answered at once
-    const t = await makeSite({ behaviour: { details: roomRead(gate) } });
+    const t = await makeSite({ behaviour: { details: roomRead(gate) }, options: { copyFile: noStayCopy } });
     await toReview(t);
     gate.held = true;
     await t.tap('$flow.change', undefined, 'stay');
-    await t.tap('$flow.continue', { checkIn: STAY.checkIn });
-    await t.tap('$flow.continue', { nights: 3 });
-    await t.tap('$flow.continue', { guests: STAY.guests });
+    await t.tap('$flow.continue', { checkIn: STAY.checkIn, nights: 3, guests: STAY.guests });
     const before = detailsShown(t).length;
     void t.surface.last.io.onTap({ action: '$flow.choose', values: { room: 'lake' } });
     await readIsOut(t);
@@ -103,10 +99,8 @@ describe('the room details wait for their read', () => {
   });
 
   it('a read the site refuses draws no screen with a hole in it: the shell fails open to the original page', async () => {
-    const t = await makeSite({ behaviour: { details: () => ({ ok: false, code: 'ROOM_GONE', reason: 'x' }) } });
-    await t.tap('$flow.continue', { checkIn: STAY.checkIn });
-    await t.tap('$flow.continue', { nights: STAY.nights });
-    await t.tap('$flow.continue', { guests: STAY.guests });
+    const t = await makeSite({ behaviour: { details: () => ({ ok: false, code: 'ROOM_GONE', reason: 'x' }) }, options: { copyFile: noStayCopy } });
+    await t.tap('$flow.continue', { checkIn: STAY.checkIn, nights: STAY.nights, guests: STAY.guests });
     await t.tap('$flow.choose', { room: 'garden' });
     expect(detailsShown(t)).toHaveLength(0);
     expect(t.surface.originals).toBe(1);

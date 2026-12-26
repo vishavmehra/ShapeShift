@@ -8,7 +8,7 @@ import { undoFirst } from '../../src/flow/guards';
 import { NO_HOLD_WATCH, readHoldExpiry, watchHold } from '../../src/flow/hold-watch';
 import type { HoldView } from '../../src/flow/hold-watch';
 import type { FlowStore } from '../../src/flow/store';
-import { answer, enter, newStore, request, run, toGuestDetails, toReview } from './driver';
+import { answer, enter, newStore, receive, request, run, toGuestDetails, toReview } from './driver';
 
 const T0 = 1_800_000_000_000;
 const iso = (ms: number): string => new Date(ms).toISOString();
@@ -117,6 +117,21 @@ describe('the phases of one hold', () => {
     run(sim.store, 'book_room', 'unknown', 'rc-x');
     expect(sim.store.state().unresolved).toBe('book_room');
     expect(sim.at(T0 + HOLD_DURATION_MS - 1000)).toMatchObject({ phase: 'none', extend: null });
+  });
+
+  it('a booking the site refused (nothing unknown) watches the hold again: a hold that ran out meanwhile gives its way out once', () => {
+    const sim = new Sim();
+    toReview(sim.store);
+    sim.data.put('hold_room', { holdId: 'h1', expiresAt: iso(T0 + HOLD_DURATION_MS) });
+    enter(sim.store, 'commit');
+    sim.at(T0 + HOLD_DURATION_MS + 1000); // the dialog is open and the time runs out: nothing is said, the booking has begun
+    expect(sim.tick().phase).toBe('none');
+    request(sim.store, 'book_room');
+    expect(sim.tick().phase).toBe('none'); // asked, not answered
+    expect(receive(sim.store, 'error')).toBe(true); // refused
+    expect(sim.store.state().phase).toBe('failed');
+    expect(sim.tick()).toMatchObject({ phase: 'expired', alert: 'expired', extend: null, wayOut: 'choose_room' });
+    expect(sim.tick().alert).toBeNull(); // once
   });
 
   it('has no phase without an expiry, and reads the newest expiresAt as epoch ms', () => {

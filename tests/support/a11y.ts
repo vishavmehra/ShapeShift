@@ -187,6 +187,16 @@ export async function forcedColorsContrastFindings(page: Page): Promise<Contrast
 }
 
 /**
+ * Fail unless axe finds nothing inside `selector`, runtime UI included and untagged. For the parts of the
+ * runtime's UI whose CSS we own (sites/*\/css, scoped under #agent-app), so a finding there is ours to fix.
+ */
+export async function expectAxeCleanWithin(page: Page, selector: string, label: string): Promise<void> {
+  await page.evaluate(loadAxe());
+  const findings = await axeRun(page, await forcedColorsActive(page), { include: [selector] });
+  expect(findings, `axe findings inside ${selector} on ${label} (${page.url()})`).toEqual([]);
+}
+
+/**
  * Fail unless axe reports 0 violations and 0 incomplete on the site's own markup. `label` names the
  * screen and mode. Runtime-UI findings never fail this call; they are printed and annotated.
  */

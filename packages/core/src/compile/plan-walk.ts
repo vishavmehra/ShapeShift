@@ -34,10 +34,11 @@ export const isCards = (item: ScreenNode['item']): item is ItemTemplate => item 
 
 /** Node-level text. `ss-text-block` text may be a copy key or a data binding (catalog schema). */
 export function nodeSlots(node: ScreenNode): Slots {
-  const own = some([node.label, node.legend, node.hint]);
+  const own = some([node.label, node.legend, node.hint, node.caption, node.category]);
+  // `ss-chart` (0.4.0): caption and category are copy keys; the summary is a copy key or bound text, so it is loose.
   return node.c === 'ss-text-block'
     ? { strict: own, loose: some([node.text]) }
-    : { strict: [...own, ...some([node.text])], loose: [] };
+    : { strict: [...own, ...some([node.text])], loose: some([node.summary]) };
 }
 
 /** Review lines, change controls and fixed options: filled by the node's own `params`. */
@@ -56,9 +57,10 @@ export function lineSlots(node: ScreenNode): Slots {
 export function itemSlots(node: ScreenNode): Slots {
   const item = node.item;
   if (item === undefined) return { strict: [], loose: [] };
+  // A list row's disclosure (0.4.0): its summary is a copy key, its lines a copy key or a `$item` binding each.
   return isCards(item)
     ? { strict: [...item.lines, item.button], loose: [item.title] }
-    : { strict: [], loose: [item.label] };
+    : { strict: item.details === undefined ? [] : [item.details.text], loose: [item.label, ...(item.details?.lines ?? [])] };
 }
 
 const keysOf = (s: Slots): CopyKey[] => [...s.strict, ...s.loose].filter((x) => !isBindingPath(x)) as CopyKey[];
@@ -97,6 +99,7 @@ export function dataPaths(node: ScreenNode): BindingPath[] {
     ...Object.values(node.params ?? {}),
     node.items_from,
     node.count,
+    node.data,
     ...[node.min, node.max].map((b) => (typeof b === 'string' ? b : undefined)),
     ...nodeSlots(node).loose,
     ...lineSlots(node).loose,
@@ -121,6 +124,7 @@ export function shownFields(plan: ScreenPlan, copy?: CopyMap): Set<string> {
       if (rendered === undefined || rendered.has(id)) dataLeaf(path).forEach((f) => out.add(f));
     }
     if (node.bind?.field !== undefined) out.add(node.bind.field);
+    if (node.data !== undefined) dataLeaf(node.data).forEach((f) => out.add(f)); // a chart draws and tabulates what it is bound to
     // Data shown directly: bound text, review values, card titles and list labels.
     for (const slot of [...nodeSlots(node).loose, ...lineSlots(node).loose, ...itemSlots(node).loose]) {
       if (isBindingPath(slot)) dataLeaf(slot).forEach((f) => out.add(f));

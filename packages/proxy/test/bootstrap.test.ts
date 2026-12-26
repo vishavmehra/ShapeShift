@@ -39,7 +39,7 @@ describe('POST /llm/v1/session', () => {
   it('the cookie is a valid session: verifySession accepts it, and the chat route accepts it', async () => {
     const set = (await handleBootstrap(post(), cfg, Date.now())).headers.get('Set-Cookie') ?? '';
     expect(await verifySession(sidOf(set), SECRET, Date.now(), cfg.sidTtlS)).not.toBeNull();
-    const r = rig({ gemini: okProvider('hello').call });
+    const r = rig({ nebius: okProvider('hello').call });
     r.clock.t = Date.now();
     const res = await handleChat(await chatRequest(r.clock, undefined, { cookie: `ss_sid=${sidOf(set)}` }), r.deps);
     expect(res.status).toBe(200);
@@ -117,7 +117,7 @@ describe('the Pages Function around it', () => {
   const ENV: Env = { SS_ENV: 'local', SS_MOCK_PROVIDER: 'true', SS_SID_SECRET: SECRET, SS_IP_SALT: SALT, SS_SITE_ORIGINS: ORIGIN };
 
   it('answers from env alone, and needs no Durable Object binding (a preview without LIMITER can still hand out cookies)', async () => {
-    const preview: Env = { ...ENV, SS_ENV: 'preview', SS_MOCK_PROVIDER: '', SS_ALIAS_MAP: '{"ss-concierge":{"provider":"gemini","model":"m","max_tokens":600,"temperature":0.3}}', GEMINI_API_KEY: 'k-test-gemini' };
+    const preview: Env = { ...ENV, SS_ENV: 'preview', SS_MOCK_PROVIDER: '', SS_ALIAS_MAP: '{"ss-concierge":{"provider":"nebius","model":"m","max_tokens":600,"temperature":0.3}}', NEBIUS_API_KEY: 'k-test-nebius' };
     const res = await bootstrap(ctx(post(), preview));
     expect(res.status).toBe(204);
     expect(res.headers.get('Set-Cookie')).toContain('ss_sid=');

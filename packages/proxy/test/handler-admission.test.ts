@@ -17,7 +17,7 @@ async function send(r: ReturnType<typeof rig>, body?: Chat[1], opts?: Chat[2]): 
 describe('Origin allowlist (403)', () => {
   it('rejects an unlisted Origin and a missing Origin; never calls a provider; no CORS echo', async () => {
     const p = okProvider();
-    const r = rig({ gemini: p.call });
+    const r = rig({ nebius: p.call });
     for (const origin of ['https://evil.test', 'http://site.test', null]) {
       const out = await send(r, undefined, { origin });
       expect(out.status).toBe(403);
@@ -29,7 +29,7 @@ describe('Origin allowlist (403)', () => {
   });
 
   it('echoes only the allowed origin, and answers preflight only for it', async () => {
-    const r = rig({ gemini: okProvider().call });
+    const r = rig({ nebius: okProvider().call });
     const ok = await send(r);
     expect(ok.headers.get('Access-Control-Allow-Origin')).toBe(ORIGIN);
     expect(ok.headers.get('Vary')).toBe('Origin');
@@ -44,7 +44,7 @@ describe('Origin allowlist (403)', () => {
 describe('ss_sid cookie (401)', () => {
   it('missing, forged and expired cookies are refused before anything else is spent', async () => {
     const p = okProvider();
-    const r = rig({ gemini: p.call });
+    const r = rig({ nebius: p.call });
     const forged = await cookie(r.clock.t, `${SECRET}-other`);
     const expired = await cookie(r.clock.t - DAY - 5000);
     for (const ck of [null, 'ss_sid=garbage', forged, expired]) {
@@ -62,16 +62,16 @@ describe('alias allowlist and body (400 / 413)', () => {
 
   it('refuses unknown aliases and raw model names, including prototype keys', async () => {
     const p = okProvider();
-    const r = rig({ gemini: p.call });
-    // 'gemini-test' is the real model behind ss-concierge: a client must not be able to name it.
-    for (const model of ['gpt-4o', 'gemini-test', 'gemini-flash-latest', 'constructor', '__proto__', 'ss-writer', 'ss-planner', '', 42, null]) {
+    const r = rig({ nebius: p.call });
+    // 'nebius-test' is the real model behind ss-concierge: a client must not be able to name it.
+    for (const model of ['gpt-4o', 'nebius-test', 'Qwen/Qwen3-235B-A22B', 'constructor', '__proto__', 'ss-writer', 'ss-planner', '', 42, null]) {
       expect((await send(r, { model, stream: true, messages: msgs })).status, String(model)).toBe(400);
     }
     expect(p.seen).toHaveLength(0);
   });
 
   it('refuses malformed bodies', async () => {
-    const r = rig({ gemini: okProvider().call });
+    const r = rig({ nebius: okProvider().call });
     const bad: unknown[] = [
       { model: 'ss-concierge', stream: true, messages: [] },
       { model: 'ss-concierge', stream: true, messages: 'hi' },
@@ -90,7 +90,7 @@ describe('alias allowlist and body (400 / 413)', () => {
 
   it('413 over 64 KB, by real size and by declared Content-Length', async () => {
     const p = okProvider();
-    const r = rig({ gemini: p.call });
+    const r = rig({ nebius: p.call });
     const big = { model: 'ss-concierge', stream: true, messages: [{ role: 'user', content: 'x'.repeat(64 * 1024) }] };
     expect((await send(r, big)).status).toBe(413);
     expect((await send(r, undefined, { headers: { 'Content-Length': '99999' } })).status).toBe(413);
@@ -109,7 +109,7 @@ describe('limits (429 text/plain "Questions are busy")', () => {
 
   it('per visitor per minute: the 7th request in a minute', async () => {
     const p = okProvider();
-    const r = rig({ gemini: p.call });
+    const r = rig({ nebius: p.call });
     const ck = await cookie(r.clock.t);
     for (let i = 0; i < 6; i++) expect((await send(r, undefined, { cookie: ck })).status).toBe(200);
     busy(await send(r, undefined, { cookie: ck }));
@@ -118,7 +118,7 @@ describe('limits (429 text/plain "Questions are busy")', () => {
   });
 
   it('per visitor per day', async () => {
-    const r = rig({ gemini: okProvider().call }, { SS_PER_VISITOR_DAY: '2' });
+    const r = rig({ nebius: okProvider().call }, { SS_PER_VISITOR_DAY: '2' });
     const ck = await cookie(r.clock.t);
     await send(r, undefined, { cookie: ck });
     await send(r, undefined, { cookie: ck });
@@ -127,7 +127,7 @@ describe('limits (429 text/plain "Questions are busy")', () => {
   });
 
   it('per hashed IP: a second visitor on the same IP, not a different IP', async () => {
-    const r = rig({ gemini: okProvider().call }, { SS_PER_VISITOR_MIN: '1', SS_PER_IP_MULT: '1' });
+    const r = rig({ nebius: okProvider().call }, { SS_PER_VISITOR_MIN: '1', SS_PER_IP_MULT: '1' });
     expect((await send(r, undefined, { cookie: await cookie(r.clock.t) })).status).toBe(200);
     busy(await send(r, undefined, { cookie: await cookie(r.clock.t) })); // new cookie, same IP
     expect(r.logs.at(-1)?.reason).toBe('ip');
@@ -135,7 +135,7 @@ describe('limits (429 text/plain "Questions are busy")', () => {
   });
 
   it('global daily cap', async () => {
-    const r = rig({ gemini: okProvider().call }, { SS_GLOBAL_DAILY_CAP: '2', SS_PER_IP_MULT: '20' });
+    const r = rig({ nebius: okProvider().call }, { SS_GLOBAL_DAILY_CAP: '2', SS_PER_IP_MULT: '20' });
     expect((await send(r, undefined, { cookie: await cookie(r.clock.t) })).status).toBe(200);
     expect((await send(r, undefined, { cookie: await cookie(r.clock.t) })).status).toBe(200);
     busy(await send(r, undefined, { cookie: await cookie(r.clock.t) }));
@@ -144,7 +144,7 @@ describe('limits (429 text/plain "Questions are busy")', () => {
 
   it('a limiter outage fails closed (503) and spends nothing', async () => {
     const p = okProvider();
-    const r = rig({ gemini: p.call });
+    const r = rig({ nebius: p.call });
     r.deps.limiter = { ...r.deps.limiter, begin: () => Promise.reject(new Error('do down')) };
     expect((await send(r)).status).toBe(503);
     expect(p.seen).toHaveLength(0);
@@ -154,7 +154,7 @@ describe('limits (429 text/plain "Questions are busy")', () => {
 describe('queue (8 s) for a provider slot', () => {
   it('429 when no slot frees within SS_QUEUE_MS; the provider is not called', async () => {
     const p = okProvider();
-    const r = rig({ gemini: p.call }, { SS_PROVIDER_RPM: '1' });
+    const r = rig({ nebius: p.call }, { SS_PROVIDER_RPM: '1' });
     expect((await send(r)).status).toBe(200);
     expect((await send(r)).status).toBe(429);
     expect(r.logs.at(-1)).toMatchObject({ status: 429, reason: 'queue' });
@@ -163,7 +163,7 @@ describe('queue (8 s) for a provider slot', () => {
 
   it('waits for a slot that frees inside the window, then succeeds', async () => {
     const p = okProvider();
-    const r = rig({ gemini: p.call }, { SS_PROVIDER_RPM: '1' });
+    const r = rig({ nebius: p.call }, { SS_PROVIDER_RPM: '1' });
     expect((await send(r)).status).toBe(200);
     r.clock.t += 55_000; // next start is 5 s away, queue is 8 s
     const t = r.clock.t;
@@ -173,7 +173,7 @@ describe('queue (8 s) for a provider slot', () => {
   });
 
   it('SS_QUEUE_MS shortens the window', async () => {
-    const r = rig({ gemini: okProvider().call }, { SS_PROVIDER_RPM: '1', SS_QUEUE_MS: '4000' });
+    const r = rig({ nebius: okProvider().call }, { SS_PROVIDER_RPM: '1', SS_QUEUE_MS: '4000' });
     await send(r);
     r.clock.t += 55_000;
     expect((await send(r)).status).toBe(429); // needs 5 s, allowed 4 s
@@ -185,7 +185,7 @@ describe('unavailable providers (503)', () => {
     const none = await send(rig({}));
     expect(none.status).toBe(503);
     expect(none.text).toBe(COPY.unavailable);
-    const bad = rig({ gemini: statusProvider(500).call, 'workers-ai': statusProvider(500).call });
+    const bad = rig({ nebius: statusProvider(500).call, 'workers-ai': statusProvider(500).call });
     expect((await send(bad)).status).toBe(503);
   });
 });

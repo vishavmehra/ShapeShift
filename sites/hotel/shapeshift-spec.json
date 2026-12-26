@@ -25,6 +25,14 @@
       "row": "step.room.row",
       "button": "action.room.choose.label",
       "more": "step.room.more",
+      "details": {
+        "text": "step.room.details",
+        "lines": ["$item.breakfast", "step.details.floor", "room.fact.cleaning", "$item.cancellationTerm", "$item.accessibility"]
+      },
+      "empty": {
+        "title": "rooms.none.title",
+        "alt": { "title": "rooms.none.alt.title", "link": "rooms.none.alt.link", "from": "$data.search_rooms.nearestDates", "field": "checkIn" }
+      },
       "n": 4
     }
   },
@@ -44,16 +52,29 @@
         "lines": [
           { "term": "assistant.label.roomCost", "value": "$data.quote_stay.roomCost", "kind": "price" },
           { "term": "assistant.label.cleaningFee", "value": "$data.quote_stay.cleaningFee", "kind": "price" },
-          { "term": "assistant.label.total", "value": "$data.quote_stay.total", "kind": "total" }
+          { "term": "assistant.label.total", "value": "$data.quote_stay.total", "kind": "total" },
+          { "term": "assistant.label.cancellation", "value": "$data.get_room_details.cancellationTerm" }
         ]
       },
       {
-        "id": "policy",
+        "id": "guest", "step": "guest_details", "label": "review.group.guest", "change": "action.change.label",
         "lines": [
-          { "term": "assistant.label.cancellation", "value": "$data.get_room_details.cancellationTerm" }
+          { "term": "assistant.label.guestName", "value": "$vault.guestName" },
+          { "term": "assistant.label.guestEmail", "value": "$vault.guestEmail" }
         ]
       }
     ]
+  },
+  "teachBack": {
+    "step": "review",
+    "ask": "teachback.nights",
+    "again": "teachback.nights.again",
+    "againOne": "teachback.nights.again.one",
+    "explain": "teachback.nights.explain",
+    "explainOne": "teachback.nights.explain.one",
+    "fact": "$data.quote_stay.nights",
+    "min": 1,
+    "max": 14
   },
   "info": {
     "room_details": {
@@ -65,7 +86,7 @@
         { "text": "$data.get_room_details.cancellationTerm" },
         { "text": "room.fact.cleaning", "params": { "N1": "$data.get_room_details.cleaningFee" } }
       ],
-      "details": { "text": "step.details.moreCount", "fields": ["get_room_details.accessibility"] }
+      "details": { "text": "step.details.moreCount", "fields": [{ "path": "get_room_details.accessibility", "term": "step.details.accessibility" }] }
     },
     "result": {
       "blocks": [

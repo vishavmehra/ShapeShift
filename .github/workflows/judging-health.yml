@@ -1,0 +1,38 @@
+# Judging-period health (docs/submission.md 10A/10B, gap G-S22, tracker T-847). Read-only: it fetches /llm/health and the three home pages of the
+# deployed sites and fails the run, with an error annotation per problem, when one is wrong (a spent daily cap, a down site, a bot challenge, no
+# session cookie). It makes no model call, no POST and no deploy, and needs no secret. deploy/judging-health.mjs does the work (tested in deploy/test).
+# Turn it on only once the sites are deployed: before that it fails every run by design. Turn it off again after judging ends.
+# Actions are pinned by full commit SHA like ci.yml (docs/dependencies.md sections 7 and 12D). The tag is in the comment.
+# VERIFY IN GITHUB ACTIONS: a schedule starts only from the default branch, runs can be late by many minutes, and GitHub switches a schedule off after
+#   60 days without repository activity. A failed scheduled run emails the person who last changed this file's cron line (and the repository's
+#   watchers who chose "failed workflows"); check that someone actually receives it.
+name: judging-health
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: judging-health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    name: health (deployed sites)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: /llm/health and the home pages of hotel, taxi and steward
+        run: node deploy/judging-health.mjs

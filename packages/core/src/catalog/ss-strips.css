@@ -1,0 +1,80 @@
+/*
+ * The control strips the shell mounts before and after the screens (shell/extensions.ts mount(): [data-ss-header] holds the
+ * personalise button and the voice and head controls, [data-ss-footer] the preferences, Show original and the Concierge).
+ * Core owns the INSIDE of the strips because core makes them; a site only sets the page width (its own column) and the space
+ * under the footer, in one rule each.
+ *
+ * Tokens only (tokens.css), so the strips follow the mode, the theme and forced colours wherever the look is written: the
+ * shell writes it on the render root (shell/modes.ts applyLook), and the strips are its siblings, so they take the visitor's
+ * mode only when the same attributes also sit on a shared ancestor (scratchpad/integration/b15/shell-hook.txt). Without that
+ * they use the lean defaults on :root, which pass AA too.
+ * Layout, not look: nothing here sets a colour but the text and the divider, both tokens; no fixed height or width, so text
+ * spacing (1.4.12) and reflow at 320 px (1.4.10) hold; the controls inside size themselves (44 px floor, more in the larger
+ * modes). In forced colours the tokens are system colours (tokens.css) and the divider is a border, which stays.
+ */
+[data-ss-header],
+[data-ss-footer] {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  color: var(--ss-fg);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+  overflow-wrap: anywhere;
+}
+
+[data-ss-header] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ss-gap);
+  padding-block: var(--ss-gap) 0;
+}
+
+[data-ss-footer] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ss-gap);
+  padding-block: var(--ss-gap);
+  border-block-start: var(--ss-border-width) solid var(--ss-border);
+}
+
+[data-ss-header] > *,
+[data-ss-footer] > * {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+/* The Concierge (ss-log and its ask box) takes the strip's width, in a column no wider than a reading line. */
+[data-ss-concierge-host],
+[data-ss-concierge] {
+  inline-size: 100%;
+}
+
+[data-ss-concierge] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ss-gap);
+  max-inline-size: var(--ss-max-line);
+}
+
+[data-ss-concierge] > * {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+[data-ss-concierge] > h2 {
+  margin: 0;
+  font-size: 1.25em;
+  line-height: 1.3;
+}
+
+[data-ss-concierge] > p {
+  margin: 0;
+}
+
+[data-ss-concierge] > ss-text,
+[data-ss-concierge] > ss-log {
+  inline-size: 100%;
+}

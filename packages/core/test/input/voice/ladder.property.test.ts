@@ -10,11 +10,14 @@
  * Negative: four ladders with one rule removed each are caught.
  */
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { START, ladderStep, type DialogView, type LadderEnv, type LadderEvent, type LadderState, type LadderStep, type Utterance } from '../../../src/input/voice/ladder';
 import { tokens, sameTokens } from '../../../src/input/voice/text';
 import type { Candidate } from '../../../src/input/voice/types';
 import { DETAILS, DIALOG, LEX, REVIEW, ROOMS, button, choose } from './fixtures';
+
+// Thousands of random cases: a slow or busy machine needs more than the default 5 s, and that is not a failure of the rule.
+vi.setConfig({ testTimeout: 60_000 });
 
 const env: LadderEnv = { lexicon: LEX };
 type StepFn = (env: LadderEnv, state: LadderState, event: LadderEvent) => LadderStep;
@@ -133,8 +136,14 @@ describe('PR-18: no transcript reaches what is not on screen, and none selects a
     'trusts speech heard over our own voice': (en, s, e) => (e.type === 'heard' ? ladderStep(en, s, { ...e, utterance: { id: e.utterance.id, text: e.utterance.text } }) : ladderStep(en, s, e)),
   };
 
+  // The random search alone is not a guarantee (the one-utterance script is a rare combination, so it missed it in some runs):
+  // each broken ladder is also tried first on the one script that exposes it, so the control cannot pass by luck.
+  const exposing: Record<string, Op[]> = {
+    'selects and confirms in one utterance': [{ op: 'screen', screen: REVIEW }, { op: 'say', parts: ['book', 'this', 'room', 'yes', 'go', 'ahead'].map((w) => ({ w })), echo: false }],
+  };
   it.each(Object.keys(naive))('NEGATIVE: the checker catches a ladder that %s (random)', (name) => {
-    const result = fc.check(fc.property(scripts, (s) => violation(naive[name] as StepFn, s) === null), { numRuns: 1500 });
+    const examples = exposing[name] === undefined ? [] : [[exposing[name] as Op[]] as [Op[]]];
+    const result = fc.check(fc.property(scripts, (s) => violation(naive[name] as StepFn, s) === null), { numRuns: 1500, examples });
     expect(result.failed, name).toBe(true);
   });
 

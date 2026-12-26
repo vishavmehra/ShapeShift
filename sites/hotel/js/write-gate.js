@@ -9,13 +9,14 @@ export const pageOrigin = globalThis.location?.origin ?? new URL(import.meta.url
 export const ledger = approvalLedger({ origin: pageOrigin });
 
 /**
- * Asks the visitor about one write call (decisions D-34). It denies until the assistant installs its
- * dialog, so a write never runs unseen if the dialog could not load.
+ * Asks the visitor about one write call (decisions D-34). It denies, and the chat installs nothing here
+ * (D-158: the Concierge has no write tools), so a write never runs from the chat. SHAPESHIFT's handOffTo
+ * (below) puts its own dialog in while it is attached.
  *
  * `approved` is hand-off 1 of 2 for SHAPESHIFT (decisions D-47, one dialog per write). Pass it as the
  * `onConfirmed` option of attachRuntime: it runs after the visitor accepted SHAPESHIFT's dialog and
  * before the runtime runs the action, so the action's own check finds the approval in the ledger and
- * does not ask again. Without SHAPESHIFT nothing calls it and the site's own dialog asks. Only an item
+ * does not ask again. Without SHAPESHIFT nothing calls it, and the gate stays closed. Only an item
  * from this page's origin is noted (D-76): the ledger drops the rest.
  */
 export const gate = {
@@ -29,7 +30,7 @@ export const gate = {
  * Hand-off 2 of 2: the action's own check now asks through SHAPESHIFT's dialog (a model-tool write is
  * not confirmed by the runtime, runner.js:551-552), so it is still one dialog. Call it once, with what
  * attachRuntime returned. Without `confirmWrite` (SHAPESHIFT has no dialog of its own) nothing changes.
- * @return a function that gives the site's own dialog back and drops the approvals nobody used (call it on
+ * @return a function that gives the closed gate back and drops the approvals nobody used (call it on
  *         pause or forget)
  */
 export function handOffTo(ports) {

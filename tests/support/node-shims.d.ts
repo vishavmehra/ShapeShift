@@ -4,8 +4,15 @@ declare module 'node:fs' {
   export function readFileSync(path: string | URL, encoding: 'utf8'): string;
   export function writeFileSync(path: string, data: string): void;
   export function mkdirSync(path: string, options: { recursive: true }): void;
-  export function existsSync(path: string): boolean;
+  export function existsSync(path: string | URL): boolean;
   export function readdirSync(path: URL, options: { recursive: true }): string[];
+}
+declare module 'node:child_process' {
+  export function spawnSync(
+    command: string,
+    args: string[],
+    options: { encoding: 'utf8'; cwd?: URL; env?: Record<string, string | undefined>; timeout?: number },
+  ): { status: number | null; stdout: string; stderr: string };
 }
 declare module 'node:module' {
   export function createRequire(url: string): { resolve(id: string): string };

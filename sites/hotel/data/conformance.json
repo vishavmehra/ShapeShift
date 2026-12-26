@@ -1,0 +1,915 @@
+{
+  "v": 1,
+  "generated": "2026-12-26",
+  "runtime": {
+    "upstream": "https://github.com/cognizant-ai-labs/agentic-web",
+    "commit": "59efd7299d35fc4b49153d3c8436178a2c523254",
+    "excluded": [
+      "README.md"
+    ],
+    "files": [
+      [
+        "action-bridge.js",
+        "c6446e47af1ccefa3e4e9a99f0fcd142081ad31202de7289bf38714d3a4d0dbc"
+      ],
+      [
+        "action-transport.js",
+        "9a9246a63fa667537bdf2b6271388614393349faf36ae292e59bec08cf5bda65"
+      ],
+      [
+        "actions.js",
+        "d4e681fdca4700f8924f395ead757ea581c91eca56683e852bea719286a2422a"
+      ],
+      [
+        "byok.js",
+        "da921db02f6817c037ec88f155160c8aca404bd62b0f0f3bb85c42451e56c73c"
+      ],
+      [
+        "cruse-render.js",
+        "f584709652aa5deccb9063667d79afb46b8e0e7d6bde92e3980d330d14e19d32"
+      ],
+      [
+        "cruse.js",
+        "ee53db4db813441f67041870348ecbcfa6e82b1e9c095cc05fd7fbac711a0510"
+      ],
+      [
+        "discovered-actions.js",
+        "b6003453bdb00fd51e2920ca505966aec031ea81a5f5c24f7c72845e1c5f0d65"
+      ],
+      [
+        "engine.js",
+        "281fce9504caa032014b63daac44c37bac374e10886e067a019d7eaf721a50b9"
+      ],
+      [
+        "enter-key.js",
+        "b77bfd17b62748f36a3c2eb0e18546a2c0942a03b76b6504cf546e03466d0098"
+      ],
+      [
+        "execution-stream.js",
+        "ffe6bdd5e627535708f2c19ce6eec5bb5a7c0fac0fab9141fba569fc4341ad66"
+      ],
+      [
+        "form-actions.js",
+        "220dddb5bc109fd6a53d988cf0d242aea37a07e5a491284207c85eb888c296e6"
+      ],
+      [
+        "generated/agent-runner.bundle.js",
+        "c8851e5d28fc751d2ead9f809e66c60d2d3595ed80cb136e59f2219452974a61"
+      ],
+      [
+        "generated/graph.gen.mjs",
+        "d3344326b105069bfd7cd2de2bfa42a5e8963f88859a0fc33e678c5113b624af"
+      ],
+      [
+        "generated/sly_data.gen.mjs",
+        "653d3d6988109151f3200636ac4f143d66d4e363d4f1ab03af00216ee3c70c04"
+      ],
+      [
+        "generated/validation.gen.mjs",
+        "fc56d29878e18fa94f988311fe60f5f2e7823a45498f43139f87619015a59b3a"
+      ],
+      [
+        "hocon.js",
+        "1a7e327aeb624db029f75b0426030138fb9ce3cd9573af73aef98d0a820e7da2"
+      ],
+      [
+        "in-use-line.js",
+        "242003d81f1a92d252fe54f1ea32e9f1e0f1a43ec869bd28f976013c4468afe6"
+      ],
+      [
+        "index.js",
+        "2d363cc0b092719dd8502b3ec99be0f7b70dd391fbf9bd17d3945e15cadede7e"
+      ],
+      [
+        "kernel.js",
+        "23b11e3f03872a7bee1ae7685c7ca534e0cb1db0e2cfa9bc73ae2cb28a874083"
+      ],
+      [
+        "langchain-runner.mjs",
+        "eba4db2a9305f75405312930628123e61f503f8d1b1132a185a23ee04f14f137"
+      ],
+      [
+        "LICENSE.txt",
+        "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+      ],
+      [
+        "llm.js",
+        "4619a14d83e7e7dbad1cdad6d5f143df21f064490becf5b9b869e402fe6e87f3"
+      ],
+      [
+        "mcp.js",
+        "16433fe2e57967f2062d33bb282d6d7e4cba7d4cde416375f7c661b14314e8f9"
+      ],
+      [
+        "model.js",
+        "c59cfcf895e3b7957459b0d79741754f02f73c45eabf513bfb17a7c0a8194345"
+      ],
+      [
+        "openrouter-connect.js",
+        "17aa008b4e03d320d6d265c8fd5e0cea4553859ccb3297a879a9a3341e5eebb6"
+      ],
+      [
+        "otari-connect.js",
+        "a142612513248a9b6f1b9ea67bba88bb4c00b0f63e7217b6af6ed7a226916e70"
+      ],
+      [
+        "provider-error.js",
+        "80fb6d491009e5867ea54e13419dbeb2f795ca5df4609e5f8d4340464acf80a1"
+      ],
+      [
+        "provider-http-error.js",
+        "3e95504ec3d900f5b12c47245bcafeaf8a5b079cf5f2c204ab3b5baffef1c3ab"
+      ],
+      [
+        "remote.js",
+        "92e6d4101f621a009cf9cd84fff51263687785c088e4298767ad06b14aae2718"
+      ],
+      [
+        "runner.js",
+        "eeff9c296948b8dbb3b81abe6d496e750e780ea25e4e7e29d9bb19708359dfa9"
+      ],
+      [
+        "sandbox-worker.js",
+        "21a94a5ccd3b3605f0fcd4f6e34d19355e1ac341cb585f5e65cb2fcc0ee4d527"
+      ],
+      [
+        "sandbox.js",
+        "8c95eb35b871fc44db614d80d5bb7472df9fb0dc8b877b388d6c7c33298d0cea"
+      ],
+      [
+        "trace.js",
+        "b2186480f683649795f76ce371241da1c53c24cfcb140f0c57487caf5c7e0f43"
+      ],
+      [
+        "trusted-types.js",
+        "a9396b43a7d4e5440cb646844f2f31f59a2802589aafd5abd1c8e5d9289a8b65"
+      ],
+      [
+        "turn-control.js",
+        "f291b4733b3b08860b3516f6feffca433b9d7b3939993aa626e9996ebe6eabca"
+      ],
+      [
+        "turn-status.js",
+        "378393e6a8939c5f1cd5dc3bc659c4e6835d6fb6aeff5adf09900db9986edbc0"
+      ],
+      [
+        "ui.js",
+        "561f555e0cc3f011423f6d97167a1858c25864b93a58e934405fa0bdb8617aa2"
+      ],
+      [
+        "web-crypto.js",
+        "7af171a63243d1dc9257f40c234c4a67760898505f37ffcae18474cec3d64361"
+      ]
+    ],
+    "check": {
+      "ok": true,
+      "sites": 3,
+      "files": 114,
+      "run": "2026-12-26"
+    }
+  },
+  "sites": [
+    {
+      "id": "hotel",
+      "brand": "Seabreeze Hotel Assistant",
+      "network": "seabreeze_hotel",
+      "frontMan": "seabreeze_assistant",
+      "peerMode": "closed",
+      "peers": [],
+      "publicMcp": false,
+      "actions": [
+        {
+          "name": "search_rooms",
+          "effect": "read",
+          "review": false,
+          "personal": false,
+          "tool": true
+        },
+        {
+          "name": "get_room_details",
+          "effect": "read",
+          "review": false,
+          "personal": false,
+          "tool": true
+        },
+        {
+          "name": "get_policies",
+          "effect": "read",
+          "review": false,
+          "personal": false,
+          "tool": true
+        },
+        {
+          "name": "quote_stay",
+          "effect": "read",
+          "review": false,
+          "personal": false,
+          "tool": true
+        },
+        {
+          "name": "hold_room",
+          "effect": "write",
+          "review": true,
+          "personal": false,
+          "tool": false
+        },
+        {
+          "name": "release_hold",
+          "effect": "write",
+          "review": true,
+          "personal": false,
+          "tool": false
+        },
+        {
+          "name": "extend_hold",
+          "effect": "write",
+          "review": true,
+          "personal": false,
+          "tool": false
+        },
+        {
+          "name": "book_room",
+          "effect": "irreversible",
+          "review": true,
+          "personal": true,
+          "tool": false
+        },
+        {
+          "name": "find_booking",
+          "effect": "read",
+          "review": false,
+          "personal": false,
+          "tool": true
+        }
+      ]
+    },
+    {
+      "id": "taxi",
+      "brand": "Harbour Taxis Assistant",
+      "network": "harbour_taxis",
+      "frontMan": "taxi_dispatcher",
+      "peerMode": "closed",
+      "peers": [],
+      "publicMcp": false,
+      "actions": [
+        {
+          "name": "get_service_info",
+          "effect": "read",
+          "review": false,
+          "personal": false,
+          "tool": true
+        },
+        {
+          "name": "get_ride_quote",
+          "effect": "read",
+          "review": false,
+          "personal": false,
+          "tool": true
+        },
+        {
+          "name": "book_ride",
+          "effect": "irreversible",
+          "review": true,
+          "personal": true,
+          "tool": true
+        },
+        {
+          "name": "get_booking",
+          "effect": "read",
+          "review": false,
+          "personal": false,
+          "tool": true
+        },
+        {
+          "name": "cancel_booking",
+          "effect": "irreversible",
+          "review": true,
+          "personal": false,
+          "tool": true
+        }
+      ]
+    },
+    {
+      "id": "steward",
+      "brand": "Steward Assistant",
+      "network": "steward",
+      "frontMan": "steward_assistant",
+      "peerMode": "closed",
+      "peers": [
+        "https://shapeshift-hotel.pages.dev",
+        "https://shapeshift-taxi.pages.dev",
+        "https://shapeshift-listing.vercel.app"
+      ],
+      "publicMcp": false,
+      "actions": [
+        {
+          "name": "list_sites",
+          "effect": "read",
+          "review": false,
+          "personal": false,
+          "tool": true
+        },
+        {
+          "name": "prepare_request",
+          "effect": "read",
+          "review": false,
+          "personal": false,
+          "tool": true
+        }
+      ]
+    }
+  ],
+  "ci": {
+    "jobs": [
+      {
+        "id": "check",
+        "name": "check (Node 22)"
+      },
+      {
+        "id": "e2e",
+        "name": "e2e (Chromium, Firefox, WebKit)"
+      },
+      {
+        "id": "stage1",
+        "name": "stage 1 rehearsal (all sites)"
+      },
+      {
+        "id": "secrets",
+        "name": "secret scan (gitleaks, full history)"
+      },
+      {
+        "id": "evals",
+        "name": "evals (mock, in process)"
+      },
+      {
+        "id": "coverage",
+        "name": "coverage floors (core, proxy)"
+      }
+    ],
+    "run": null
+  },
+  "regression": {
+    "seed": 20270111,
+    "niches": 320,
+    "trials": 8,
+    "agents": [
+      {
+        "agent": "pointer",
+        "points": [
+          {
+            "param": 4,
+            "shaped": 1,
+            "aa": 1,
+            "ratio": 0.924
+          },
+          {
+            "param": 9,
+            "shaped": 1,
+            "aa": 0.984,
+            "ratio": 0.795
+          },
+          {
+            "param": 14,
+            "shaped": 0.998,
+            "aa": 0.881,
+            "ratio": 0.589
+          },
+          {
+            "param": 19,
+            "shaped": 0.986,
+            "aa": 0.717,
+            "ratio": 0.496
+          },
+          {
+            "param": 24,
+            "shaped": 0.956,
+            "aa": 0.566,
+            "ratio": 0.489
+          }
+        ]
+      },
+      {
+        "agent": "head",
+        "points": [
+          {
+            "param": 4,
+            "shaped": 1,
+            "aa": 1,
+            "ratio": 0.972
+          },
+          {
+            "param": 9,
+            "shaped": 1,
+            "aa": 0.999,
+            "ratio": 0.908
+          },
+          {
+            "param": 14,
+            "shaped": 0.999,
+            "aa": 0.978,
+            "ratio": 0.761
+          },
+          {
+            "param": 19,
+            "shaped": 0.993,
+            "aa": 0.897,
+            "ratio": 0.644
+          },
+          {
+            "param": 24,
+            "shaped": 0.96,
+            "aa": 0.761,
+            "ratio": 0.616
+          }
+        ]
+      },
+      {
+        "agent": "memory",
+        "points": [
+          {
+            "param": 2,
+            "shaped": 1,
+            "aa": 1,
+            "ratio": 1.011
+          },
+          {
+            "param": 3,
+            "shaped": 1,
+            "aa": 1,
+            "ratio": 1.011
+          },
+          {
+            "param": 4,
+            "shaped": 1,
+            "aa": 1,
+            "ratio": 1.011
+          },
+          {
+            "param": 5,
+            "shaped": 1,
+            "aa": 1,
+            "ratio": 1.011
+          }
+        ]
+      },
+      {
+        "agent": "reader",
+        "points": [
+          {
+            "param": null,
+            "shaped": 1,
+            "aa": 1,
+            "ratio": 1.031
+          }
+        ]
+      }
+    ]
+  },
+  "axe": {
+    "run": "2026-12-22",
+    "tool": "axe-core 4.14.1",
+    "pages": 23,
+    "conditions": {
+      "light": {
+        "chromium": {
+          "pass": 23,
+          "total": 23
+        },
+        "firefox": {
+          "pass": 23,
+          "total": 23
+        },
+        "webkit": {
+          "pass": 23,
+          "total": 23
+        }
+      },
+      "dark": {
+        "chromium": {
+          "pass": 23,
+          "total": 23
+        },
+        "firefox": {
+          "pass": 23,
+          "total": 23
+        },
+        "webkit": {
+          "pass": 23,
+          "total": 23
+        }
+      },
+      "forced-colors": {
+        "chromium": {
+          "pass": 23,
+          "total": 23
+        },
+        "firefox": {
+          "pass": 23,
+          "total": 23
+        },
+        "webkit": {
+          "pass": 23,
+          "total": 23
+        }
+      },
+      "reduced-motion": {
+        "chromium": {
+          "pass": 23,
+          "total": 23
+        },
+        "firefox": {
+          "pass": 23,
+          "total": 23
+        },
+        "webkit": {
+          "pass": 23,
+          "total": 23
+        }
+      },
+      "320px": {
+        "chromium": {
+          "pass": 23,
+          "total": 23
+        },
+        "firefox": {
+          "pass": 23,
+          "total": 23
+        },
+        "webkit": {
+          "pass": 23,
+          "total": 23
+        }
+      }
+    }
+  },
+  "shaped": {
+    "catalogVersion": "0.3.0",
+    "screens": 121,
+    "modes": {
+      "C10/b1": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C10/b2": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C10/b3": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C10/b4": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C2/b1": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C2/b2": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C2/b3": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C2/b4": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C6/b1": {
+        "screens": 21,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C6/b2": {
+        "screens": 21,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C6/b3": {
+        "screens": 21,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C6/b4": {
+        "screens": 21,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "one-step": {
+        "screens": 21,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C3/b1": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C3/b2": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C3/b3": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C3/b4": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C1/b1": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C1/b2": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C1/b3": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C1/b4": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "large-simple": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C5/b1": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C5/b2": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C5/b3": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C5/b4": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C4/b1": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C4/b2": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C4/b3": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C4/b4": {
+        "screens": 12,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "lean": {
+        "screens": 11,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C7/b1": {
+        "screens": 21,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C7/b2": {
+        "screens": 21,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C7/b3": {
+        "screens": 21,
+        "violations": 0,
+        "incomplete": 0
+      },
+      "C7/b4": {
+        "screens": 21,
+        "violations": 0,
+        "incomplete": 0
+      }
+    }
+  },
+  "fault": {
+    "run": "2026-12-26",
+    "engine": "chromium",
+    "faults": {}
+  },
+  "model": {
+    "run": "",
+    "rows": [
+      {
+        "mode": "lean",
+        "engine": "chromium",
+        "status": "pass"
+      },
+      {
+        "mode": "large-simple",
+        "engine": "chromium",
+        "status": "pass"
+      },
+      {
+        "mode": "one-step",
+        "engine": "chromium",
+        "status": "pass"
+      },
+      {
+        "mode": "lean",
+        "engine": "firefox",
+        "status": "pass"
+      },
+      {
+        "mode": "large-simple",
+        "engine": "firefox",
+        "status": "pass"
+      },
+      {
+        "mode": "one-step",
+        "engine": "firefox",
+        "status": "pass"
+      },
+      {
+        "mode": "lean",
+        "engine": "webkit",
+        "status": "pass"
+      },
+      {
+        "mode": "large-simple",
+        "engine": "webkit",
+        "status": "pass"
+      },
+      {
+        "mode": "one-step",
+        "engine": "webkit",
+        "status": "fail"
+      }
+    ]
+  },
+  "attestation": {
+    "records": 0,
+    "publicKey": false
+  },
+  "screenReader": {
+    "transcripts": 0
+  },
+  "wcag": {
+    "rules": {
+      "1.1.1": [
+        "aria-meter-name",
+        "aria-progressbar-name",
+        "image-alt",
+        "input-image-alt",
+        "object-alt",
+        "role-img-alt",
+        "svg-img-alt"
+      ],
+      "1.2.1": [
+        "audio-caption"
+      ],
+      "1.2.2": [
+        "video-caption"
+      ],
+      "1.3.1": [
+        "aria-hidden-body",
+        "aria-required-children",
+        "aria-required-parent",
+        "definition-list",
+        "dlitem",
+        "list",
+        "listitem",
+        "p-as-heading",
+        "table-fake-caption",
+        "td-has-header",
+        "td-headers-attr",
+        "th-has-data-cells"
+      ],
+      "1.3.4": [
+        "css-orientation-lock"
+      ],
+      "1.3.5": [
+        "autocomplete-valid"
+      ],
+      "1.4.1": [
+        "link-in-text-block"
+      ],
+      "1.4.2": [
+        "no-autoplay-audio"
+      ],
+      "1.4.3": [
+        "color-contrast"
+      ],
+      "1.4.4": [
+        "meta-viewport"
+      ],
+      "1.4.12": [
+        "avoid-inline-spacing"
+      ],
+      "2.1.1": [
+        "frame-focusable-content",
+        "scrollable-region-focusable",
+        "server-side-image-map"
+      ],
+      "2.1.3": [
+        "scrollable-region-focusable"
+      ],
+      "2.2.1": [
+        "meta-refresh"
+      ],
+      "2.2.2": [
+        "blink",
+        "marquee"
+      ],
+      "2.4.1": [
+        "bypass"
+      ],
+      "2.4.2": [
+        "document-title"
+      ],
+      "2.4.4": [
+        "area-alt",
+        "link-name"
+      ],
+      "2.5.3": [
+        "label-content-name-mismatch"
+      ],
+      "2.5.8": [
+        "target-size"
+      ],
+      "3.1.1": [
+        "html-has-lang",
+        "html-lang-valid",
+        "html-xml-lang-mismatch"
+      ],
+      "3.1.2": [
+        "valid-lang"
+      ],
+      "3.3.2": [
+        "form-field-multiple-labels"
+      ],
+      "4.1.2": [
+        "area-alt",
+        "aria-allowed-attr",
+        "aria-braille-equivalent",
+        "aria-command-name",
+        "aria-conditional-attr",
+        "aria-deprecated-role",
+        "aria-hidden-body",
+        "aria-hidden-focus",
+        "aria-input-field-name",
+        "aria-prohibited-attr",
+        "aria-required-attr",
+        "aria-roledescription",
+        "aria-roles",
+        "aria-tab-name",
+        "aria-toggle-field-name",
+        "aria-tooltip-name",
+        "aria-valid-attr-value",
+        "aria-valid-attr",
+        "button-name",
+        "duplicate-id-aria",
+        "frame-title-unique",
+        "frame-title",
+        "input-button-name",
+        "input-image-alt",
+        "label",
+        "link-name",
+        "nested-interactive",
+        "select-name",
+        "summary-name"
+      ]
+    }
+  }
+}

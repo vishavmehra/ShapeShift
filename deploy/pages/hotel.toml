@@ -20,10 +20,10 @@ pages_build_output_dir = "./site"
 [env.production.vars]
 SS_ENV = "production"
 # The hotel is also the proxy the Vercel-hosted listing site reaches through its server-side relay (D-141, deploy/listing/).
-SS_SITE_ORIGINS = "https://shapeshift-hotel.pages.dev,https://listing-byme.vercel.app"
-# D-100, D-101, D-133: Gemini first, then Nebius, then Claude Sonnet 5.5 (the paid last fallback). The anthropic entry names
+SS_SITE_ORIGINS = "https://shapeshift-hotel.pages.dev,https://shapeshift-listing.vercel.app"
+# D-100, D-101, D-133, NEW-18: Nebius first, then Claude Sonnet 5.5 (the paid last fallback). The anthropic entry names
 # no model, so the proxy's default (claude-sonnet-5-5) applies. VERIFY IN PROVIDER: model ids are current (models.md section 2).
-SS_ALIAS_MAP = '{"ss-concierge":{"provider":"gemini","model":"gemini-flash-lite-latest","max_tokens":600,"temperature":0.3,"fallback":[{"provider":"nebius","model":"Qwen/Qwen3-30B-A3B-Instruct-2507"},{"provider":"anthropic"}]}}'
+SS_ALIAS_MAP = '{"ss-concierge":{"provider":"nebius","model":"Qwen/Qwen3-30B-A3B-Instruct-2507","max_tokens":600,"temperature":0.3,"fallback":[{"provider":"anthropic"}]}}'
 
 # The Limiter class lives in the separate Worker ss-limiter (packages/proxy/wrangler.limiter.toml): one object for all sites.
 [[env.production.durable_objects.bindings]]

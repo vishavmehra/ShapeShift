@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:shapeshift:schema:alias:1",
+  "title": "Proxy alias map (api-contracts.md section 10L)",
+  "description": "SPECIFICATION ONLY. The value of SS_ALIAS_MAP. The proxy has zero dependencies (R8), so packages/proxy/src/alias.ts validates by hand and never loads this file; core tests keep the two in agreement. The map holds names, providers and numbers, never a key.",
+  "type": "object",
+  "minProperties": 1,
+  "propertyNames": { "enum": ["ss-concierge", "ss-writer", "ss-planner"] },
+  "additionalProperties": { "$ref": "#/$defs/entry" },
+  "$defs": {
+    "provider": { "enum": ["workers-ai", "nebius", "nvidia", "anthropic"] },
+    "model": { "type": "string", "minLength": 1 },
+    "link": {
+      "description": "A provider and its model. Only anthropic may leave the model out; the proxy then uses its default.",
+      "type": "object",
+      "required": ["provider"],
+      "properties": { "provider": { "$ref": "#/$defs/provider" }, "model": { "$ref": "#/$defs/model" } },
+      "if": { "not": { "properties": { "provider": { "const": "anthropic" } } } },
+      "then": { "required": ["model"], "properties": { "model": { "$ref": "#/$defs/model" } } }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["provider", "max_tokens", "temperature"],
+      "properties": {
+        "provider": { "$ref": "#/$defs/provider" },
+        "model": { "$ref": "#/$defs/model" },
+        "max_tokens": { "type": "integer", "minimum": 64, "maximum": 2048 },
+        "temperature": { "type": "number", "minimum": 0, "maximum": 1 },
+        "response_format": { "type": "object" },
+        "fallback": {
+          "description": "One link, or an ordered list of at most two (D-101).",
+          "oneOf": [
+            { "$ref": "#/$defs/link" },
+            { "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/link" } }
+          ]
+        }
+      },
+      "if": { "not": { "properties": { "provider": { "const": "anthropic" } } } },
+      "then": { "required": ["model"], "properties": { "model": { "$ref": "#/$defs/model" } } }
+    }
+  }
+}

@@ -44,7 +44,7 @@ describe('planKey', () => {
       { ...a, derived: derivedFor('large-simple', 900) }, // another b bin
       { ...a, derived: derivedFor('large-simple', 240, 0.04, 700) }, // another a bin
       { ...a, derived: derivedFor('one-step', 240) },
-      { ...a, catalog: { ...a.catalog, version: '0.4.0' } },
+      { ...a, catalog: { ...a.catalog, version: '0.5.0' } },
       { ...a, catalog: catalogOf('ss-heading', 'ss-button', 'ss-text') },
       { ...a, step: stepOf([field(0, 'text')]) },
     ];
@@ -142,6 +142,27 @@ describe('createPlanCache', () => {
     expect(cache.size).toBe(PLAN_CACHE_MAX_ENTRIES);
     expect(cache.get('k0')).toBeUndefined();
     expect(cache.get(`k${PLAN_CACHE_MAX_ENTRIES}`)).toBeDefined();
+  });
+
+  it('clear() forgets every entry, so Forget me leaves no plan from one visitor\'s look for the next', () => {
+    const cache = createPlanCache(() => 0);
+    const s = solved(base());
+    cache.set('a', s);
+    cache.set('b', s);
+    cache.clear();
+    expect(cache.size).toBe(0);
+    expect(cache.get('a')).toBeUndefined();
+    expect(cache.get('b')).toBeUndefined();
+    cache.set('c', s); // and it is usable again
+    expect(cache.get('c')).toBeDefined();
+  });
+
+  it('wired to the wiper: Forget me empties it along with the vault', async () => {
+    const { createWiper } = await import('../../src/controller/wipe');
+    const cache = createPlanCache(() => 0);
+    cache.set('k', solved(base()));
+    createWiper({ clear: [() => cache.clear()] })();
+    expect(cache.size).toBe(0);
   });
 });
 

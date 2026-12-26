@@ -41,6 +41,12 @@ export function applyLook(root: RenderRoot, mode: Mode, derived: Derived): void 
   root.style.setProperty('--ss-text-scale', String(t.textScale));
 }
 
+/** Takes the look off again: the original page, with nothing of the mode on it (T-721). Only what `applyLook` wrote. */
+export function clearLook(root: RenderRoot): void {
+  for (const name of ['data-ss-mode', 'data-ss-motion', 'data-ss-theme']) root.removeAttribute(name);
+  for (const name of ['--ss-target', '--ss-text-scale']) root.style.removeProperty?.(name);
+}
+
 /** The look, plus language and direction, on the render root. */
 export function applyTokens(root: RenderRoot, mode: Mode, derived: Derived): void {
   applyLook(root, mode, derived);

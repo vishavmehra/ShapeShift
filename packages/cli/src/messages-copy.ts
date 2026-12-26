@@ -1,0 +1,23 @@
+// What `shapeshift copy` says: counts, key names and fault names; never a key's value, a provider's reply or a request body.
+export const COPY_MSG = {
+  needLocale: 'copy needs --locale plain or --locale hi',
+  noSource: (rel: string): string => `${rel} not found: the writer drafts from the English copy`,
+  noKey: (names: string): string => `no provider key in the environment (${names}); nothing was sent`,
+  nothing: (locale: string): string => `nothing to draft for ${locale}: every eligible key already has its variant`,
+  plan: (locale: string, keys: number, batches: number): string => `${locale}: ${keys} key(s) in ${batches} request(s) to ss-writer`,
+  dryRun: 'dry run: nothing was sent and nothing was written',
+  eligible: (key: string): string => `  would send ${key}`,
+  humanOnlyKeys: (n: number, keys: string): string => `${n} key(s) are for a person to write, not the model (money, commitment, model-facing or voice words): ${keys}`,
+  wrote: (n: number, rel: string): string => `wrote ${n} draft string(s) to ${rel}`,
+  needsHuman: (key: string, why: string): string => `  needs human  ${key}  ${why}`,
+  warning: (key: string, why: string): string => `  warning  ${key}  ${why}`,
+  summary: (drafted: number, needs: number, warns: number, requests: number): string => `${drafted} drafted, ${needs} need a person, ${warns} warning(s), ${requests} request(s)`,
+  review: 'Every draft needs a person to read it before it ships: set reviewedBy and reviewedOn in the table, then merge it into the site copy (content.md 4).',
+  providerFailed: (id: string, status: number | string): string => `provider ${id} failed (${status})`,
+  allFailed: 'no provider answered; nothing was written',
+  badReply: 'the provider\u2019s reply was not in the expected shape',
+  notJson: 'the reply was not valid JSON',
+  notObject: 'the reply was not a JSON object',
+  keysDiffer: (missing: number, extra: number): string => `the reply had ${missing} key(s) missing and ${extra} unexpected`,
+  notString: (key: string): string => `the value for ${key} was not a string`,
+} as const;

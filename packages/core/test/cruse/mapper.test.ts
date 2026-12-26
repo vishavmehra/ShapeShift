@@ -77,9 +77,33 @@ describe('mapper: confirm', () => {
     const m = map(comps({ kind: 'confirm', title: 'Book it?', confirmText: 'Yes, book the Garden room', confirmLabel: 'Book', cancelLabel: 'No' }));
     expect(m.data.blocks).toEqual(['Book it?', 'Yes, book the Garden room']);
     const t = tree(m);
-    expect(tags(t, 'ss-button')).toHaveLength(0);
+    // SEC-17: no ACTIONABLE button. The hidden per-block read-aloud buttons (`data-ss-read-block`) are the only ss-button allowed; a confirm or act button still fails here.
+    expect(tags(t, 'ss-button').filter((b) => !('data-ss-read-block' in b.attrs))).toHaveLength(0);
     expect(nodeKinds(m)).toEqual(['ss-heading', 'ss-text-block']);
     expect(JSON.stringify(t)).not.toContain('"Book"');
+  });
+
+  it('the read-aloud buttons in a peer confirm only read: none carries an action, none can tap, none says Book or No', () => {
+    const m = map(comps({ kind: 'confirm', title: 'Book it?', confirmText: 'Yes, book the Garden room', confirmLabel: 'Book', cancelLabel: 'No' }));
+    const t = tree(m);
+    const buttons = tags(t, 'ss-button');
+    // Positive control: this renderer does draw them (one per block), so the checks below look at real nodes.
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(buttons.every((b) => 'data-ss-read-block' in b.attrs)).toBe(true);
+    // A tap reaches the flow only through `ss-button[data-ss-action]` (shell/intents.ts): a read button has no such attribute.
+    expect(buttons.filter((b) => 'data-ss-action' in b.attrs)).toEqual([]);
+    // Nothing in a confirm acts, whatever the node: no action attribute anywhere in the tree.
+    expect(all(t).filter((n) => 'data-ss-action' in n.attrs)).toEqual([]);
+    // The peer's own confirm and cancel labels are not on any button.
+    for (const b of buttons) expect(JSON.stringify(b)).not.toMatch(/"Book"|"No"/);
+  });
+
+  it('a confirm or act button in the same tree is still caught by the narrowed check', () => {
+    const t = tree(map(comps({ kind: 'confirm', title: 'Book it?', confirmText: 'Yes', confirmLabel: 'Book', cancelLabel: 'No' })));
+    const acting: Tree = { tag: 'ss-button', attrs: { 'data-ss-action': 'book' }, children: [] };
+    const withActing: Tree = { ...t, children: [...(t.children ?? []), acting] };
+    expect(tags(withActing, 'ss-button').filter((b) => !('data-ss-read-block' in b.attrs))).toHaveLength(1);
+    expect(all(withActing).filter((n) => 'data-ss-action' in n.attrs)).toHaveLength(1);
   });
 });
 

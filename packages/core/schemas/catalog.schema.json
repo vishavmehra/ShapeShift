@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:shapeshift:schema:catalog:0.3.0",
-  "title": "SHAPESHIFT catalog 0.3.0: ScreenPlan node shapes",
+  "$id": "urn:shapeshift:schema:catalog:0.4.0",
+  "title": "SHAPESHIFT catalog 0.4.0: ScreenPlan node shapes",
   "description": "Allowed ScreenPlan nodes (invariant I1) and their properties. Text is copy keys only (I4); bindings use only the four roots in api-contracts.md section 5. Catalog version lives in $defs.catalogVersion.const; bump the minor version when a component is added.",
   "$defs": {
     "catalogVersion": {
-      "const": "0.3.0"
+      "const": "0.4.0"
     },
     "copyKey": {
       "description": "Copy table key (api-contracts.md section 7). Never a literal string.",
@@ -529,6 +529,27 @@
             },
             "label": {
               "$ref": "#/$defs/textRef"
+            },
+            "details": {
+              "description": "A disclosure under the row (0.4.0): a summary copy key and the lines that open, each a copy key or a $item binding into the row's details record. A row whose item has no details shows none.",
+              "type": "object",
+              "properties": {
+                "text": {
+                  "$ref": "#/$defs/copyKey"
+                },
+                "lines": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "$ref": "#/$defs/textRef"
+                  }
+                }
+              },
+              "required": [
+                "text",
+                "lines"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -635,6 +656,36 @@
       ],
       "additionalProperties": false
     },
+    "ss-chart": {
+      "description": "A chart: text summary first, a drawing hidden from assistive technology, then a data table (accessibility.md section 5.12). The data is bound, never inline: data names a $data path that holds { labels: string[], series: [{ name, values: number[] }] }. Caption and category are copy keys (the caption is required: it names the chart and its table); the summary is a copy key or bound text; a missing summary becomes a sentence made from the highest and lowest value only.",
+      "type": "object",
+      "properties": {
+        "c": {
+          "const": "ss-chart"
+        },
+        "data": {
+          "$ref": "#/$defs/binding"
+        },
+        "caption": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "summary": {
+          "$ref": "#/$defs/textRef"
+        },
+        "category": {
+          "$ref": "#/$defs/copyKey"
+        },
+        "params": {
+          "$ref": "#/$defs/params"
+        }
+      },
+      "required": [
+        "c",
+        "data",
+        "caption"
+      ],
+      "additionalProperties": false
+    },
     "node": {
       "oneOf": [
         {
@@ -675,6 +726,9 @@
         },
         {
           "$ref": "#/$defs/ss-error-summary"
+        },
+        {
+          "$ref": "#/$defs/ss-chart"
         }
       ]
     }

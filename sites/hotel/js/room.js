@@ -1,7 +1,7 @@
 // Room page: hold the room for the chosen dates, then go to the details page.
 import { loadSite } from "./site.js";
 import { $, showErrors } from "./ui.js";
-import { setupStayForm, readStay, fullDateMessage } from "./stay-form.js";
+import { setupStayForm, readStay, holdFailure } from "./stay-form.js";
 import { pageSync } from "./page-sync.js";
 
 const site = await loadSite();
@@ -9,17 +9,6 @@ const sync = pageSync(site);
 const form = $(".stay-form");
 const roomId = form.dataset.room;
 const limits = setupStayForm(site, form);
-
-function holdFailed(error, values) {
-  if (error.code === "DATE_FULL") return fullDateMessage(site, values);
-  if (error.code === "DATE_RANGE") {
-    return site.t("error.date.range", {
-      D1: site.fmt.date(limits.from),
-      D2: site.fmt.date(limits.to),
-    });
-  }
-  return site.t("error.hold.failed");
-}
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -29,7 +18,7 @@ form.addEventListener("submit", (event) => {
   try {
     hold = site.actions.hold_room({ room: roomId, ...values });
   } catch (error) {
-    return showErrors(site, [{ field: "checkIn", message: holdFailed(error, values) }]);
+    return showErrors(site, [holdFailure(site, error, values, { roomId, limits })]);
   }
   // A hold on another room is released so holds do not pile up; name and email are kept.
   sync.afterHold({ room: roomId, ...values }, hold);

@@ -18,6 +18,7 @@ export const schemaSet: SchemaSet = {
   auditRecord: load('audit-record'),
   flowGraph: load('flow-graph'),
   siteSpec: load('site-spec'),
+  profile: load('profile'),
 };
 
 export const validators = buildValidators(schemaSet);

@@ -2,6 +2,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { checkParity } from '../../src/compile/invariants/parity';
+import { pathOf } from '../../src/types';
 import { copyOf, node, planOf } from './fixtures';
 import type { NodeSpec } from './fixtures';
 
@@ -55,7 +56,7 @@ describe('I6 information parity: negative (planted violations must fail)', () =>
         const dropped = fields[pick % fields.length] as string;
         const stripped = planOf(
           plan.nodes.filter((n) => !JSON.stringify(n).includes(`.${dropped}"`)),
-          { moreDetails: plan.moreDetails.filter((m) => !m.endsWith(`.${dropped}`)) },
+          { moreDetails: plan.moreDetails.filter((m) => !pathOf(m).endsWith(`.${dropped}`)) },
         );
         const r = checkParity(stripped, { originalFields: fields });
         return !r.ok && r.errors.some((e) => e.detail === `I6: field ${dropped} is neither shown nor under More details`);

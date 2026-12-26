@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "self": "https://shapeshift-steward.pages.dev",
+  "peers": [
+    {
+      "id": "hotel",
+      "network": "seabreeze_hotel",
+      "nameId": "hotel",
+      "origin": "https://shapeshift-hotel.pages.dev"
+    },
+    {
+      "id": "taxi",
+      "network": "harbour_taxis",
+      "nameId": "taxi",
+      "origin": "https://shapeshift-taxi.pages.dev"
+    },
+    {
+      "id": "listing",
+      "network": "listing_assistant",
+      "nameId": "listing",
+      "origin": "https://shapeshift-listing.vercel.app"
+    }
+  ]
+}

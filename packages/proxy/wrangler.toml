@@ -4,6 +4,14 @@
 # which src/entry.ts allows only when SS_ENV=local. Deployed environments bind the limiter below.
 # Secrets and variables are never written here: .dev.vars locally, `wrangler pages secret put` deployed.
 # VERIFY IN CLOUDFLARE: Pages wrangler.toml keys (pages_build_output_dir, env.preview, env.production).
+# Stage 1 and the daily cap (competition-rules.md 12D1, submission.md 10A; T-713). The judges' run counts as traffic, and a 429 at the
+# global daily cap (SS_ENV production: 800 a day, UTC) is "DOWN" to them. /llm/health answers 503 {"ok":false} once the cap is spent,
+# so a free uptime monitor on it is the alert. To raise the cap before the submit (no reset is needed: the limiter compares against
+# the cap each request carries, and the count restarts at 00:00 UTC anyway), from packages/proxy, then redeploy the site(s):
+#   npx wrangler pages secret put SS_GLOBAL_DAILY_CAP --project-name shapeshift-hotel     (type the number; 5000 is the ceiling,
+#   a larger value is clamped; repeat for shapeshift-taxi and shapeshift-steward, which share one limiter)
+#   node deploy/stage.mjs hotel taxi steward --deploy     then `node deploy/smoke.mjs hotel --stage1` must PASS before the first URL is submitted.
+# VERIFY IN CLOUDFLARE: the `pages secret put --project-name` form, and that the new value reaches the proxy only after the next deployment.
 name = "ss-proxy"
 compatibility_date = "2026-12-01"
 pages_build_output_dir = "./dist"

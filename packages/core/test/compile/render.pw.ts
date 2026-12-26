@@ -25,7 +25,7 @@ const copy = {
 };
 const rooms = Array.from({ length: 5 }, (_, i) => ({ id: `r${i + 1}`, name: `Room ${i + 1}`, pricePerNight: 4200 + i }));
 const data = { search_rooms: { count: 5, rooms }, quote: { roomName: 'Garden room', cleaningFee: 600, total: 9000 } };
-const base = { v: 1, catalog: '0.3.0', step: 'choose_room', class: 'C3', moreDetails: [], source: 'live' } as const;
+const base = { v: 2, catalog: '0.4.0', step: 'choose_room', class: 'C3', moreDetails: [], source: 'live' } as const;
 const h1 = { c: 'ss-heading', level: 1, text: 'step.room.title', params: { N1: '$data.search_rooms.count' } };
 const cards = {
   c: 'ss-choice-cards', bind: { action: '$flow.choose' }, items_from: '$data.search_rooms.rooms', limit: 3,
@@ -136,6 +136,37 @@ test('taps carry the action and field names for the intent layer, and no values'
 test('a group name makes its Change button unique: "Change Your stay" (D-84, D-95)', async ({ page }) => {
   await show(page, reviewPlan, 1);
   await expect(page.locator('ss-review button', { hasText: 'Change' })).toHaveText('Change Your stay');
+});
+
+test('pre-fill: each real control starts with the answer it is given; a personal one comes only through the vault (D-150)', async ({ page }) => {
+  const plan = asPlan({
+    ...base, step: 'details',
+    nodes: [
+      { c: 'ss-heading', level: 1, text: 'details.title' },
+      { c: 'ss-text', label: 'details.name', bind: { field: 'guestName' } },
+      { c: 'ss-stepper', label: 'details.nights', min: 1, max: 9, bind: { field: 'nights' } },
+      { c: 'ss-date', label: 'details.when', bind: { field: 'checkIn' } },
+      { c: 'ss-choice-list', legend: 'details.size', mode: 'radio', bind: { field: 'size' }, options: [{ value: 'single', label: 'details.single' }, { value: 'double', label: 'details.double' }] },
+    ],
+  });
+  const text = (t: string): { text: string } => ({ text: t });
+  const detailsCopy = {
+    'details.title': text('Your details'), 'details.name': text('Name'), 'details.nights': text('Nights'),
+    'details.when': text('Arrive'), 'details.size': text('Bed'), 'details.single': text('Single'), 'details.double': text('Double'),
+  };
+  const canary = 'zq9-vault-canary';
+  const values = (): Promise<string[]> =>
+    page.evaluate(() => ['ss-text', 'ss-stepper', 'ss-date', 'ss-choice-list'].map((t) => (document.querySelector(`#ss-root ${t}`) as HTMLInputElement).value));
+  const answers = { guestName: { $vault: 'guestName' }, nights: 3, checkIn: '2027-03-14', size: 'double' };
+  const out = await run(page, { plan, copy: detailsCopy, data: {}, generation: 1, answers, vaultValues: { guestName: canary } });
+  expect(out.outcome).toBe('committed');
+  expect(await values()).toEqual([canary, '3', '2027-03-14', 'double']);
+  // The same screen with no answers starts empty, as before.
+  expect((await run(page, { plan, copy: detailsCopy, data: {}, generation: 2 })).outcome).toBe('committed');
+  expect(await values()).toEqual(['', '', '', '']);
+  // A pointer the vault no longer holds fills nothing, and the screen still shows.
+  expect((await run(page, { plan, copy: detailsCopy, data: {}, generation: 3, answers, vaultValues: {} })).outcome).toBe('committed');
+  expect((await values())[0]).toBe('');
 });
 
 test('mount refuses an element the catalog does not define, and a tree without one h1', async ({ page }) => {

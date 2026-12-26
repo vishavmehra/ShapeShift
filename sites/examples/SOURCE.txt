@@ -1,0 +1,12 @@
+Spec example sites, copied unmodified (tech doc 2; tracker T-744).
+
+Source:   https://github.com/cognizant-ai-labs/agentic-web, examples/<name>, at commit 59efd7299d35fc4b49153d3c8436178a2c523254
+          (the commit in tools/runtime-integrity.json; fetch it with tools/fetch-upstream.sh)
+Licence:  Apache-2.0, in LICENSE.txt (the upstream repository licence). Each site keeps its own files and notices as they were.
+Copied:   the three agentified sites, the peers Steward calls: guesthouse_agentified, harbor_tours_agentified, marrow_point_pizza_agentified.
+          The plain sites they were made from are not copied. The README.md files are left out (only the root README.md is committed; the same holds for the runtime folders in sites/hotel).
+Rule:     nothing inside a site folder is edited. MANIFEST.json holds the SHA-256 of every file; test/unmodified.test.mjs fails on any change,
+          addition or removal. To update, fetch a new pin, copy again and regenerate the manifest (node sites/examples/test/unmodified.test.mjs --write).
+Origins:  each folder is its own Cloudflare Pages project (own origin), so a site is never served under another site's origin.
+          These runtimes are the upstream example copies and differ from the pinned skill runtime in sites/hotel/runtime;
+          tools/check-runtime-integrity.mjs checks only sites/<name>/runtime, so it does not look at them.

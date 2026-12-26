@@ -1,8 +1,8 @@
 // D-111 (SC 3.3.4): the hotel review shows the guest's name and email. The site spec names the vault
 // field (`$vault.guestName`), the adapter and the solver pass it through, the compiler's checks (I2,
 // I6, I8) accept it, and the screen reads the value from `Vault.reader()` at draw time. The real hotel
-// flow, contracts, copy and spec, with one extra review group written here (the hotel's own lines are
-// the site builder's). A canary put in the vault must reach the screen row and nothing else (R6).
+// flow, contracts, copy and spec, as they are (its `guest` review group). A canary put in the vault
+// must reach the screen row and nothing else (R6).
 import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -28,34 +28,27 @@ import { engineCopy, hotelCopy } from './copy-tables';
 import { hotelActions, hotelGraph } from './hotel';
 import { contracts } from '../../../../sites/hotel/backend/contracts.js';
 
-// Test-only term keys: the hotel's own `review.name` / `review.email` are whole sentences with a token.
-const EXTRA = { 'test.term.guestName': { text: 'Name' }, 'test.term.guestEmail': { text: 'Email' } };
 const effects = new Map(hotelActions.map((a) => [a.name, a.effect] as const));
-const built = buildCopyTable({ ...engineCopy, ...hotelCopy, ...EXTRA } as unknown as CopyTableFile, { effects });
+const built = buildCopyTable({ ...engineCopy, ...hotelCopy } as unknown as CopyTableFile, { effects });
 if (!built.ok) throw new Error(`copy must build: ${built.errors.map((e) => e.detail).join('; ')}`);
 const { table } = built;
 const hasCopy = (k: CopyKey): boolean => table.entries.has(k);
 
 const graph = hotelGraph();
-const baseSpec = JSON.parse(readFileSync(new URL('../../../../sites/hotel/shapeshift-spec.json', import.meta.url), 'utf8')) as {
-  review: { review: object[] };
-};
-const GUEST_GROUP = {
-  id: 'guest_overlay',
-  lines: [
-    { term: 'test.term.guestName', value: '$vault.guestName' },
-    { term: 'test.term.guestEmail', value: '$vault.guestEmail' },
-  ],
-};
-const specWith = (...groups: object[]) => ({ ...baseSpec, review: { review: [...baseSpec.review.review, ...groups] } });
+type Group = { id: string; lines: object[] };
+const spec = JSON.parse(readFileSync(new URL('../../../../sites/hotel/shapeshift-spec.json', import.meta.url), 'utf8')) as { review: { review: Group[] } };
+const guestGroup = spec.review.review.find((g) => g.id === 'guest');
+if (!guestGroup) throw new Error('the hotel review has no guest group (D-111)');
+/** The real spec with one line of the real guest group left out. */
+const withoutLine = (i: number) => ({ ...spec, review: { review: spec.review.review.map((g) => (g === guestGroup ? { ...g, lines: g.lines.filter((_, j) => j !== i) } : g)) } });
 
 const bookDetails = (contracts as unknown as Record<string, { reviewDetails?: string[] }>)['book_room']?.reviewDetails ?? [];
 const quote = hotelActions.find((a) => a.name === 'quote_stay');
-const basis = (extra: readonly string[]) => ({
-  reviewDetails: [...bookDetails, ...extra],
+const BASIS = {
+  reviewDetails: bookDetails,
   aliases: { room: 'name', cancellation: 'cancellationTerm' },
   priceFields: priceFieldsOf(quote?.outputSchema as never),
-});
+};
 const GUEST_FIELDS = ['guestName', 'guestEmail'] as const;
 
 function plansFor(spec: unknown, preset: PresetId, vp: number): readonly ScreenPlan[] {
@@ -69,7 +62,7 @@ function plansFor(spec: unknown, preset: PresetId, vp: number): readonly ScreenP
 }
 
 function verdict(plans: readonly ScreenPlan[], opts: { vaultFields?: readonly string[]; details?: readonly string[] }): string[] {
-  const review = basis(opts.details ?? GUEST_FIELDS);
+  const review = opts.details ? { ...BASIS, reviewDetails: opts.details } : BASIS;
   const of = originalFields('review', { graph, actions: hotelActions, review });
   if (!of.ok) throw new Error(of.errors.map((e) => e.detail).join('; '));
   const step = graph.steps.find((s) => s.id === 'review');
@@ -95,32 +88,31 @@ function verdict(plans: readonly ScreenPlan[], opts: { vaultFields?: readonly st
   });
 }
 
-describe('the hotel review with a guest group of vault lines', () => {
+describe('the hotel review, with its own guest group of vault lines', () => {
   it('the adapter passes $vault.<field> through to the plan as written, and only there', () => {
     // A tall review may split into pages (D-64): the lines are on some page, all of them present.
-    const text = JSON.stringify(plansFor(specWith(GUEST_GROUP), 'large-simple', 844));
+    const text = JSON.stringify(plansFor(spec, 'large-simple', 844));
     expect(text).toContain('"$vault.guestName"');
     expect(text).toContain('"$vault.guestEmail"');
   });
 
   it.each(['screen-reader', 'large-simple', 'one-step'] as const)('%s: I1-I8 pass on every page, tall and short, when the flow names its vault fields', (preset) => {
     for (const vp of [844, 480]) {
-      const plans = plansFor(specWith(GUEST_GROUP), preset, vp);
+      const plans = plansFor(spec, preset, vp);
       expect(verdict(plans, { vaultFields: GUEST_FIELDS }), `${preset} ${vp}`).toEqual([]);
     }
   });
 
   it('I2 refuses the plan when the flow names no vault fields: the binding has no owner', () => {
-    const plans = plansFor(specWith(GUEST_GROUP), 'large-simple', 844);
+    const plans = plansFor(spec, 'large-simple', 844);
     expect(verdict(plans, {}).join('; ')).toMatch(/vault/i);
     expect(verdict(plans, { vaultFields: ['guestName'] }).join('; ')).toMatch(/guestEmail/);
   });
 
   it('I6 and I8 refuse a review that drops a guest line the confirmation lists (no hidden detail)', () => {
-    const onlyName = { ...GUEST_GROUP, lines: GUEST_GROUP.lines.slice(0, 1) };
-    const plans = plansFor(specWith(onlyName), 'large-simple', 844);
+    const plans = plansFor(withoutLine(1), 'large-simple', 844); // the email line
     expect(verdict(plans, { vaultFields: GUEST_FIELDS }).join('; ')).toMatch(/guestEmail/);
-    expect(verdict(plans, { vaultFields: GUEST_FIELDS, details: ['guestName'] })).toEqual([]);
+    expect(verdict(plans, { vaultFields: GUEST_FIELDS, details: bookDetails.filter((k) => k !== 'guestEmail') })).toEqual([]);
   });
 });
 
@@ -149,7 +141,7 @@ describe('drawn with Vault.reader()', () => {
     const vault = createVault();
     vault.set('guestName', 'Asha Rao');
     vault.set('guestEmail', 'asha@example.com');
-    const plans = plansFor(specWith(GUEST_GROUP), 'large-simple', 844);
+    const plans = plansFor(spec, 'large-simple', 844);
     expect(guestRows(draw(plans, envWith(vault.reader(reveal))))).toEqual([
       { term: 'Name', value: 'Asha Rao' },
       { term: 'Email', value: 'asha@example.com' },
@@ -159,7 +151,7 @@ describe('drawn with Vault.reader()', () => {
   });
 
   it('a canary in the vault is on the screen row and in no plan, no check result and no fault (property)', () => {
-    const plans = plansFor(specWith(GUEST_GROUP), 'one-step', 844);
+    const plans = plansFor(spec, 'one-step', 844);
     const text = JSON.stringify(plans);
     fc.assert(
       fc.property(fc.stringMatching(/^[A-Za-z][A-Za-z0-9]{7,16}$/), (canary) => {

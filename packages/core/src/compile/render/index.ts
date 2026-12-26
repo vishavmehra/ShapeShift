@@ -3,7 +3,9 @@
 // (D-64), and the counted "More details" (I6). It returns a Tree; `mountScreen` makes DOM from it.
 // Any problem fails the whole render (the caller then shows nothing new): a half-drawn screen could
 // hide a fee, and a missing value is better reported than guessed (R6: faults name keys, not values).
+import { pathOf } from '../../types';
 import type { CopyKey, ScreenNode, ScreenPlan, SsError } from '../../types';
+import { helpTree, progressTree, undoTree, unsureTrees } from './chrome';
 import { buildNode, keyOf } from './nodes';
 import type { BuildCtx, Overflow } from './nodes';
 import { makeTexts } from './texts';
@@ -19,6 +21,8 @@ export type { DataSource } from './values';
 export { mount } from './tree';
 export type { Tree } from './tree';
 export { mountScreen } from './mount';
+export { spokenLines, spokenSourceFor } from './spoken';
+export type { SpokenRequest } from './spoken';
 export type { MountedScreen } from './mount';
 
 export type RenderResult =
@@ -26,6 +30,9 @@ export type RenderResult =
   | { readonly ok: false; readonly errors: readonly SsError[] };
 
 const isH1 = (n: ScreenNode): boolean => n.c === 'ss-heading' && n.level === 1;
+
+/** The id of the one `ss-review` group that holds the named details (D-98). */
+const MORE_GROUP = 'more';
 
 /** What a `plan.moreDetails` path holds: its own value, else the newest field of that name. */
 const detailOf = (path: string, data: DataSource) => {
@@ -44,14 +51,19 @@ function moreDetails(node: ScreenNode, plan: ScreenPlan, overflow: Overflow | un
   let count = overflow?.count ?? 0;
   if (overflow === undefined && !claimed.fields) {
     claimed.fields = true;
-    for (const path of plan.moreDetails) {
+    // D-98: an entry with a term is a term/value line; all of them share one ss-review group, in plan order.
+    const named: { term: string; value: string }[] = [];
+    for (const d of plan.moreDetails) {
+      const path = pathOf(d);
       if (!hasDetail(path, c.env.data)) continue; // nothing to disclose for a value the data does not have
       // A list of strings is one line per item, and each line counts (D-99).
       for (const text of c.texts.boundLines(`$data.${path}`, {})) {
-        children.push(el('ss-text-block', { text }));
+        if (typeof d === 'string') children.push(el('ss-text-block', { text }));
+        else named.push({ term: c.texts.key(d.term), value: text });
         count += 1;
       }
     }
+    if (named.length > 0) children.push(el('ss-review', {}, { props: { groups: [{ id: MORE_GROUP, lines: named }] } }));
   }
   if (count === 0) return null; // nothing is hidden, so there is nothing to count
   return el('ss-more-details', { text: c.texts.key(keyOf(node.text), { params: node.params, scope: { hidden: count } }), count: String(count) }, { children });
@@ -87,7 +99,7 @@ function shell(plan: ScreenPlan, env: RenderEnv): Tree {
     overflow = built.overflow;
   }
   if (overflow !== undefined) unclaimed();
-  if (plan.moreDetails.length > 0 && !claimed.fields && plan.moreDetails.some((p) => hasDetail(p, env.data))) {
+  if (plan.moreDetails.length > 0 && !claimed.fields && plan.moreDetails.some((d) => hasDetail(pathOf(d), env.data))) {
     fault('plan lists more details but has no ss-more-details');
   }
   if (heading < 0) fault('a screen has one h1');
@@ -95,7 +107,13 @@ function shell(plan: ScreenPlan, env: RenderEnv): Tree {
     const part = c.texts.key('screen.part' as CopyKey, { extra: { page: plan.page.index + 1, count: plan.page.count } });
     children.splice(heading + 1, 0, el('ss-text-block', { text: part, 'data-ss-part': true }));
   }
+  // After the part line is in, so the order is h1, progress, part (A-042).
+  const progress = env.chrome === undefined ? null : progressTree(env.chrome, c);
+  if (progress !== null) children.splice(heading + 1, 0, progress);
   if (statuses === 0) children.push(el('ss-status'));
+  // A paused action's way forward, then Undo, then Help: last on every screen, so the help is in the same place each time (WCAG 3.2.6).
+  if (env.chrome !== undefined) children.push(...unsureTrees(env.chrome, c));
+  for (const extra of env.chrome === undefined ? [] : [undoTree(env.chrome, c), helpTree(env.chrome, plan, c)]) if (extra !== null) children.push(extra);
   return el(
     'div',
     {

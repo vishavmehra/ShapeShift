@@ -5,10 +5,11 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadContext, siteRoot } from "./context.js";
 import { booking, home, quote } from "./pages.js";
+import { help } from "./pages-help.js";
 
 /** { "index.html": "<!doctype html>...", ... } */
 export function renderAll(ctx = loadContext()) {
-  return { "index.html": home(ctx), "quote.html": quote(ctx), "booking.html": booking(ctx) };
+  return { "index.html": home(ctx), "quote.html": quote(ctx), "booking.html": booking(ctx), "help.html": help(ctx) };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

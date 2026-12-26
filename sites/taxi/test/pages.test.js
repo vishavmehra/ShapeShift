@@ -14,8 +14,8 @@ const read = (file) => readFileSync(siteDir + file, "utf8");
 const decode = (s) => s.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&");
 const attr = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
 
-test("the site has the three expected pages, and the committed HTML is not stale", () => {
-  assert.deepEqual(pages.sort(), ["booking.html", "index.html", "quote.html"]);
+test("the site has the four expected pages, and the committed HTML is not stale", () => {
+  assert.deepEqual(pages.sort(), ["booking.html", "help.html", "index.html", "quote.html"]);
   for (const file of pages) assert.equal(read(file), generated[file], `${file} is stale: run node sites/taxi/src/render.js`);
 });
 
@@ -29,11 +29,11 @@ test("each page has the basics: lang, unique title, one h1, landmarks, skip link
     titles.add(title);
     assert.equal(html.match(/<h1[\s>]/g)?.length, 1, `${file}: exactly one h1`);
     for (const tag of ["<header", "<main", "<footer"]) assert.equal(html.split(tag).length - 1, 1, `${file}: one ${tag}`);
-    assert.equal(html.match(/<nav /g)?.length, 1, file);
-    assert.match(html, /<nav aria-label="[^"]+"/, `${file}: nav is named`);
+    assert.equal(html.match(/<nav /g)?.length, 2, `${file}: the main navigation and the footer links`);
+    assert.equal(html.match(/<nav aria-label="[^"]+"/g)?.length, 2, `${file}: both navs are named`);
     assert.ok(html.indexOf('class="skip"') > 0 && html.indexOf('class="skip"') < html.indexOf("<header"), `${file}: skip link first`);
     assert.match(html, /<main id="main"/, file);
-    assert.equal(html.match(/aria-current="page"/g)?.length ?? 0, ["index.html", "booking.html"].includes(file) ? 1 : 0, file);
+    assert.equal(html.match(/aria-current="page"/g)?.length ?? 0, ["index.html", "booking.html", "help.html"].includes(file) ? 1 : 0, file);
   }
 });
 
@@ -69,10 +69,17 @@ test("every field has a visible label, ids are unique, links and scripts resolve
 test("no third-party origins, inline scripts, inline styles or handlers; svg art is hidden", () => {
   for (const file of pages) {
     const html = read(file);
-    assert.doesNotMatch(html, /https?:\/\//, `${file}: external URL`);
+    // The share image is addressed by the site's own production origin (a scraper needs an absolute URL); that is the one URL a page may name.
+    const own = /<meta property="og:image" content="https:\/\/shapeshift-taxi\.pages\.dev\/og\.png">/;
+    assert.doesNotMatch(html.replace(own, ""), /https?:\/\//, `${file}: external URL`);
     assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)/, `${file}: inline script`);
     assert.doesNotMatch(html, /\sstyle="|\son[a-z]+="/, `${file}: inline style or handler`);
-    assert.doesNotMatch(html, /<img\b/, `${file}: img needs alt text review`);
+    // T-752: an image has an alt attribute ("" when decorative, because the words beside it say the same), its size, and a file in the site.
+    for (const [tag] of html.matchAll(/<img\b[^>]*>/g)) {
+      assert.match(tag, /\salt="/, `${file}: img without alt`);
+      assert.match(tag, /\swidth="\d+"[^>]*\sheight="\d+"/, `${file}: img without width and height`);
+      assert.ok(existsSync(new URL(`../${tag.match(/\ssrc="([^"]+)"/)[1]}`, import.meta.url)), `${file}: img file missing`);
+    }
     for (const [tag] of html.matchAll(/<svg\b[^>]*>/g)) assert.match(tag, /aria-hidden="true"/, file);
   }
   for (const file of readdirSync(siteDir + "js").map((f) => `js/${f}`).concat("css/site.css")) {

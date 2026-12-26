@@ -29,15 +29,29 @@ const namespace = (obj: Limiter): DurableObjectNamespaceLike => ({
 });
 
 describe('Limiter Durable Object + client', () => {
+  it('asks for the Asia-Pacific location hint every time it gets the stub (T-539)', async () => {
+    const seen: unknown[] = [];
+    const inner = new Limiter(fakeState().state, new FakeClock());
+    const ns: DurableObjectNamespaceLike = {
+      idFromName: (n) => n,
+      get: (_id, options) => (seen.push(options), { fetch: (url, init) => inner.fetch(new Request(url, init)) }),
+    };
+    const port = doLimiter(ns, LIMITS);
+    await port.begin({ visitor: hex('a'), ip: hex('b') });
+    await port.health();
+    expect(seen).toEqual([{ locationHint: 'apac' }, { locationHint: 'apac' }]);
+  });
+
+
   it('serves begin / slot / report / health over fetch', async () => {
     const clock = new FakeClock();
     const port = doLimiter(namespace(new Limiter(fakeState().state, clock)), LIMITS);
     expect(await port.begin({ visitor: hex('a'), ip: hex('b') })).toEqual({ ok: true });
     expect(await port.begin({ visitor: hex('a'), ip: hex('b') })).toEqual({ ok: false, reason: 'visitor-min' });
-    expect(await port.slot('gemini', 8000)).toBe('ok');
-    for (let i = 0; i < 3; i++) await port.report('gemini', false);
-    expect(await port.slot('gemini', 8000)).toBe('open');
-    expect(await port.health()).toEqual({ breaker: { gemini: 'open' }, capUsed: 1 });
+    expect(await port.slot('nebius', 8000)).toBe('ok');
+    for (let i = 0; i < 3; i++) await port.report('nebius', false);
+    expect(await port.slot('nebius', 8000)).toBe('open');
+    expect(await port.health()).toEqual({ breaker: { nebius: 'open' }, capUsed: 1 });
   });
 
   it('persists state: a new instance on the same storage keeps counters and breaker', async () => {
@@ -45,12 +59,12 @@ describe('Limiter Durable Object + client', () => {
     const { state, store } = fakeState();
     const first = doLimiter(namespace(new Limiter(state, clock)), LIMITS);
     await first.begin({ visitor: hex('a'), ip: hex('b') });
-    for (let i = 0; i < 3; i++) await first.report('gemini', false);
+    for (let i = 0; i < 3; i++) await first.report('nebius', false);
     expect(store.has('state')).toBe(true);
 
     const revived = doLimiter(namespace(new Limiter(fakeState(store).state, clock)), LIMITS);
     expect(await revived.begin({ visitor: hex('a'), ip: hex('b') })).toEqual({ ok: false, reason: 'visitor-min' });
-    expect(await revived.slot('gemini', 8000)).toBe('open');
+    expect(await revived.slot('nebius', 8000)).toBe('open');
   });
 
   it('refuses ids that are not 16 hex chars (raw ids or IPs must never reach the DO)', async () => {

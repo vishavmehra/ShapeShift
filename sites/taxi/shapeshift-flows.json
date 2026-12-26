@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "flow": "book_ride",
+  "title_key": "flow.book_ride.title",
+  "steps": [
+    {
+      "id": "get_service_info",
+      "kind": "read",
+      "action": "get_service_info",
+      "next": "choose_pickup"
+    },
+    {
+      "id": "choose_pickup",
+      "kind": "choose",
+      "title_key": "step.choose_pickup.title",
+      "options_from": "get_service_info.places",
+      "field": "pickup",
+      "next": "choose_dropoff"
+    },
+    {
+      "id": "choose_dropoff",
+      "kind": "choose",
+      "title_key": "step.choose_dropoff.title",
+      "options_from": "get_service_info.places",
+      "field": "dropoff",
+      "next": "ask_pickupDate"
+    },
+    {
+      "id": "ask_pickupDate",
+      "kind": "collect",
+      "title_key": "step.ask_pickupDate.title",
+      "fields": [
+        {
+          "name": "pickupDate",
+          "action": "get_ride_quote",
+          "arg": "pickupDate"
+        }
+      ],
+      "next": "ask_pickupTime"
+    },
+    {
+      "id": "ask_pickupTime",
+      "kind": "collect",
+      "title_key": "step.ask_pickupTime.title",
+      "fields": [
+        {
+          "name": "pickupTime",
+          "action": "get_ride_quote",
+          "arg": "pickupTime"
+        }
+      ],
+      "next": "ask_passengers"
+    },
+    {
+      "id": "ask_passengers",
+      "kind": "collect",
+      "title_key": "step.ask_passengers.title",
+      "fields": [
+        {
+          "name": "passengers",
+          "action": "get_ride_quote",
+          "arg": "passengers"
+        }
+      ],
+      "next": "get_ride_quote"
+    },
+    {
+      "id": "get_ride_quote",
+      "kind": "read",
+      "action": "get_ride_quote",
+      "next": "ask_details"
+    },
+    {
+      "id": "ask_details",
+      "kind": "collect",
+      "title_key": "step.ask_details.title",
+      "fields": [
+        {
+          "name": "passengerName",
+          "vault": true,
+          "autocomplete": "name"
+        },
+        {
+          "name": "passengerPhone",
+          "vault": true,
+          "autocomplete": "tel"
+        }
+      ],
+      "next": "review"
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "title_key": "step.review.title",
+      "for": "book_ride",
+      "next": "commit"
+    },
+    {
+      "id": "commit",
+      "kind": "irreversible",
+      "action": "book_ride",
+      "reconcile_with": "get_booking",
+      "next": "result"
+    },
+    {
+      "id": "result",
+      "kind": "result",
+      "title_key": "result.title"
+    }
+  ],
+  "suggestable": [
+    "review",
+    "choose_pickup",
+    "choose_dropoff"
+  ]
+}

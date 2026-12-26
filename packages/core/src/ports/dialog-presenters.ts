@@ -7,6 +7,7 @@
 import type { DialogRequest } from '../catalog/ss-dialog-presenter';
 import type { ParamValue } from '../text/format';
 import { resolveCopy } from '../text/resolve';
+import { visible } from '../text/visible';
 import type { CopyKey, CopyTable, Glossary, SafeText } from '../types/copy';
 import type { JsonPrimitive } from '../types/primitives';
 import type { ConfirmPresenter, ConfirmRequest, ConsentPresenter } from '../types/presenter';
@@ -42,12 +43,8 @@ function lookup(copy: CopyText) {
   return { first, need };
 }
 
-/**
- * Control and format characters (bidi overrides, zero-width joiners, tag characters, bells) are
- * shown by code, so nothing a peer sends is invisible to the visitor (D-78). Line breaks and tabs stay.
- */
-export const visible = (text: string): string =>
-  text.replace(/(?![\n\t])[\p{Cc}\p{Cf}]/gu, (c) => `[U+${(c.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}]`);
+// One definition for every shown string (D-78); window-port and the tests still import it from here.
+export { visible };
 
 const cell = (value: JsonPrimitive): string => {
   if (typeof value === 'string' || typeof value === 'number') return String(value);

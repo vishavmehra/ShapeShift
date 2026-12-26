@@ -4,7 +4,7 @@
 // This file never imports Ajv: its runtime compile() builds code with `new Function`, which the sites'
 // CSP (`script-src 'self' 'wasm-unsafe-eval'`, security.md §4) forbids. test/flow/load.test.ts proves
 // the generated validator and a freshly compiled one agree.
-import { flowGraph as generated } from '../compile/generated/validators.generated';
+import { flowGraph as generated } from '../compile/generated/validators.browser.generated';
 import { migrateFlowGraph } from '../migrate';
 import type { FlowGraph, SsError } from '../types';
 import { lintFlowGraph } from './lint';

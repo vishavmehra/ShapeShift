@@ -1,0 +1,96 @@
+/* Steward: the only page stylesheet besides assistant.css. System fonts, no third-party origins, no motion.
+   Colour tokens come first. test/contrast.test.mjs checks every text/background pair below in light and
+   dark. Change a colour here and that test tells you whether it still passes. --thread is decoration only
+   (a stitched line), never text or a control edge. */
+:root {
+  --bg: #faf6ee; --surface: #f0e8d8; --ink: #231c33; --soft: #51466a;
+  --accent: #46307a; --accent-hover: #34235d; --on-accent: #ffffff;
+  --line: #6c5f84; --danger: #a3361a; --focus: #231c33; --rule: #d8ccb4; --thread: #c9822b;
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, "URW Palladio L", "Book Antiqua", Georgia, serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17121f; --surface: #231b30; --ink: #f1ebf8; --soft: #bfb2d4;
+    --accent: #cbb8f5; --accent-hover: #ddd0fa; --on-accent: #1a1226;
+    --line: #9a8cb8; --danger: #ff9f85; --focus: #f1ebf8; --rule: #3a2f4d; --thread: #e0a55a;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: 100%; -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; color-scheme: light dark; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.125rem/1.6 var(--body); }
+p, ul, ol, dl { margin: 0 0 1em; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 0.5em; }
+h1 { font-size: clamp(2rem, 6vw, 3.25rem); max-width: 22ch; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.25rem; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+main a, .site-footer a { color: var(--accent); text-underline-offset: 0.2em; text-decoration-thickness: 0.08em; }
+main a:hover { color: var(--accent-hover); }
+.wrap { width: min(100% - 2rem, 62rem); margin-inline: auto; }
+main { padding-block: 1.5rem 3rem; }
+main > section { margin-top: 2.5rem; }
+
+/* Skip link */
+.skip { position: absolute; left: 0.75rem; top: -6rem; z-index: 10; padding: 0.75rem 1rem; font-weight: 700;
+  color: var(--bg); background: var(--ink); }
+.skip:focus { top: 0.75rem; }
+
+/* A long word breaks rather than lies beyond the edge (WCAG 1.4.10 with 1.4.4: 320 px, text at 200%); `anywhere` also lowers the
+   minimum width of grid and flex items, so nothing forces the page wide. */
+.wordmark, #main, .site-header, .site-footer { overflow-wrap: anywhere; }
+
+/* Header: a stitched thread under the wordmark and navigation, the one decoration on the page */
+.site-header { border-bottom: 0.25rem dashed var(--thread); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.5rem; padding-block: 0.5rem; }
+.wordmark { font: 700 1.625rem/1.2 var(--display); letter-spacing: -0.01em; color: var(--ink); text-decoration: none; padding-block: 0.5rem; }
+.bar nav { margin-inline: -0.75rem; }
+nav ul { display: flex; flex-wrap: wrap; gap: 0 0.25rem; list-style: none; margin: 0; padding: 0; }
+nav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 0.75rem; font-weight: 600;
+  color: var(--ink); text-decoration: none; border-bottom: 0.1875rem solid transparent; }
+nav a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+nav a[aria-current="page"] { border-bottom-color: var(--accent); }
+
+.site-footer { margin-top: 2rem; padding-block: 1.5rem; background: var(--surface); color: var(--ink); }
+.site-footer p { margin: 0; max-width: 44rem; }
+.site-footer p + p { margin-top: 0.75rem; }
+.evidence { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0; list-style: none; }
+.evidence a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
+.lede { font-size: 1.25rem; max-width: 38rem; }
+.notice { max-width: 42rem; padding: 0.75rem 1rem; background: var(--surface); border-left: 0.375rem solid var(--accent); }
+.panel { max-width: 46rem; padding: 1.25rem clamp(1rem, 3vw, 1.75rem); background: var(--surface); }
+.panel h2 { margin-top: 0; }
+.hint { margin: 0 0 0.35rem; color: var(--soft); font-size: 1rem; }
+.result { margin: 1rem 0 0; font-weight: 700; }
+.plain { padding-left: 1.25rem; max-width: 40rem; }
+.plain li { margin-bottom: 0.5rem; }
+
+/* The choice: radios on a plain list, each with its hint under the label */
+fieldset.prefs { margin: 0; padding: 0; border: 0; min-width: 0; }
+fieldset.prefs legend { padding: 0; margin-bottom: 0.5rem; font-weight: 700; }
+.choice { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: 0.75rem; align-items: start; padding-block: 0.5rem; }
+.choice input { grid-row: 1 / span 2; width: 1.5rem; height: 1.5rem; margin: 0.15rem 0 0; accent-color: var(--accent); }
+.choice label { font-weight: 700; padding-block: 0.1rem; }
+.choice .hint { grid-column: 2; margin: 0; }
+
+/* Listed sites: a ruled ledger, one entry per site, the thread running down its left edge */
+.ledger { list-style: none; margin: 1rem 0 0; padding: 0; max-width: 46rem; }
+.ledger li { padding: 0.25rem 0 0.25rem 1.25rem; margin-bottom: 1.25rem; border-left: 0.25rem dashed var(--thread); }
+.ledger h3 { margin-bottom: 0.25rem; }
+.ledger p { margin-bottom: 0.5rem; }
+.steps { padding-left: 1.5rem; max-width: 40rem; }
+.steps li { margin-bottom: 0.75rem; padding-left: 0.25rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  .notice { border: 3px solid CanvasText; }
+  :focus-visible { outline: 3px solid Highlight; }
+  nav a { border-bottom-width: 0; }
+  nav a[aria-current="page"] { text-decoration: underline; }
+  .site-header, .ledger li { forced-color-adjust: none; border-color: CanvasText; }
+}

@@ -37,7 +37,10 @@ const option = fc.record(
   { title: scalar, subtitle: scalar, meta: scalar, value: scalar, extra: junk },
   { requiredKeys: [] },
 );
-const choice = fc.record({ kind: fc.constant('choice'), options: fc.array(fc.oneof({ weight: 5, arbitrary: option }, { weight: 1, arbitrary: junk }), { maxLength: 9 }) });
+const someOptions = fc.array(fc.oneof({ weight: 5, arbitrary: option }, { weight: 1, arbitrary: junk }), { maxLength: 9 });
+/** Past `PEER_OPTIONS_MAX` on its own. */
+const manyOptions = fc.array(option, { minLength: 40, maxLength: 130 });
+const choice = fc.record({ kind: fc.constant('choice'), options: fc.oneof({ weight: 8, arbitrary: someOptions }, { weight: 1, arbitrary: manyOptions }) });
 
 /** The kinds the mapper does not adapt, each with the payload the runtime requires of it. */
 const table = fc.record({ kind: fc.constant('table'), columns: fc.constant([PAYLOAD]), rows: fc.constant([[PAYLOAD]]) });

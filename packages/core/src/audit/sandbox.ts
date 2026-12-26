@@ -26,7 +26,10 @@ export interface FrameSpec {
 export interface AuditFrame {
   readonly document: Document;
   readonly root: HTMLElement;
+  /** Done with the frame: a frame the port keeps is wiped and kept; any other is removed. */
   destroy(): void;
+  /** The audit in this frame timed out or failed, so work may still run in it: drop it for good (a kept frame is rebuilt cold). Absent: `destroy`. */
+  discard?(): void;
 }
 
 export interface SandboxPort {
@@ -34,6 +37,16 @@ export interface SandboxPort {
   runAxe(frame: AuditFrame): Promise<AxeResultsLike>;
   facts(frame: AuditFrame): AnalyticFacts;
   now(): number;
+  /**
+   * Opt in to a reused frame (NEW-12): builds one ahead of time (frame, engine and axe loaded) and keeps it, lent to one audit at a
+   * time and wiped after each. Idempotent: a second call joins the first. Never rejects: a warm-up that fails or outruns its own
+   * stop drops its frame and audits then use frames of their own. A port nobody warms builds and removes a frame per audit.
+   */
+  warm?(spec: FrameSpec): Promise<void>;
+  /** Resolves when the warm-up in flight, if any, is over (frame kept or given up); at once when none. Never rejects. Sits outside the audit stop. */
+  whenWarm?(): Promise<void>;
+  /** Stops keeping a frame: drops the kept frame and any warm-up in flight, and does not rebuild. */
+  dispose?(): void;
 }
 
 export interface SandboxRequest extends FrameSpec {
@@ -45,7 +58,7 @@ export interface SandboxRequest extends FrameSpec {
   readonly tokens: (root: HTMLElement) => void;
   /** Renders the screen into `frame.root` (the catalog must be defined in the frame's realm). */
   readonly populate: (frame: AuditFrame) => void | Promise<void>;
-  /** Hard stop for populate + axe. Required: a hung audit must fail, not wait. */
+  /** Hard stop for populate + axe of ONE screen. Required: a hung audit must fail, not wait. A warm-up is outside it (SandboxPort.whenWarm). */
   readonly timeoutMs: number;
   /** The mode's `tokens.targetPx`. */
   readonly minTargetPx: number;
@@ -81,7 +94,9 @@ export async function auditInSandbox(port: SandboxPort, req: SandboxRequest): Pr
   let frame: AuditFrame | undefined;
   let checks: AuditChecks = CRASH;
   let rules: string[] = ['error'];
+  let sound = false; // set only when the audit ran to a verdict: a timeout or an error leaves the frame suspect
   try {
+    await port.whenWarm?.(); // outside the stop: the warm-up has its own (dom-sandbox.ts), and a screen must not pay for it
     const opening = port.open(req);
     let late = false; // a frame that opens after the timeout would leak, so destroy it on arrival
     void opening.then((f) => { if (late) f.destroy(); }, () => undefined);
@@ -99,10 +114,13 @@ export async function auditInSandbox(port: SandboxPort, req: SandboxRequest): Pr
     const axe = summariseAxe(await within(port.runAxe(opened), req.timeoutMs));
     checks = { axe: axe.check, analytic: analyticResult(analytic) };
     rules = [...axe.rules, ...analytic];
+    sound = true;
   } catch (e) {
     rules = [e instanceof AuditTimeout ? 'timeout' : 'error'];
   } finally {
-    frame?.destroy();
+    // Work may still be running in a frame that timed out or failed: drop it, so the next screen starts on a clean one.
+    if (sound || frame?.discard === undefined) frame?.destroy();
+    else frame.discard();
   }
   const elapsedMs = port.now() - started;
   return {

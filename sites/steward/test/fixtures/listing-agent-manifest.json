@@ -1,0 +1,8 @@
+{
+  "about": "What the rental listing publishes, recorded so no test reaches the network. From https://shapeshift-listing.vercel.app/agent-manifest.json and /bridge/bridge-actions.js on 2026-12-22 (public files, no visitor data). Update it by hand when the listing's network name or its shared reads change.",
+  "networks": [{ "name": "listing_assistant", "front_man": "listing_assistant", "hocon": "./listing_assistant.network.json" }],
+  "linking": { "exports": [{ "network": "listing_assistant", "url": "listing_assistant" }] },
+  "allowed_peers": [],
+  "bridge_shared_reads": ["search_listings", "get_listing", "quote_stay"],
+  "bridge_never_shared": ["get_session", "list_my_trips", "reserve", "cancel_reservation"]
+}

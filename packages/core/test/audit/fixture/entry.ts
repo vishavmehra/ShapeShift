@@ -9,6 +9,7 @@ import { auditInSandbox } from '../../../src/audit/sandbox';
 import type { SandboxOutcome } from '../../../src/audit/sandbox';
 import { applyTokens, deriveFor } from '../../../src/shell/modes';
 import type { Mode } from '../../../src/shell/modes';
+import './reuse';
 
 export interface NodeSpec {
   readonly tag: string;

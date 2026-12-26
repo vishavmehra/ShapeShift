@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- Static fixture for the Concierge specs (concierge.pw.ts), opened over file://. The bundle is built by
+     global-setup.ts. The specs set data-ss-mode / data-ss-theme on <html>, then call window.ssConcierge.mount().
+     This page stands in for the shaped page: one h1 that takes focus on a screen change, one polite status
+     region (the page's own, which the Concierge uses for its notices), and the place the Concierge goes. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SHAPESHIFT Concierge fixture</title>
+    <link rel="stylesheet" href="../../../packages/core/src/catalog/catalog.css" />
+    <link rel="stylesheet" href="../../../packages/core/src/catalog/ss-log.css" />
+    <style>
+      body {
+        margin: 0;
+        background: var(--ss-bg);
+        color: var(--ss-fg);
+        font-family: var(--ss-font);
+        font-size: var(--ss-text-base);
+        line-height: var(--ss-line-height);
+      }
+      main {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--ss-gap);
+        padding: var(--ss-gap);
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      [data-ss-concierge] {
+        display: flex;
+        flex-direction: column;
+        gap: var(--ss-gap);
+        align-self: stretch;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="ss-fixture-root">
+      <h1 id="screen-title" tabindex="-1">Choose your room</h1>
+      <ss-status id="page-status"></ss-status>
+      <div id="concierge-host"></div>
+    </main>
+    <script src="./dist/concierge.js"></script>
+  </body>
+</html>

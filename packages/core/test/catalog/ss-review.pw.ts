@@ -269,3 +269,40 @@ test('two groups give two different Change names: the group label is part of the
   await page.getByRole('button', { name: 'Change Stay details', exact: true }).click();
   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(['guest', 'stay']);
 });
+
+// T-241 (b6b, written 2026-12-25, not run): SC 2.4.10 Section headings, accessibility.md §9A. A group with a name is a section and has its own
+// level-2 heading under the screen's one h1; before this the label only named the Change button, so a review of three groups ran together.
+const NAMED = [
+  { id: 'stay', label: 'Your stay', lines: STAY, changeLabel: 'Change' },
+  { id: 'guest', label: 'Your details', lines: GUEST, changeLabel: 'Change' },
+];
+const NAMED_SPECS: readonly FixtureSpec[] = [review(NAMED), { tag: 'ss-button', attrs: { label: 'Book Garden room', variant: 'primary' } }];
+
+axeMatrix(NAMED_SPECS, undefined, 'named groups'); // heading-order: the h1 then the h2s
+reflowMatrix(NAMED_SPECS, undefined, 'named groups');
+
+test('each named group has a level-2 heading before its own lines; the screen keeps one h1; an unnamed group has no heading (SC 2.4.10)', async ({ page }, testInfo) => {
+  await openFixture(page, testInfo, {
+    mode: 'one-step',
+    theme: 'light',
+    specs: [review([...NAMED, { id: 'extras', lines: GUEST }])],
+  });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(['Check everything']);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Your stay', 'Your details']);
+  const order = await page.locator('ss-review .ss-review-group').evaluateAll((groups) =>
+    groups.map((g) => Array.from(g.children).map((c) => c.tagName.toLowerCase())),
+  );
+  expect(order, 'heading, lines, change button; the unnamed group has no heading').toEqual([
+    ['ss-heading', 'dl', 'ss-button'],
+    ['ss-heading', 'dl', 'ss-button'],
+    ['dl'],
+  ]);
+});
+
+test('the group heading is plain text from the label, never markup (R4), and takes no focus', async ({ page }, testInfo) => {
+  const evil = '<img src=x onerror="window.name=1">';
+  await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: [review([{ id: 'a', label: evil, lines: GUEST }])] });
+  expect(await texts(page, 'ss-review h2')).toEqual([evil]);
+  expect(await page.locator('ss-review img').count()).toBe(0);
+  expect(await page.locator('ss-review h2').evaluate((h) => h.hasAttribute('tabindex')), 'only the screen h1 takes focus on a screen change').toBe(false);
+});

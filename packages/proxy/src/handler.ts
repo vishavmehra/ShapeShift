@@ -8,7 +8,7 @@ import type { LogReason } from './log';
 import { corsHeaders, plain, sse } from './respond';
 import { clientIp } from './relay';
 import { parseChatBody, readBody } from './request';
-import { readCookie, verifySession } from './session';
+import { isTestSid, readCookie, verifySession } from './session';
 import { commitStream, openFirstByte } from './stream';
 import type { AliasEntry, LimiterPort, LogEntry, ProviderId, ProviderTable, SlotResult, UpstreamReq } from './types';
 
@@ -69,7 +69,7 @@ export async function handleChat(request: Request, d: Deps): Promise<Response> {
   const who = { alias: p.alias, visitor };
 
   try {
-    const adm = await d.limiter.begin({ visitor, ip });
+    const adm = await d.limiter.begin({ visitor, ip, test: isTestSid(sid) });
     if (!adm.ok) return reject(429, COPY.busy, adm.reason, who);
   } catch {
     return reject(503, COPY.unavailable, 'limiter', who); // fail closed: no counters, no provider spend

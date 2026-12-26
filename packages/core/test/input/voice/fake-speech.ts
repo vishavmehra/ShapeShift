@@ -30,11 +30,15 @@ export class FakeInstance implements WebSpeechInstance {
   /** Type only: the real attribute is an accessor the fake puts on the prototype, which a class field would hide. */
   declare processLocally?: boolean;
   started = 0;
+  stopped = 0;
   aborted = 0;
   startThrows = false;
   start(): void {
     if (this.startThrows) throw new Error('InvalidStateError');
     this.started += 1;
+  }
+  stop(): void {
+    this.stopped += 1;
   }
   abort(): void {
     this.aborted += 1;

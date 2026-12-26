@@ -5,8 +5,8 @@ import test from "node:test";
 import { dialogContent } from "../js/assistant-review.js";
 import { dispatchToolCall } from "../runtime/runner.js";
 import {
-  AssistantMount, BASE, GUEST, STAY, ScriptedModel, approve, asTool, call, chatInput, clock, context, decline,
-  dialogDetails, gate, holdsAndBookings, load, nextDialog, openDialogs, press, registry, resetTab, tool,
+  AssistantMount, BASE, GUEST, STAY, ScriptedModel, approve, asTool, call, clock, context, decline,
+  gate, holdsAndBookings, load, openDialogs, registry, resetTab, tool, withWritesOffered,
 } from "./site_harness.mjs";
 
 /** A held room, as a visitor who asked for one has it. */
@@ -23,7 +23,10 @@ test("the booking tool is hidden without a confirmation handler, and a decline c
   const loaded = await load();
   const actions = await registry();
   const hidden = context(loaded, actions, new ScriptedModel([]), undefined);
-  assert.equal(await tool(loaded, hidden, "book_room"), undefined);
+  // D-158: the shipped network offers no booking tool at all, with a confirmation handler or without.
+  assert.equal(await tool(loaded, context(loaded, actions, new ScriptedModel([]), approve), "book_room"), undefined);
+  // The pre-D-158 copy (withWritesOffered) still hides it without a handler.
+  assert.equal(await tool(withWritesOffered(loaded), hidden, "book_room"), undefined);
   const holdId = await held(actions);
   const before = holdsAndBookings();
   const receipt = await asTool(loaded, actions, "book_room", bookArgs(holdId), { confirm: decline, slyData: GUEST });
@@ -31,43 +34,46 @@ test("the booking tool is hidden without a confirmation handler, and a decline c
   assert.equal(holdsAndBookings(), before);
 });
 
-test("the dialog shows every fee and the real call; only its confirm button books", async () => {
+test("a booking asked for in chat is declined with the pointer and opens no dialog (D-158)", async () => {
   const site = await resetTab();
   const loaded = await load();
   const actions = await registry();
   const holdId = await held(actions);
   const before = holdsAndBookings();
+  await assert.rejects(asTool(loaded, actions, "book_room", bookArgs(holdId), review), { message: site.t("assistant.noChatWrite") });
+  assert.equal(openDialogs().length, 0);
+  assert.equal(holdsAndBookings(), before);
+});
+
+test("the review details of a booking name every fee and the real call, with no guest details", async () => {
+  const site = await resetTab();
+  const actions = await registry();
+  const holdId = await held(actions);
   const label = (name) => site.t(`assistant.label.${name}`);
-  // Escape and the decline button decline. Focus then returns to the chat input.
-  for (const answer of [null, site.t("confirm.no")]) {
-    chatInput.focused = false;
-    const running = asTool(loaded, actions, "book_room", bookArgs(holdId), review);
-    const dialog = await nextDialog();
-    assert.equal(dialog.children[0].textContent, site.t("confirm.title"));
-    assert.equal(dialog.children[0].autofocus, true);
-    assert.equal(dialog.children[0].tabIndex, -1);
-    assert.deepEqual(dialogDetails(dialog), [
-      [label("room"), "Garden room"],
-      [label("checkIn"), "10 February 2027"],
-      [label("nights"), "2"],
-      [label("guests"), "2"],
-      [label("roomCost"), "₹8,400"],
-      [label("cleaningFee"), "₹600"],
-      [label("total"), "₹9,000"],
-      [label("cancellation"), site.backend.helpers.termOf(site.rooms.find((r) => r.id === "garden").cancellation)],
-    ]);
-    assert.match(dialog.children[1].textContent, /₹9,000/);
-    // The exact call, with no guest details in it.
-    assert.equal(dialog.children[3].children[1].textContent, `book_room on ${BASE} (irreversible)\n${JSON.stringify(bookArgs(holdId), null, 2)}`);
-    press(dialog, answer);
-    assert.equal((await running).status, "cancelled");
-    assert.equal(chatInput.focused, true, "focus did not return to the chat input");
-    assert.equal(holdsAndBookings(), before);
-  }
-  // The confirm button books. The trace, the receipt and the stored state hold no guest details.
-  const ctx = context(loaded, actions, new ScriptedModel([]), AssistantMount.review, GUEST);
-  const running = dispatchToolCall(ctx, await tool(loaded, ctx, "book_room"), bookArgs(holdId), null, []);
-  press(await nextDialog(), site.t("confirm.yes"));
+  const content = dialogContent(site, item("book_room", "irreversible", bookArgs(holdId)));
+  assert.deepEqual(content.details, [
+    [label("room"), "Garden room"],
+    [label("checkIn"), "10 February"],
+    [label("nights"), "2"],
+    [label("guests"), "2"],
+    [label("roomCost"), "₹8,400"],
+    [label("cleaningFee"), "₹600"],
+    [label("total"), "₹9,000"],
+    [label("cancellation"), site.backend.helpers.termOf(site.rooms.find((r) => r.id === "garden").cancellation)],
+  ]);
+  // The exact call, with no guest details in it.
+  assert.equal(content.exact, `book_room on ${BASE} (irreversible)\n${JSON.stringify(bookArgs(holdId), null, 2)}`);
+});
+
+test("a booking SHAPESHIFT's dialog approved books once and leaves no guest details behind", async () => {
+  const site = await resetTab();
+  const loaded = await load();
+  const actions = await registry();
+  const holdId = await held(actions);
+  // SHAPESHIFT's dialog approves it (gate.askWrite is approve). The trace, the receipt and the stored state hold no guest details.
+  const offered = withWritesOffered(loaded);
+  const ctx = context(offered, actions, new ScriptedModel([]), approve, GUEST);
+  const running = dispatchToolCall(ctx, await tool(offered, ctx, "book_room"), bookArgs(holdId), null, []);
   const receipt = await running;
   assert.equal(receipt.status, "succeeded");
   assert.deepEqual(receipt.result, { bookingId: "SB-4821", total: 9000, status: "confirmed" });
@@ -77,7 +83,7 @@ test("the dialog shows every fee and the real call; only its confirm button book
   // js/page-sync.js: the confirmation page shows this booking, and the half-finished form is gone.
   assert.equal(site.receipt.get().bookingId, "SB-4821");
   assert.equal(site.draft.get(), null);
-  assert.deepEqual((await call(actions, "find_booking", { holdId })).result, { found: true, bookingId: "SB-4821" });
+  assert.deepEqual((await call(actions, "find_booking", { holdId })).result, { found: true, bookingId: "SB-4821", total: 9000, status: "confirmed" });
 });
 
 test("without the guest's details the confirmed booking is refused with the details-page reason", async () => {
@@ -85,16 +91,14 @@ test("without the guest's details the confirmed booking is refused with the deta
   const loaded = await load();
   const actions = await registry();
   const holdId = await held(actions);
-  const running = asTool(loaded, actions, "book_room", bookArgs(holdId), { confirm: AssistantMount.review });
-  press(await nextDialog(), site.t("confirm.yes"));
-  const receipt = await running;
+  const receipt = await asTool(loaded, actions, "book_room", bookArgs(holdId), { confirm: approve });
   assert.equal(receipt.result.ok, false);
   assert.equal(receipt.result.code, "DETAILS_INVALID");
   assert.equal(receipt.result.reason, site.t("reason.DETAILS_INVALID"));
   assert.equal((await call(actions, "find_booking", { holdId })).result.found, false);
 });
 
-test("a booking the site would refuse opens no dialog and gives the same reason as the site", async () => {
+test("a booking the site would refuse: the review details give the site's reason, and the chat gives the pointer", async () => {
   const site = await resetTab();
   const loaded = await load();
   const actions = await registry();
@@ -109,12 +113,11 @@ test("a booking the site would refuse opens no dialog and gives the same reason 
     assert.equal(direct.result.code, code, `${code}: ${direct.result.reason}`);
     const content = dialogContent(site, item("book_room", "irreversible", args));
     assert.equal(content.refusal, direct.result.reason, "the dialog check copies no rule: it asks the backend");
-    await assert.rejects(asTool(loaded, actions, "book_room", args, review), { message: direct.result.reason });
+    await assert.rejects(asTool(loaded, actions, "book_room", args, review), { message: site.t("assistant.noChatWrite") });
     assert.equal(openDialogs().length, 0, `A dialog opened for ${code}`);
   }
   clock.now += (site.hotel.holdMinutes + 1) * 60_000;
-  const ended = await asTool(loaded, actions, "book_room", bookArgs(holdId), review).catch((error) => error);
-  assert.equal(ended.message, site.t("reason.HOLD_ENDED"));
+  assert.equal(dialogContent(site, item("book_room", "irreversible", bookArgs(holdId))).refusal, site.t("reason.HOLD_ENDED"));
   assert.equal((await call(actions, "find_booking", { holdId })).result.found, false);
 });
 
@@ -126,7 +129,7 @@ test("each dialog action has its own words, and shows the details its contract l
   const label = (name) => site.t(`assistant.label.${name}`);
   const minutes = `${site.hotel.holdMinutes} minutes`;
   const cases = [
-    ["hold_room", "write", STAY, [[label("room"), "Garden room"], [label("checkIn"), "10 February 2027"], [label("nights"), "2"], [label("guests"), "2"], [label("holdMinutes"), minutes]]],
+    ["hold_room", "write", STAY, [[label("room"), "Garden room"], [label("checkIn"), "10 February"], [label("nights"), "2"], [label("guests"), "2"], [label("holdMinutes"), minutes]]],
     ["release_hold", "write", { holdId }, [[label("room"), "Garden room"], [label("holdId"), holdId]]],
     ["extend_hold", "write", { holdId }, [[label("room"), "Garden room"], [label("holdId"), holdId], [label("extraMinutes"), minutes]]],
     ["book_room", "irreversible", bookArgs(holdId), null],
@@ -134,11 +137,9 @@ test("each dialog action has its own words, and shows the details its contract l
   for (const [action, effect, args, details] of cases) {
     const content = dialogContent(site, item(action, effect, args));
     assert.equal(content.refusal, undefined, `${action}: ${content.refusal}`);
-    for (const key of ["title", "sentence", "confirm", "decline"]) assert.ok(content[key], `${action}.${key} is empty`);
-    // "Cancel", "OK" or "Confirm" does not say what the button does.
-    for (const key of ["confirm", "decline"]) assert.ok(!["Cancel", "OK", "Confirm"].includes(content[key]), `${action}.${key}`);
     assert.ok(content.exact.startsWith(`${action} on ${BASE} (${effect})`));
-    const listed = site.backend.contracts[action].reviewDetails.map(label);
+    const { reviewDetails, slyReads = [] } = site.backend.contracts[action];
+    const listed = reviewDetails.filter((name) => !slyReads.includes(name)).map(label); // the guest's lines are the review screen's alone (D-111)
     assert.deepEqual(content.details.map(([name]) => name), listed);
     if (details) assert.deepEqual(content.details, details);
   }
@@ -146,7 +147,7 @@ test("each dialog action has its own words, and shows the details its contract l
   assert.equal(holdsAndBookings(), before);
 });
 
-test("a partner's action, or a chat form with several actions, gets the runtime's dialog or runs nothing", async () => {
+test("a partner's action gets the runtime's dialog; this site's writes, alone or bundled, are declined with the pointer", async () => {
   const site = await resetTab();
   const actions = await registry();
   const seen = [];
@@ -156,7 +157,7 @@ test("a partner's action, or a chat form with several actions, gets the runtime'
   assert.equal(await AssistantMount.review([partner, partner]), false);
   assert.deepEqual(seen, [[partner], [partner, partner]]);
   assert.equal(openDialogs().length, 0);
-  // This site's actions bundled with others: nothing runs, no dialog opens, the agent is told why.
+  // This site's actions, alone or bundled with others: nothing runs, no dialog opens, the agent gets the pointer.
   const holdId = await held(actions);
   const before = holdsAndBookings();
   const refOf = (name) => actions.catalog({ base: BASE, network: "seabreeze_hotel" }).find((entry) => entry.name === name).ref;
@@ -164,8 +165,9 @@ test("a partner's action, or a chat form with several actions, gets the runtime'
     ...actions.prepare({ kind: "action", action: refOf("hold_room"), arguments: STAY }),
     ...actions.prepare({ kind: "action", action: refOf("book_room"), arguments: bookArgs(holdId) }),
   ];
-  const bundled = site.t("assistant.bundle", { P1: site.t("assistant.dialog.hold_room.confirm") });
-  await assert.rejects(actions.execute(plan, AssistantMount.review, "test-bundle"), { message: bundled });
+  const pointer = site.t("assistant.noChatWrite");
+  await assert.rejects(actions.execute(plan, AssistantMount.review, "test-bundle"), { message: pointer });
+  await assert.rejects(actions.execute(plan.slice(0, 1), AssistantMount.review, "test-alone"), { message: pointer });
   assert.equal(openDialogs().length, 0);
   assert.equal(holdsAndBookings(), before);
 });

@@ -9,7 +9,7 @@ import type { ValidateFn } from '../../src/compile/validate';
 import { EQUAL_SOURCE, generateValidatorSource } from '../../src/compile/validators-build';
 import { schemaSet, validators } from './schemas';
 
-type Exported = Record<'plan' | 'copyTable' | 'glossary' | 'auditRecord' | 'flowGraph' | 'siteSpec', ValidateFn>;
+type Exported = Record<'plan' | 'copyTable' | 'glossary' | 'auditRecord' | 'flowGraph' | 'siteSpec' | 'profile', ValidateFn>;
 const hotelFile = (name: string): unknown => JSON.parse(readFileSync(new URL(`../../../../sites/hotel/${name}`, import.meta.url), 'utf8'));
 
 const cjs = generateValidatorSource(schemaSet, false);
@@ -20,19 +20,24 @@ new Function('module', 'exports', cjs)(mod, mod.exports);
 const generated = mod.exports;
 
 const plan = {
-  v: 1, catalog: '0.3.0', step: 'review', class: 'C2',
+  v: 2, catalog: '0.4.0', step: 'review', class: 'C2',
   nodes: [{ c: 'ss-heading', level: 1, text: 'review.title' }, { c: 'ss-status' }],
   moreDetails: [], source: 'cache',
 };
 const table = { meta: { locale: 'hi-IN', version: 1 }, 'a.b': { text: 'x ⟦N1⟧', params: ['n'] } };
-const glossary = { names: {}, locked: { 'T.a': { en: 'A', hi: 'B' } } };
+const glossary = { version: 1, names: {}, locked: { 'T.a': { en: 'A', hi: 'B' } } };
 const record = {
   planHash: 'c'.repeat(64), catalogHash: 'd'.repeat(64), result: 'fail',
   checks: { axe: { violations: 2, incomplete: 1, rulesVersion: '4' }, analytic: 'fail' },
   ts: '2027-01-04T10:12:00Z', keyId: 'k1', sig: `${'Q'.repeat(86)}==`,
 };
 // The hotel's own files: the FlowGraph and the site spec that flow/load.ts and flow/site-spec.ts check.
-const docs = { plan, copyTable: table, glossary, auditRecord: record, flowGraph: hotelFile('shapeshift-flows.json'), siteSpec: hotelFile('shapeshift-spec.json') } as const;
+// The stored NeedsProfile (profile.schema.json): a chosen look, a chosen language and a measured pointer.
+const profile = {
+  v: 1, preset: 'large-simple', share: true, updated: '2026-12-22',
+  needs: { 'language.read': { value: 'hi-IN', src: 'user' }, 'motor.pointer': { value: { a: 120, b: 80, errorRate: 0.1 }, src: 'measured' } },
+};
+const docs = { plan, copyTable: table, glossary, auditRecord: record, flowGraph: hotelFile('shapeshift-flows.json'), siteSpec: hotelFile('shapeshift-spec.json'), profile } as const;
 
 // Replace one value somewhere inside a valid document with junk, or delete it.
 function mutate(doc: unknown, pick: number, junk: unknown, del: boolean): unknown {

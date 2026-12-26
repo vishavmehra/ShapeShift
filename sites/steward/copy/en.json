@@ -1,0 +1,232 @@
+{
+  "meta": { "locale": "en-IN", "version": 1, "reviewedBy": "pending" },
+
+  "title.page": { "text": "⟦P1⟧ | ⟦P2⟧", "params": ["page", "site"] },
+  "title.home": { "text": "Ask other sites for you" },
+  "title.privacy": { "text": "What your Steward shares" },
+  "a11y.skip": { "text": "Skip to the main content" },
+  "noscript": {
+    "text": "Choosing a presentation and the chat need scripts. The listed sites below work on their own."
+  },
+  "footer.fiction": {
+    "text": "⟦P1⟧ is a demonstration of SHAPESHIFT, not a real service. The listed sites are made-up businesses.",
+    "params": ["site"]
+  },
+  "footer.evidence.lead": {
+    "text": "Evidence and licence notices are kept on the ⟦P1⟧ site:",
+    "params": ["site"]
+  },
+  "footer.evidence.conformance": { "text": "Conformance and evidence" },
+  "footer.evidence.accessibility": { "text": "Accessibility statement" },
+  "footer.evidence.licenses": { "text": "Licences and notices" },
+
+  "nav.label": { "text": "Main" },
+  "nav.home": { "text": "Home" },
+  "nav.settings": { "text": "My settings" },
+  "nav.sites": { "text": "Listed sites" },
+  "nav.privacy": { "text": "What is shared" },
+  "nav.assistant": { "text": "Ask your Steward" },
+
+  "home.h1": { "text": "Your Steward asks other sites for you" },
+  "home.lede": {
+    "text": "Steward is your own helper. It asks the sites listed below, only after you say yes, and tells you what they answered."
+  },
+  "home.lede.plain": {
+    "text": "Steward is your own helper. It asks the listed sites only after you say yes. Then it tells you what they answered."
+  },
+
+  "prefs.title": { "text": "How you like answers shown" },
+  "prefs.intro": {
+    "text": "Pick one. A listed site is told only 2 things: the name of your choice and the language of this page, for example en-IN (English, India). Nothing else about you. You see both before anything is sent."
+  },
+  "prefs.intro.plain": {
+    "text": "Pick one. A listed site is told 2 things only. One is the name of your choice. The other is the language of this page, such as en-IN (English, India). Nothing else about you. You see both before anything is sent."
+  },
+  "prefs.legend": { "text": "How you like answers shown" },
+  "prefs.none.label": { "text": "Tell sites nothing" },
+  "prefs.none.hint": { "text": "Nothing is added to what Steward sends." },
+  "prefs.lean.label": { "text": "Standard" },
+  "prefs.lean.hint": { "text": "Short answers with little around them." },
+  "prefs.largeSimple.label": { "text": "Large and simple" },
+  "prefs.largeSimple.hint": { "text": "Big text and plain words." },
+  "prefs.oneStep.label": { "text": "One step at a time" },
+  "prefs.oneStep.hint": { "text": "One small thing on each screen." },
+  "prefs.saved": { "text": "Saved for this tab only." },
+  "prefs.preview.none": { "text": "Sites would be told nothing about how you like things shown." },
+  "prefs.preview.tag": { "text": "Sites would be told only this label: ⟦P1⟧", "params": ["label"] },
+
+  "sites.title": { "text": "Listed sites" },
+  "sites.intro": {
+    "text": "Steward asks only these sites. Each time, it shows you the site and the first words it will send, and waits for your answer."
+  },
+  "sites.intro.plain": {
+    "text": "Steward asks only these sites. Each time, it shows you the site and the first words it will send. Then it waits for your answer."
+  },
+  "sites.hotel.offers": {
+    "text": "Rooms, prices, fees and access features, and which rooms are free on a date."
+  },
+  "sites.taxi.offers": {
+    "text": "Fares between the harbour stops, the notice a wheelchair-accessible vehicle needs, and the cancellation rule."
+  },
+  "sites.listing.offers": {
+    "text": "Places to stay: which are free for your dates, and what a stay costs. Steward only asks; it does not reserve."
+  },
+  "sites.open": { "text": "Open ⟦P1⟧ itself", "params": ["name"] },
+
+  "how.title": { "text": "How it works" },
+  "how.step1": { "text": "You ask in the chat below, in your own words." },
+  "how.step2": {
+    "text": "Steward writes a short request and shows you a card with the site's name and the start of the request. You choose Allow or Decline, every time."
+  },
+  "how.step2.plain": {
+    "text": "Steward writes a short request. It shows you a card with the site's name and the start of the request. You choose Allow or Decline, every time."
+  },
+  "how.step3": {
+    "text": "The site answers and Steward tells you what it said, and shows the answer again below the chat in the form you chose. Steward cannot book, hold or pay. For that, open the site itself."
+  },
+  "how.step3.plain": {
+    "text": "The site answers. Steward tells you what it said. It also shows the answer below the chat, in the form you chose. Steward cannot book, hold or pay. For that, open the site itself."
+  },
+
+  "privacy.h1": { "text": "What your Steward shares" },
+  "privacy.lede": {
+    "text": "Steward is built so that a listed site learns as little about you as it can."
+  },
+  "privacy.lede.plain": { "text": "Steward limits what a listed site can learn about you." },
+  "privacy.never.title": { "text": "Never sent" },
+  "privacy.never.1": {
+    "text": "Your name, email address or phone number, and booking codes. Steward refuses a request that looks like it holds one."
+  },
+  "privacy.never.2": { "text": "Anything you typed about yourself in the chat, unless it is part of what you ask." },
+  "privacy.never.2.plain": {
+    "text": "What you typed about yourself in the chat, unless it is part of your question."
+  },
+  "privacy.never.3": { "text": "Your AI key, if you add one. It is used by this page only." },
+  "privacy.one.title": { "text": "The one thing Steward adds" },
+  "privacy.one.text": {
+    "text": "One label holds 2 things: the name of your presentation choice (Standard, Large and simple, or One step at a time) and the language of this page, for example en-IN (English, India). The label goes at the start of a request, in square brackets, like [preset: lean, en-IN]. Choose Tell sites nothing and nothing is added."
+  },
+  "privacy.one.text.plain": {
+    "text": "One label holds 2 things. One is the name of your presentation choice. The choices are Standard, Large and simple, or One step at a time. The other is the language of this page, such as en-IN (English, India). The label goes first in a request, in square brackets, like [preset: lean, en-IN]. Choose Tell sites nothing and nothing is added."
+  },
+  "privacy.see.title": { "text": "Where you see it" },
+  "privacy.see.text": {
+    "text": "The card in the chat shows the first words of every request before it is sent. The label is the first thing on it. Steward refuses a request that is longer than the card shows, so you can read all of it."
+  },
+  "privacy.see.text.plain": {
+    "text": "Before a request is sent, the card in the chat shows its first words. The label is the first thing on it. Steward refuses a request longer than the card shows. So you can read all of it."
+  },
+  "privacy.also.title": { "text": "What a listed site also sees" },
+  "privacy.also.text": {
+    "text": "Like any website you visit, a listed site sees your IP address and your browser type. It also sees that the request came from your Steward."
+  },
+  "privacy.also.text.plain": {
+    "text": "A listed site sees your IP address and browser type, like any website. It also sees that the request came from your Steward."
+  },
+  "privacy.ask.title": { "text": "When you ask a question" },
+  "privacy.ask.text": {
+    "text": "Your question is sent to an AI service, which answers it. Steward asks Nebius first. If it cannot answer, Steward asks Anthropic's Claude. Each provider has its own terms for what it keeps. On 22 December 2026 Nebius's terms let it store what it receives. The account owner can opt out. Anthropic says it deletes what it receives within 30 days. A safety check or the law can make it keep it longer. Do not include personal details in a question. This site does not keep your questions."
+  },
+  "privacy.ask.own": {
+    "text": "If you add your own AI key in the settings below the chat, your browser sends your questions to the provider you chose instead, and not through this site. This site never sees the key."
+  },
+  "privacy.ask.own.plain": {
+    "text": "You can add your own AI key in the settings below the chat. Then your browser sends your questions straight to the provider you chose. They do not go through this site. This site never sees the key."
+  },
+  "privacy.cookie.title": { "text": "One small cookie" },
+  "privacy.cookie.text": {
+    "text": "This site sets one cookie to stop people overusing the question service. It holds a random number and the time it was made, nothing about you, and it expires after a day."
+  },
+  "privacy.cookie.text.plain": {
+    "text": "This site sets one cookie. It stops people overusing the question service. The cookie holds a random number and the time it was made. It holds nothing about you. It expires after a day."
+  },
+  "privacy.device.title": { "text": "Voice and camera" },
+  "privacy.device.text": {
+    "text": "Voice and camera features run on your device. This page uses neither. If your browser's own speech service is ever used instead, you are told first."
+  },
+  "privacy.book.title": { "text": "When you book" },
+  "privacy.book.text": {
+    "text": "Steward cannot book. If you book on a listed site yourself, your name and email go to that hotel, taxi company or rental site, like any booking."
+  },
+  "privacy.book.text.plain": {
+    "text": "Steward cannot book. You can book on a listed site yourself. Then your name and email go to that hotel, taxi company or rental site. That is the same as any booking."
+  },
+  "privacy.kept.title": { "text": "How long your choice is kept" },
+  "privacy.kept.text": {
+    "text": "Your choice stays in this browser tab and is gone when you close it. You can change it at any time on the home page. Steward has no accounts and keeps no copy of it."
+  },
+  "privacy.back": { "text": "Back to Steward" },
+
+  "assistant.title": { "text": "Ask your Steward" },
+  "assistant.intro": {
+    "text": "Ask about anything a listed site can answer. Steward asks you before it contacts any of them."
+  },
+  "assistant.note": {
+    "text": "Your questions are sent to an AI service to answer them: Nebius first, then Anthropic's Claude if Nebius cannot. If you add your own key in the settings below, your browser sends them to the provider you chose instead. This site does not keep them. Do not type your name, email or phone number in this chat."
+  },
+  "assistant.note.plain": {
+    "text": "Your questions go to an AI service. It is Nebius first, then Anthropic's Claude. Anthropic's Claude is used only if Nebius cannot answer. You can add your own key in the settings below. Then your browser sends the questions to the provider you chose instead. This site does not keep them. Do not type your name, email or phone number in this chat."
+  },
+  "assistant.status.loading": {
+    "text": "Connecting the assistant. If this message stays, the assistant could not load. You can still open the listed sites yourself."
+  },
+  "assistant.status.needsKey": { "text": "The assistant is not available right now. To use your own AI key, open AI model settings. You can also open the listed sites yourself." },
+  "assistant.status.ready": { "text": "The assistant is connected to this page." },
+  "assistant.status.applied": { "text": "Your AI settings are saved in this tab. The assistant is connected to this page." },
+  "assistant.settings.summary": { "text": "AI model settings" },
+  "assistant.status.failed": { "text": "The assistant could not load. You can still open the listed sites yourself." },
+  "assistant.greeting": {
+    "text": "I can ask the listed sites for you, for example what rooms a hotel has and what they cost. I ask you before I contact any of them."
+  },
+  "assistant.greeting.plain": {
+    "text": "I can ask the listed sites for you. I can find out what rooms a hotel has and what they cost. I ask you before I contact any of them."
+  },
+  "assistant.input.label": { "text": "Type a request…" },
+  "assistant.note.link": { "text": "What is shared and kept" },
+
+  "peer.region": { "text": "From ⟦P1⟧", "params": ["names"] },
+  "peer.region.join": { "text": ", " },
+  "peer.language.note": { "text": "This answer is in a different language from this page. It is shown as the site wrote it." },
+  "peer.status.sending": {
+    "text": "Sending your choice. Steward asks you again before it contacts ⟦P1⟧.",
+    "params": ["names"]
+  },
+  "peer.status.slow": { "text": "Still waiting. You can keep reading." },
+  "peer.status.refused": {
+    "text": "The answer from ⟦P1⟧ could not be shown in your chosen form. It is in the chat.",
+    "params": ["names"]
+  },
+  "peer.status.noScreen": { "text": "No new screen came back. The reply is in the chat." },
+  "peer.status.abandoned": { "text": "⟦P1⟧ did not answer in time. You can choose again.", "params": ["names"] },
+  "peer.status.failed": { "text": "That did not finish. You can choose again." },
+  "peer.links.preset": {
+    "text": "Opening a site from here tells it only this word about how you like things shown: ⟦P1⟧.",
+    "params": ["preset"]
+  },
+  "peer.links.preset.plain": {
+    "text": "Open a site from here and it is told one word only. The word is ⟦P1⟧. It says how you like things shown.",
+    "params": ["preset"]
+  },
+
+  "request.refuse.length": {
+    "text": "Nothing was sent. The request is ⟦N1⟧ characters long. The visitor's card shows ⟦N2⟧, so make the request no longer than that.",
+    "params": ["length", "max"]
+  },
+  "request.refuse.brackets": {
+    "text": "Nothing was sent. A request may not hold square brackets. Steward adds the visitor's presentation label itself."
+  },
+  "request.refuse.personal": {
+    "text": "Nothing was sent. The request seems to hold an email address, a phone number or a booking code. Take it out and try again."
+  },
+  "request.refuse.tag": {
+    "text": "Nothing was sent. The request must be exactly the text that directory_desk gave. Ask directory_desk again and pass its request on unchanged."
+  },
+  "request.refuse.unlisted": {
+    "text": "Nothing was sent. That site is not on this Steward's list of sites, so it cannot be asked."
+  },
+  "request.refuse.empty": { "text": "The task is empty. Say what the site should be asked." },
+  "stop.denied": { "text": "This site is not on the Steward's list. Nothing was sent to it." },
+  "stop.budget": { "text": "This site was already asked for this request, or a limit was reached. It was skipped." },
+  "stop.invalid": { "text": "This site's published network is not valid. It was not run." },
+  "stop.cycle": { "text": "This site would call back into this request. It was skipped." }
+}

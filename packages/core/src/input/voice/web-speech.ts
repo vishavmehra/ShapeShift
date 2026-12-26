@@ -38,6 +38,7 @@ export interface WebSpeechInstance {
   onerror: ((event: { readonly error: string }) => void) | null;
   onend: (() => void) | null;
   start(): void;
+  stop(): void;
   abort(): void;
 }
 
@@ -177,6 +178,15 @@ export function createWebSpeechRecognizer(ctor: WebSpeechCtor, options: WebSpeec
     }
   }
 
+  function finish(): void {
+    // The browser's own stop(): it ends the capture and still delivers what it heard. stop() above is abort().
+    try {
+      live?.stop();
+    } catch {
+      // already stopped
+    }
+  }
+
   return {
     async availability() {
       // No static `available`, or no attribute to ask with: we cannot prove it is local, so it is not available.
@@ -201,6 +211,7 @@ export function createWebSpeechRecognizer(ctor: WebSpeechCtor, options: WebSpeec
       }
     },
     start,
+    finish,
     stop,
     onResult(handler) {
       resultHandler = handler;

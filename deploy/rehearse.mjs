@@ -25,7 +25,7 @@ const random = (n) => randomBytes(n).toString('base64');
 const bindings = {
   ...cfg.vars,
   SS_SID_SECRET: random(32), SS_IP_SALT: random(16), SS_RELAY_SECRET: process.env.REHEARSE_RELAY_SECRET ?? random(32),
-  GEMINI_API_KEY: `throwaway-${random(18)}`, NEBIUS_API_KEY: `throwaway-${random(18)}`,
+  NEBIUS_API_KEY: `throwaway-${random(18)}`,
 };
 const args = [join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), 'pages', 'dev', 'site', '--port', port, '--ip', '127.0.0.1', '--inspector-port', String(Number(port) + 1000), '--do', 'LIMITER=Limiter@ss-limiter'];
 for (const [name, value] of Object.entries(bindings)) args.push('--binding', `${name}=${value}`);

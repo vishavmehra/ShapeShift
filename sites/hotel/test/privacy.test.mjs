@@ -2,19 +2,17 @@
 // their name and email, and that the site keeps to it.
 import assert from "node:assert/strict";
 import test, { mock } from "node:test";
-import { dialogContent } from "../js/assistant-review.js";
-import { BASE, GUEST, STAY, approve, call, clock, gate, holdsAndBookings, readJson, readText, registry, resetTab } from "./site_harness.mjs";
+import { GUEST, STAY, approve, call, clock, gate, holdsAndBookings, readJson, readText, registry, resetTab } from "./site_harness.mjs";
 
 const KEY = "seabreeze.draft.v1";
 const stored = () => JSON.parse(sessionStorage.getItem(KEY));
 /** The sentence every copy line about the draft has to say. */
 const KEPT = /in this tab until you book, start again or your hold ends/;
 
-test("the hold dialog says that an earlier hold is released (S3-6)", async () => {
-  const site = await resetTab();
-  const { sentence } = dialogContent(site, { action: "hold_room", origin: BASE, effect: "write", arguments: STAY });
-  assert.match(sentence, /If you already hold a room, we release that hold\./);
-  assert.match(sentence, /Nothing is charged\./);
+test("the hold confirmation says that an earlier hold is released (S3-6)", () => {
+  const { text } = readJson("copy/en.json")["confirm.hold_room.body"];
+  assert.match(text, /If you already hold a room, we release that hold\./);
+  assert.match(text, /Nothing is charged\./);
 });
 
 test("the room page says it too, next to its Hold button (S3-6)", () => {
@@ -81,16 +79,20 @@ test("the notices say what is kept and what the assistant is given (S3-8, S3-9, 
   const note = copy["assistant.note"].text;
   assert.match(note, /The assistant is not given your name or email\. Do not type them in this chat\./);
   assert.match(note, KEPT);
+  // The plain variant (simple modes) makes the same promise as the notice.
+  assert.match(copy["assistant.note.plain"].text, /The assistant is not given your name or email\. Do not type them in this chat\./);
   assert.match(copy["book.privacy"].text, KEPT);
   assert.ok(readText("book.html").includes(copy["book.privacy"].text), "the details page does not show the notice");
-  // D-59: no key of the visitor's own can be used (connect-src 'self'), so the note must not offer one.
-  assert.doesNotMatch(note, /your own|\bkey\b|settings/i);
+  // D-104 replaces D-59: a visitor may add their own key (seven provider origins), so the note says where messages go.
+  assert.match(note, /If you add your own AI key in AI model settings, your messages go to that provider instead, and the key stays in this browser\./);
 });
 
-test("no assistant status asks the visitor for a key of their own (D-59)", () => {
+test("only the notice and the keyless status mention a visitor's own key; no other assistant text does (D-104)", () => {
   const copy = readJson("copy/en.json");
-  assert.equal(copy["assistant.status.needsKey"].text, "The assistant is not available right now. You can still use the page directly.");
+  // The plain variant is the notice in short sentences, so it may say the same.
+  const MAY = new Set(["assistant.note", "assistant.note.plain", "assistant.status.needsKey", "assistant.status.applied", "assistant.settings.summary"]);
+  assert.equal(copy["assistant.status.needsKey"].text, "The assistant is not available right now. To use your own AI key, open AI model settings. You can also use the page directly.");
   for (const [key, entry] of Object.entries(copy)) {
-    if (key.startsWith("assistant.")) assert.doesNotMatch(entry.text, /\bkey\b|AI model settings|provider/i, `${key} offers a key`);
+    if (key.startsWith("assistant.") && !MAY.has(key)) assert.doesNotMatch(entry.text, /\bkey\b|AI model settings|provider/i, `${key} offers a key`);
   }
 });

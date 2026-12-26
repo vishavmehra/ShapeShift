@@ -6,20 +6,17 @@ import { STAY, makeSite } from './fake-site';
 describe('numeric answers', () => {
   it('a number typed as text reaches the action as a number', async () => {
     const t = await makeSite();
-    await t.tap('$flow.continue', { checkIn: STAY.checkIn });
-    await t.tap('$flow.continue', { nights: '2' });
-    await t.tap('$flow.continue', { guests: '2' });
+    await t.tap('$flow.continue', { checkIn: STAY.checkIn, nights: '2', guests: '2' });
     const search = t.engine.actions.ran.find((r) => r.name === 'search_rooms');
     expect(search?.args).toEqual({ checkIn: STAY.checkIn, nights: 2, guests: 2 });
   });
 
   it('text that is not a finite number is not an answer: the visitor stays on the step and nothing runs', async () => {
     const t = await makeSite();
-    await t.tap('$flow.continue', { checkIn: STAY.checkIn });
-    await t.tap('$flow.continue', { nights: 'two' });
-    expect(t.at()).toBe('nights');
-    await t.tap('$flow.continue', { nights: 'Infinity' });
-    expect(t.at()).toBe('nights');
+    await t.tap('$flow.continue', { checkIn: STAY.checkIn, nights: 'two', guests: STAY.guests });
+    expect(t.at()).toBe('dates');
+    await t.tap('$flow.continue', { checkIn: STAY.checkIn, nights: 'Infinity', guests: STAY.guests });
+    expect(t.at()).toBe('dates');
     expect(t.engine.actions.ran).toHaveLength(0);
     expect(t.failures).toEqual([]);
   });

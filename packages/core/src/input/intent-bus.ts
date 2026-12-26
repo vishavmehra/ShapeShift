@@ -13,6 +13,10 @@
 //                         settling; for a write or irreversible action that is the runtime's
 //                         confirmation plus the receipt, so a second one can never start before the
 //                         first one's confirm has resolved (R3, D-34).
+//                       - repeat: the visitor has set an anti-double-strike window (an ability setting, accessibility.md 8E,
+//                         T-186) and a Tap came sooner than that after the last delivered one. A tremor can land the
+//                         same press twice, and the second lands on the NEXT screen, which is current, so the stale check
+//                         cannot see it. Off unless the shell hands in both the setting and a clock.
 //                       A refused Tap is dropped, never queued: a queued press would replay later on a
 //                       screen the visitor did not mean, and an unknown outcome is never retried (R3).
 // The modality of a Tap (`via`) is only a label for the flow log. It never changes what a Tap does.
@@ -46,7 +50,7 @@ export interface Targets {
   choice(n: number): Press | undefined;
 }
 
-export type Refusal = 'stale' | 'busy';
+export type Refusal = 'stale' | 'busy' | 'repeat';
 
 export type Submitted =
   | { readonly ok: true; /** Settles when the sink answered; true means it changed something. */ readonly done: Promise<boolean> }
@@ -62,6 +66,14 @@ export interface IntentBusDeps {
   readonly targets?: Targets;
   /** Intents that are not a press. The text of `say` goes only here, to a port that asks consent first. */
   readonly other?: (intent: OtherIntent, via: InputModality) => void;
+  /**
+   * The anti-double-strike window in ms, from the visitor's ability setting (D-115 "Revisit when"): a Tap sooner than this after
+   * the last delivered one is dropped, never queued. Read on every Tap, so a change applies at once. Zero, a value that is not a
+   * positive finite number, a getter that throws, or no `now`: off, which is the default. The caller clamps it to the documented range.
+   */
+  readonly strikeGapMs?: () => number;
+  /** A monotonic clock in ms (`performance.now`). The bus has none of its own, so without it the window is off. */
+  readonly now?: () => number;
 }
 
 export interface IntentBus {
@@ -80,15 +92,43 @@ export function createIntentBus(d: IntentBusDeps): IntentBus {
   let delivered = 0;
   let modality: InputModality = 'touch'; // the shell's default for a Tap with no `via`
   let lastRefusal: Refusal | undefined;
+  let lastAt: number | undefined; // when the last Tap was delivered; a number only, never what it was
 
   function refuse(reason: Refusal): Submitted {
     lastRefusal = reason;
     return { ok: false, reason };
   }
 
+  /** The clock reading for this Tap, or undefined when there is no usable clock. */
+  function clock(): number | undefined {
+    try {
+      const t = d.now?.();
+      return typeof t === 'number' && Number.isFinite(t) ? t : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** A Tap inside the visitor's window after the last delivered one. A clock that went backwards is not "soon". */
+  function struckTwice(at: number | undefined): boolean {
+    if (at === undefined || lastAt === undefined) return false;
+    let gap: number | undefined;
+    try {
+      gap = d.strikeGapMs?.();
+    } catch {
+      return false; // a setting that cannot be read is no setting: the press goes through
+    }
+    if (typeof gap !== 'number' || !Number.isFinite(gap) || gap <= 0) return false;
+    const since = at - lastAt;
+    return since >= 0 && since < gap;
+  }
+
   function submit(tap: Tap, fresh?: () => boolean): Submitted {
     if (fresh !== undefined && !fresh()) return refuse('stale');
     if (inflight) return refuse('busy');
+    const at = clock();
+    if (struckTwice(at)) return refuse('repeat');
+    lastAt = at;
     inflight = true;
     delivered += 1;
     const release = (): void => {

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "locale": "en-IN",
+  "maxRequestChars": 140,
+  "prefsKey": "steward.prefs.v1",
+  "presets": ["none", "lean", "large-simple", "one-step"]
+}

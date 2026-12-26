@@ -7,7 +7,7 @@ const base: LogEntry = { event: 'chat', ts: 1, status: 200, latencyMs: 5 };
 
 describe('log sanitiser (allowlist)', () => {
   it('keeps numbers, null and short tokens', () => {
-    const e: LogEntry = { ...base, alias: 'ss-concierge', provider: 'gemini', visitor: 'abcdef0123456789', tokensIn: 10, tokensOut: null, outcome: 'ok', attempts: 1 };
+    const e: LogEntry = { ...base, alias: 'ss-concierge', provider: 'nebius', visitor: 'abcdef0123456789', tokensIn: 10, tokensOut: null, outcome: 'ok', attempts: 1 };
     expect(sanitize(e)).toEqual(e);
   });
 

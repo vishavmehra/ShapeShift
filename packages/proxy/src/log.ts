@@ -8,7 +8,7 @@ export const LOG_EVENTS = ['chat', 'config'] as const;
 export const LOG_OUTCOMES = ['ok', 'stream_error', 'client_abort'] as const;
 export const LOG_REASONS = [
   'origin', 'cookie', 'size', 'json', 'alias', 'messages', 'tools', 'stream',
-  'visitor-min', 'visitor-day', 'ip', 'global', 'limiter', 'queue', 'providers',
+  'visitor-min', 'visitor-day', 'ip', 'global', 'test-global', 'limiter', 'queue', 'providers',
 ] as const;
 export type LogOutcome = (typeof LOG_OUTCOMES)[number];
 export type LogReason = (typeof LOG_REASONS)[number];

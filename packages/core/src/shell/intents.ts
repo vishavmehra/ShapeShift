@@ -5,8 +5,14 @@
 // a personal one in the vault and keeps only a pointer (R6). Nothing is stored or logged here.
 import type { Tap } from './surface';
 
-/** The inputs that hold what the visitor typed or picked in place. Choice lists report through `ss-choose`. */
-const INPUTS = new Set(['SS-TEXT', 'SS-STEPPER', 'SS-DATE']);
+const TYPED = new Set(['SS-TEXT', 'SS-STEPPER', 'SS-DATE']);
+
+/**
+ * An input that holds what the visitor typed or picked in place. Choice cards and an immediate list answer
+ * through `ss-choose`; a radio list (the default, lean mode) fires only a native `change`, so Continue reads its checked row.
+ */
+const holdsAnswer = (el: Element): boolean =>
+  TYPED.has(el.tagName) || (el.tagName === 'SS-CHOICE-LIST' && el.getAttribute('mode') !== 'immediate');
 
 const flowAction = (name: string): string => `$flow.${name}`;
 
@@ -16,7 +22,7 @@ export function valuesIn(root: ParentNode): Record<string, string> {
   for (const el of root.querySelectorAll('[data-ss-field]')) {
     const field = el.getAttribute('data-ss-field');
     const value = (el as { value?: unknown }).value;
-    if (field !== null && INPUTS.has(el.tagName) && typeof value === 'string') out[field] = value;
+    if (field !== null && holdsAnswer(el) && typeof value === 'string') out[field] = value;
   }
   return out;
 }
@@ -27,14 +33,16 @@ export function listenForTaps(root: HTMLElement, onTap: (tap: Tap) => void): voi
     const button = (event.target as Element | null)?.closest('ss-button[data-ss-action]');
     const name = button?.getAttribute('data-ss-action');
     if (name === null || name === undefined) return;
-    // Going back saves nothing the visitor did not choose to keep.
-    onTap(name === 'back' ? { action: flowAction(name) } : { action: flowAction(name), values: valuesIn(root) });
+    // Going back saves nothing the visitor did not choose to keep, and More time is not an answer (D-145b: the page keeps what was typed).
+    onTap(name === 'back' || name === 'extend' ? { action: flowAction(name) } : { action: flowAction(name), values: valuesIn(root) });
   });
   root.addEventListener('ss-choose', (event) => {
     const host = (event.target as Element | null)?.closest('[data-ss-field]');
     const field = host?.getAttribute('data-ss-field');
     const value = (event as CustomEvent<{ value?: unknown }>).detail?.value;
-    if (host == null || field == null || (typeof value !== 'string' && typeof value !== 'number')) return;
+    if (typeof value !== 'string' && typeof value !== 'number') return;
+    // A choice with no field is a peer's card (D-149): its option id goes to the shell as `arg`, and the shell decides.
+    if (host == null || field == null) return onTap({ action: flowAction('choose'), arg: String(value) });
     onTap({ action: flowAction(host.getAttribute('data-ss-action') ?? 'choose'), values: { [field]: value } });
   });
   root.addEventListener('ss-review-change', (event) => {

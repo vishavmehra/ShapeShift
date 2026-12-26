@@ -1,0 +1,129 @@
+# Nightly checks (docs/testing.md section 11: "perf | Nightly | Release"). They never run on a push or a pull request: a
+# timing taken on a shared runner next to other jobs is noisy, so a perf result gates a release, not a merge. Start one by
+# hand from the Actions tab (`gh workflow run nightly.yml`) before a release. A red perf job is a real result (the budgets
+# fail today on the hotel): it is not masked with continue-on-error.
+# Actions are pinned by full commit SHA like ci.yml (docs/dependencies.md sections 7 and 12D). The results are one JSON file,
+# .cache/conformance/perf.json, which /conformance reads. Each job uploads it as an artifact (actions/upload-artifact v7.0.2,
+# approved by Vishav 2026-12-22) and also writes it into the job summary, so the numbers can be read on the run page.
+# Every job builds the sites first: the suites load sites/hotel/shapeshift/*, which is generated and gitignored, and a stale
+# bundle (the site's JS ahead of the engine) makes the shaped screen fail open, so every scenario goes red.
+# VERIFY IN GITHUB ACTIONS: the first scheduled run is green (a schedule only starts from the default branch).
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  perf:
+    name: perf (Chromium, 4x CPU throttle)
+    runs-on: ubuntu-latest
+    # tests/perf/playwright.config.ts allows 900 s per test, one worker, so a whole run is long (PF-01 to PF-16).
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Fetch the pinned agentic-web commit
+        run: |
+          bash tools/fetch-upstream.sh "$RUNNER_TEMP/agentic-web"
+          echo "AGENTIC_WEB_CLONE=$RUNNER_TEMP/agentic-web" >> "$GITHUB_ENV"
+
+      - run: npm ci
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('package-lock.json') }}
+
+      - run: npx playwright install --with-deps chromium
+
+      # First, before any perf run: the hotel loads /shapeshift/*, which is generated and gitignored.
+      - run: npm run sites:build
+
+      # tests/perf/playwright.config.ts starts the static server on its own port (SS_PERF_PORT, 10810).
+      - run: npm run perf
+
+      - name: Perf results in the job summary
+        if: ${{ always() }}
+        run: |
+          f=.cache/conformance/perf.json
+          if [ -f "$f" ]; then { echo '### .cache/conformance/perf.json'; echo '```json'; head -c 500000 "$f"; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; else echo "no $f was written"; fi
+
+      # include-hidden-files: the file sits under .cache, a hidden folder, which the action skips by default.
+      # VERIFY IN GITHUB ACTIONS: upload-artifact v7 takes include-hidden-files and the artifact holds perf.json.
+      - name: Upload the perf results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perf-results
+          path: .cache/conformance/perf.json
+          include-hidden-files: true
+          if-no-files-found: warn
+
+  # The per-stage breakdown and the axe rule list behind the perf budgets (tests/perf/audit), in all three engines. It is a
+  # diagnosis, not a gate: its tests fail only if the probe cannot hook the hotel's start file, and budgets show as status
+  # "fail" in the results. A job of its own (about 40 minutes), so a slow engine does not delay the perf job above.
+  perf-audit:
+    name: perf audit (Chromium, Firefox, WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Fetch the pinned agentic-web commit
+        run: |
+          bash tools/fetch-upstream.sh "$RUNNER_TEMP/agentic-web"
+          echo "AGENTIC_WEB_CLONE=$RUNNER_TEMP/agentic-web" >> "$GITHUB_ENV"
+
+      - run: npm ci
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-all-${{ hashFiles('package-lock.json') }}
+
+      - run: npx playwright install --with-deps chromium firefox webkit
+
+      - run: npm run sites:build
+
+      # tests/perf/audit/playwright.config.ts starts the static server on its own port (10811).
+      - run: npm run perf:audit
+
+      - name: Perf results in the job summary
+        if: ${{ always() }}
+        run: |
+          f=.cache/conformance/perf.json
+          if [ -f "$f" ]; then { echo '### .cache/conformance/perf.json'; echo '```json'; head -c 500000 "$f"; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; else echo "no $f was written"; fi
+
+      # include-hidden-files: the file sits under .cache, a hidden folder, which the action skips by default.
+      # VERIFY IN GITHUB ACTIONS: upload-artifact v7 takes include-hidden-files and the artifact holds perf.json.
+      - name: Upload the perf results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perf-audit-results
+          path: .cache/conformance/perf.json
+          include-hidden-files: true
+          if-no-files-found: warn

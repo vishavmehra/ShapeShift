@@ -26,8 +26,8 @@ export const node = (spec: NodeSpec): ScreenNode => spec as unknown as ScreenNod
 
 export function planOf(nodes: readonly ScreenNode[], over: Partial<ScreenPlan> = {}): ScreenPlan {
   return {
-    v: 1,
-    catalog: '0.3.0',
+    v: 2,
+    catalog: '0.4.0',
     step: 'choose_room',
     class: 'C3',
     nodes,

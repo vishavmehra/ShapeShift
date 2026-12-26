@@ -4,10 +4,14 @@
 import type { AxeCheck } from '../types';
 
 /**
- * WCAG 2.2 A and AA plus best practices (accessibility.md §2). Rules outside these tags stay off.
+ * The tags the runtime gate runs: WCAG 2.2 A and AA, and nothing else (performance.md section 4.2; decision NEW-11).
+ * Rules outside these tags stay off, so best-practice never refuses a screen a visitor is waiting for.
  * VERIFY IN AXE: tag names exist in axe-core 4.14.1 (`wcag22aa` found in axe.min.js).
  */
-export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] as const;
+export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] as const;
+
+/** CI and test-time scans (originals, public pages, catalog tests) add best practices (accessibility.md section 2). Stricter; never shipped. */
+export const AXE_TAGS_CI = [...AXE_TAGS, 'best-practice'] as const;
 
 /** The slice of an axe `AxeResults` object we read. */
 export interface AxeResultsLike {

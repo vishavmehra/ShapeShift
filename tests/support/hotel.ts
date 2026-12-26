@@ -25,5 +25,5 @@ export async function submitDetails(page: Page): Promise<void> {
   await page.getByRole('textbox', { name: 'Your full name' }).fill(GUEST.name);
   await page.getByRole('textbox', { name: 'Your email' }).fill(GUEST.email);
   await page.getByRole('button', { name: 'Check your booking' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Check everything' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Check your booking' })).toBeVisible();
 }

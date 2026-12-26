@@ -1,11 +1,16 @@
 // BROWSER ONLY. The real `SandboxPort`: an aria-hidden iframe parked beyond the right edge of
 // the viewport (same origin, security.md §4 "Sandbox iframe"). axe-core is self-hosted: its
-// script is loaded into the frame on first use, never from a CDN. It must run inside the frame's
+// script is loaded into the frame, never from a CDN. It must run inside the frame's
 // own realm, because axe rejects a Document from another realm (`instanceof Node` fails).
+// A port that is `warm`ed keeps one frame, lent to one audit at a time and wiped when the audit ends (NEW-12); a frame whose
+// audit timed out or failed is discarded and rebuilt cold. A port nobody warms builds and removes a frame per audit.
+import { AUDIT_WARM_TIMEOUT_MS } from '../config/thresholds';
 import { isAxeScriptUrl, isCatalogScriptUrl } from './axe-url';
 import { AXE_TAGS } from './axe-runner';
 import type { AxeResultsLike } from './axe-runner';
 import { collectFacts } from './collect-facts';
+import { FRAME_TITLE, cleanOf, wipe } from './frame-wipe';
+import type { Clean } from './frame-wipe';
 import type { AuditFrame, FrameSpec, SandboxPort } from './sandbox';
 
 /** The slice of axe-core's API used here. */
@@ -34,9 +39,6 @@ export interface DomSandboxDeps {
 
 // The URL rules live in axe-url.ts; re-exported so a caller has one import for the sandbox port.
 export { CATALOG_FILE, isCatalogScriptUrl } from './axe-url';
-
-/** Identifier for the frame's `<title>` (axe `document-title`); never shown, the frame is hidden. */
-const FRAME_TITLE = 'ss-audit';
 
 interface PolicyFactory {
   createPolicy(name: string, rules: { createScriptURL(url: string): string }): { createScriptURL(url: string): unknown };
@@ -102,14 +104,35 @@ async function loadCatalog(iframe: HTMLIFrameElement, doc: Document, url: string
   await loaded(script, () => doc.head.append(script));
 }
 
-async function setUp(iframe: HTMLIFrameElement, spec: FrameSpec, deps: DomSandboxDeps): Promise<AuditFrame> {
+/** The reusable frame. `lent` is true while one audit has it. */
+interface Kept {
+  readonly iframe: HTMLIFrameElement;
+  readonly doc: Document;
+  readonly clean: Clean;
+  lent: boolean;
+}
+
+function newFrame(host: Document, spec: FrameSpec): HTMLIFrameElement {
+  const iframe = host.createElement('iframe');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.tabIndex = -1;
+  park(iframe, spec);
+  return iframe;
+}
+
+const applySpec = (doc: Document, spec: FrameSpec): void => {
+  doc.documentElement.lang = spec.lang;
+  doc.documentElement.dir = spec.dir;
+};
+
+/** Loads the frame until its stylesheets and the engine are in, ready for a screen. */
+async function setUp(iframe: HTMLIFrameElement, spec: FrameSpec, deps: DomSandboxDeps): Promise<Document> {
   // Proven in test/audit/sandbox.pw.ts: an about:blank iframe fires `load` once in Chromium,
   // Firefox and WebKit; Firefox swaps in a fresh document asynchronously, so setup runs after `load`.
   await loaded(iframe, () => deps.host.body.append(iframe));
   const doc = iframe.contentDocument;
   if (doc === null) throw new Error('sandbox frame has no document');
-  doc.documentElement.lang = spec.lang;
-  doc.documentElement.dir = spec.dir;
+  applySpec(doc, spec);
   for (const [k, v] of Object.entries(deps.htmlAttrs ?? {})) doc.documentElement.setAttribute(k, v);
   doc.title = FRAME_TITLE;
   await Promise.all(
@@ -121,9 +144,34 @@ async function setUp(iframe: HTMLIFrameElement, spec: FrameSpec, deps: DomSandbo
     }),
   );
   if (deps.catalogUrl !== undefined) await loadCatalog(iframe, doc, deps.catalogUrl);
-  const root = doc.createElement('main');
-  doc.body.append(root);
-  return { document: doc, root, destroy: () => iframe.remove() };
+  return doc;
+}
+
+/** Loads the self-hosted axe-core into the frame unless it is there already. */
+async function loadAxe(doc: Document, axeUrl: string): Promise<AxeLike> {
+  const win = doc.defaultView as (Window & { axe?: AxeLike }) | null;
+  if (win === null) throw new Error('sandbox frame has no window');
+  if (win.axe === undefined) {
+    const script = doc.createElement('script');
+    script.src = scriptUrl(axeUrl); // same origin, so CSP script-src 'self' allows it
+    await loaded(script, () => doc.head.append(script));
+  }
+  if (win.axe === undefined) throw new Error('axe did not load');
+  return win.axe;
+}
+
+/**
+ * One axe run on a bare screen, so its first-run cost (its rules set up, the engine's first layout of the frame) is paid in the warm-up,
+ * outside the stop of the first screen's audit: in WebKit that first run alone took about 3 s of the 4. The result is thrown away and
+ * the frame is wiped, so nothing of it is left. Elements only, no text.
+ */
+async function prime(doc: Document, axe: AxeLike): Promise<void> {
+  const clean = cleanOf(doc);
+  const main = doc.createElement('main');
+  main.append(...['h1', 'p', 'a', 'button', 'input', 'select', 'img'].map((tag) => doc.createElement(tag)));
+  doc.body.append(main);
+  await axe.run(doc, { runOnly: { type: 'tag', values: [...AXE_TAGS] } });
+  wipe(doc, clean);
 }
 
 export function createDomSandboxPort(deps: DomSandboxDeps): SandboxPort {
@@ -140,14 +188,98 @@ export function createDomSandboxPort(deps: DomSandboxDeps): SandboxPort {
     catalogUrls.add(catalogUrl);
   }
   const own: DomSandboxDeps = catalogUrl === undefined ? deps : { ...deps, catalogUrl };
+
+  let kept: Kept | undefined;
+  let wanted: FrameSpec | undefined; // set by warm(): keep a frame, and rebuild it after a drop
+  let warming: Promise<void> | undefined;
+  let building: HTMLIFrameElement | undefined;
+  let cancel: (() => void) | undefined;
+  let generation = 0; // a drop moves it on, so a warm-up that was dropped cannot install its frame afterwards
+  let gaveUp = false; // a warm-up failed: audits use frames of their own until the next drop
+
+  /** The frame is `kept` or the warm-up is dropped; it never rejects (SandboxPort.warm). */
+  async function build(spec: FrameSpec): Promise<void> {
+    const mine = generation;
+    const iframe = newFrame(deps.host, spec);
+    building = iframe;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('warm-up timed out')), AUDIT_WARM_TIMEOUT_MS);
+      cancel = () => reject(new Error('warm-up dropped'));
+    });
+    try {
+      const doc = await Promise.race([setUp(iframe, spec, own).then(async (d) => (await prime(d, await loadAxe(d, axeUrl)), d)), stop]);
+      if (mine !== generation) throw new Error('warm-up dropped');
+      kept = { iframe, doc, clean: cleanOf(doc), lent: false };
+    } catch {
+      iframe.remove(); // a failed or late warm-up must not leave a frame behind; open() builds one of its own
+      if (mine === generation) { warming = undefined; gaveUp = true; }
+    } finally {
+      clearTimeout(timer);
+      if (building === iframe) building = undefined;
+    }
+  }
+
+  /** Drop the kept frame and any warm-up in flight; rebuild cold in the background if asked and the port is kept warm. */
+  function drop(rebuild: boolean): void {
+    generation += 1;
+    gaveUp = false;
+    cancel?.();
+    building?.remove();
+    kept?.iframe.remove();
+    kept = undefined;
+    warming = rebuild && wanted !== undefined ? build(wanted) : undefined;
+  }
+
+  function lend(k: Kept, spec: FrameSpec): AuditFrame {
+    k.lent = true;
+    park(k.iframe, spec);
+    applySpec(k.doc, spec);
+    const root = k.doc.createElement('main');
+    k.doc.body.append(root);
+    const gone = (): void => k.iframe.remove(); // dropped meanwhile: this frame is not reused
+    return {
+      document: k.doc,
+      root,
+      destroy: () => {
+        if (kept !== k) return gone();
+        wipe(k.doc, k.clean);
+        k.lent = false;
+      },
+      discard: () => (kept === k ? drop(true) : gone()),
+    };
+  }
+
   return {
+    warm(spec) {
+      wanted = spec;
+      if (gaveUp) return Promise.resolve();
+      warming ??= build(spec);
+      return warming;
+    },
+
+    whenWarm: () => warming ?? Promise.resolve(),
+
+    dispose() {
+      wanted = undefined;
+      drop(false);
+    },
+
     async open(spec): Promise<AuditFrame> {
-      const iframe = deps.host.createElement('iframe');
-      iframe.setAttribute('aria-hidden', 'true');
-      iframe.tabIndex = -1;
-      park(iframe, spec);
+      if (kept !== undefined && !kept.lent) {
+        // A kept frame already holds its styles, engine and axe, so it would audit a screen with the network gone, which a new frame cannot do
+        // (it loads them): offline the shaped screens stop and the original page is shown (flow.md fail-open, FX-08b). The audit fails closed as before.
+        // VERIFY IN BROWSER: navigator.onLine is false while the browser is offline (Playwright setOffline, Chromium, Firefox and WebKit; the fault suite FX-08b proves it).
+        if (deps.host.defaultView?.navigator.onLine === false) throw new Error('offline');
+        return lend(kept, spec);
+      }
+      // Never warmed, a failed warm-up, or the warm frame is busy with another audit: a frame of its own, as before.
+      const iframe = newFrame(deps.host, spec);
       try {
-        return await setUp(iframe, spec, own);
+        const doc = await setUp(iframe, spec, own);
+        const root = doc.createElement('main');
+        doc.body.append(root);
+        return { document: doc, root, destroy: () => iframe.remove() };
       } catch (e) {
         iframe.remove(); // a failed open must not leave a frame behind
         throw e;
@@ -155,17 +287,10 @@ export function createDomSandboxPort(deps: DomSandboxDeps): SandboxPort {
     },
 
     async runAxe(frame) {
-      const win = frame.document.defaultView as (Window & { axe?: AxeLike }) | null;
-      if (win === null) throw new Error('sandbox frame has no window');
-      if (win.axe === undefined) {
-        const script = frame.document.createElement('script');
-        script.src = scriptUrl(axeUrl); // same origin, so CSP script-src 'self' allows it
-        await loaded(script, () => frame.document.head.append(script));
-      }
-      if (win.axe === undefined) throw new Error('axe did not load');
+      const axe = await loadAxe(frame.document, axeUrl);
       // Proven in test/audit/sandbox.pw.ts (Chromium, Firefox, WebKit): axe-core runs against the
       // frame document from inside the frame.
-      return win.axe.run(frame.document, { runOnly: { type: 'tag', values: [...AXE_TAGS] } });
+      return axe.run(frame.document, { runOnly: { type: 'tag', values: [...AXE_TAGS] } });
     },
 
     facts: (frame) => collectFacts(frame.document),

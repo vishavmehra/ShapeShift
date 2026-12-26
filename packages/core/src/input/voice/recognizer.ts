@@ -1,6 +1,7 @@
 // The small seam between "something that turns speech into words" and the rest of voice input.
-// Today one thing sits behind it (the browser's on-device recognizer, web-speech.ts); Moonshine from
-// our own origin is the next, and a session takes a list of them. Types only: no code, no browser.
+// Two things sit behind it: the browser's on-device recognizer (web-speech.ts) and Moonshine, served
+// from our own origin (moonshine.ts), for browsers that have no on-device recognizer. A session takes a
+// list of them in order of preference. Types only: no code, no browser.
 //
 // Privacy rules every recognizer must keep (privacy.md, flow.md S-22):
 //   - on this device only. A recognizer that cannot do that says "unavailable"; there is no server
@@ -50,8 +51,16 @@ export interface Recognizer {
   install(): Promise<boolean>;
   /** Open the microphone for one utterance. The caller already has the visitor's opt-in. */
   start(): void;
+  /** The visitor is done speaking: close the microphone and deliver what was heard (a result, an error or an end follows). */
+  finish(): void;
   /** Release the microphone now. Whatever was not yet delivered is dropped. */
   stop(): void;
+  /** Free what was loaded (models, memory). The session calls it when voice is turned off. */
+  unload?(): void;
+  /** Bytes `install()` will download, when known, so the consent line can say so before anything is fetched. */
+  readonly installBytes?: number;
+  /** Progress of `install()` (and of a first Talk that has to fetch): bytes so far, bytes in all. One handler; a later call replaces it. */
+  onProgress?(handler: (done: number, total: number) => void): void;
   /** One handler each; a later call replaces the earlier one. */
   onResult(handler: (heard: Heard) => void): void;
   onError(handler: (error: VoiceError) => void): void;

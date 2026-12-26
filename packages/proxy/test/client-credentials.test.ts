@@ -5,21 +5,22 @@ import { describe, expect, it, vi } from 'vitest';
 import { handleChat } from '../src/handler';
 import { makeLog } from '../src/log';
 import { buildProviders } from '../src/providers';
-import { KEY, chatRequest, cookie, okProvider, rig, testConfig } from './helpers';
+import { chatRequest, cookie, okProvider, rig, testConfig } from './helpers';
 
 const CLIENT_TOKEN = 'CLIENT-TOKEN-X1-sk-should-never-travel';
 const PROFILE_KEY = 'sk-PROFILE-KEY-X1-should-never-travel';
 const PROFILE_COOKIE = `nsweb_byok_profiles_v1=${encodeURIComponent(JSON.stringify({ active: 'p1', profiles: { p1: { key: PROFILE_KEY } } }))}`;
 const LEAKS = [CLIENT_TOKEN, PROFILE_KEY, 'nsweb_byok'];
 const NEBIUS = 'nebius-publisher-key-X1';
+const NVIDIA = 'nvidia-publisher-key-X1';
 const ANTHROPIC = 'anthropic-publisher-key-X1';
 const MAP = JSON.stringify({
   'ss-concierge': {
-    provider: 'gemini', model: 'g-1', max_tokens: 600, temperature: 0.3,
-    fallback: [{ provider: 'nebius', model: 'n-1' }, { provider: 'anthropic', model: 'a-1' }],
+    provider: 'nebius', model: 'g-1', max_tokens: 600, temperature: 0.3,
+    fallback: [{ provider: 'nvidia', model: 'n-1' }, { provider: 'anthropic', model: 'a-1' }],
   },
 });
-const ENV = { SS_ALIAS_MAP: MAP, NEBIUS_API_KEY: NEBIUS, ANTHROPIC_API_KEY: ANTHROPIC };
+const ENV = { SS_ALIAS_MAP: MAP, NEBIUS_API_KEY: NEBIUS, NVIDIA_API_KEY: NVIDIA, ANTHROPIC_API_KEY: ANTHROPIC };
 
 // Everything a hostile or merely over-helpful browser can attach to the request.
 async function withClientCredentials(clock: Parameters<typeof chatRequest>[0]) {
@@ -44,8 +45,8 @@ describe('X1: a client Authorization header and the BYOK profile cookie are igno
     expect(res.status).toBe(503);
     expect(calls).toHaveLength(3);
     const auth = calls.map((c) => c.init.headers as Record<string, string>);
-    expect(auth[0]?.['Authorization']).toBe(`Bearer ${KEY}`);
-    expect(auth[1]?.['Authorization']).toBe(`Bearer ${NEBIUS}`);
+    expect(auth[0]?.['Authorization']).toBe(`Bearer ${NEBIUS}`);
+    expect(auth[1]?.['Authorization']).toBe(`Bearer ${NVIDIA}`);
     expect(auth[2]?.['x-api-key']).toBe(ANTHROPIC);
     expect(auth[2]?.['Authorization']).toBeUndefined();
     for (const c of calls) {
@@ -63,7 +64,7 @@ describe('X1: a client Authorization header and the BYOK profile cookie are igno
     let text = '';
     let headers = '';
     let sid = '';
-    const r = rig({ gemini: okProvider('fine').call }, ENV);
+    const r = rig({ nebius: okProvider('fine').call }, ENV);
     try {
       r.deps.log = makeLog();
       const built = await withClientCredentials(r.clock);
@@ -86,7 +87,7 @@ describe('X1: a client Authorization header and the BYOK profile cookie are igno
   });
 
   it('a request with a BYOK cookie but no ss_sid is still refused: the cookie is no credential', async () => {
-    const r = rig({ gemini: okProvider().call }, ENV);
+    const r = rig({ nebius: okProvider().call }, ENV);
     const res = await handleChat(
       await chatRequest(r.clock, undefined, { cookie: PROFILE_COOKIE, headers: { Authorization: `Bearer ${CLIENT_TOKEN}` } }), r.deps);
     expect(res.status).toBe(401);

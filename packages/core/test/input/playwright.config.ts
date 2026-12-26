@@ -10,6 +10,8 @@ export default defineConfig({
   testMatch: '**/*.pw.ts',
   globalSetup: './global-setup.ts',
   fullyParallel: true,
+  timeout: 60_000, // docs/bugs.md B-060: the 30 s default fails axe and layout tests by timeout (never by assertion) when the machine is loaded
+  ...(process.env['SS_PW_WORKERS'] === undefined ? {} : { workers: Number(process.env['SS_PW_WORKERS']) }), // B-060: SS_PW_WORKERS caps workers on a loaded machine; unset keeps Playwright's default
   reporter: 'list',
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

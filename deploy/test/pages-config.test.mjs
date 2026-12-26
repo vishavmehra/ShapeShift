@@ -22,7 +22,7 @@ const code = buildSync({ entryPoints: [join(ROOT, 'packages/proxy/src/config-par
 const { parseConfig } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 const plain = (v) => JSON.parse(JSON.stringify(v)); // wrangler's TOML reader returns null-prototype objects
 const rand = (n) => randomBytes(n).toString('base64');
-const secrets = () => ({ SS_SID_SECRET: rand(32), SS_IP_SALT: rand(16), SS_RELAY_SECRET: rand(32), GEMINI_API_KEY: rand(24), NEBIUS_API_KEY: rand(24), ANTHROPIC_API_KEY: rand(24) });
+const secrets = () => ({ SS_SID_SECRET: rand(32), SS_IP_SALT: rand(16), SS_RELAY_SECRET: rand(32), NEBIUS_API_KEY: rand(24), ANTHROPIC_API_KEY: rand(24) });
 
 describe('deploy/pages/<site>.toml', () => {
   it('exists for every site, and for no other', () => {
@@ -59,8 +59,10 @@ describe('deploy/pages/<site>.toml', () => {
         const ok = parseConfig({ ...prod.vars, ...secrets() });
         assert.equal(ok.ok, true, JSON.stringify(ok));
         assert.equal(ok.cfg.env, 'production');
-        assert.deepEqual(ok.cfg.aliases.get('ss-concierge').fallbacks.map((l) => l.provider), ['nebius', 'anthropic']);
-        assert.equal(ok.cfg.aliases.get('ss-concierge').fallbacks[1].model, 'claude-sonnet-5-5');
+        const concierge = ok.cfg.aliases.get('ss-concierge'); // NEW-18: Nebius first, Claude Sonnet 5.5 the only fallback
+        assert.equal(concierge.provider, 'nebius');
+        assert.deepEqual(concierge.fallbacks.map((l) => l.provider), ['anthropic']);
+        assert.equal(concierge.fallbacks[0].model, 'claude-sonnet-5-5');
         assert.notEqual(ok.cfg.relaySecret, null);
         assert.ok(ok.cfg.origins.has(prodOrigins(ROOT)[site]));
         const bare = parseConfig({ ...prod.vars });

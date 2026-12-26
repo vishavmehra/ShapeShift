@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "note": "T-598, T-617 (constraints SB-07; performance.md build search 20 min; architecture §23). ciTotalMin: the whole CI on a push, wall clock, jobs run in parallel. buildSearchMin: the build-attest job. runners: the build search runs on at most this many. owed: jobs whose timeout-minutes is above ciTotalMin today, each with its current cap; the list only shrinks (a job that no longer needs the room must lose its entry, and a cap may not grow). Measure after the first green run: npm run ci:time -- <run id> ...",
+  "ciTotalMin": 25,
+  "buildSearchMin": 20,
+  "runners": 2,
+  "owed": {
+    "browsers.yml components": 60,
+    "browsers.yml a11y-semantics": 40,
+    "browsers.yml voice": 40
+  }
+}

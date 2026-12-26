@@ -1,10 +1,10 @@
 // collect and choose steps to a form StepSpec (fields, choice cards). PURE; see spec-copy.ts.
 import type { ChoiceSpec, FieldSpec } from '../layout/spec';
-import type { ActionName, BindingPath, CollectField, CopyKey, FlowStep } from '../types';
+import type { ActionName, BindingPath, CollectField, CopyKey, FlowStep, RowTemplate } from '../types';
 import { isSchema, num, sub } from './schema-util';
 import type { Schema } from './schema-util';
 import { Collector, ID_FIELD, SPEC_KEYS, flow, opt } from './spec-copy';
-import type { StepSpecContext } from './spec-copy';
+import type { ChoiceCopy, StepSpecContext } from './spec-copy';
 
 type Labels = { readonly label: CopyKey | undefined; readonly hint: CopyKey | undefined };
 
@@ -54,6 +54,13 @@ function vaultField(f: Extract<CollectField, { vault: true }>, { label, hint }: 
   return { name: f.name, kind: 'text', label, ...opt('hint', hint), required: true, vault: true, inputType, ...opt('autocomplete', f.autocomplete) };
 }
 
+/** The disclosure of a list row: its summary key, and each line a `$item` path as written or a copy key (checked against the tables with the rest). */
+function rowDetails(d: NonNullable<ChoiceCopy['details']> | undefined, c: Collector): Pick<RowTemplate, 'details'> {
+  if (d === undefined) return {};
+  const lines = d.lines.map((l) => (l.startsWith('$') ? (l as BindingPath) : c.key(l as CopyKey)));
+  return { details: { text: c.key(d.text), lines } };
+}
+
 function choiceField(step: Extract<FlowStep, { kind: 'choose' }>, { label, hint }: Labels, ctx: StepSpecContext, c: Collector): FieldSpec | undefined {
   const [root = '', ...path] = step.options_from.split('.');
   const action = ctx.actions.find((a) => a.name === root);
@@ -70,7 +77,7 @@ function choiceField(step: Extract<FlowStep, { kind: 'choose' }>, { label, hint 
   const choice: ChoiceSpec = {
     itemsFrom: `$data.${step.options_from}`,
     card: { title: '$item.name', lines: (cc?.lines ?? []).map((k) => c.key(k)), button: c.key(cc?.button ?? SPEC_KEYS.choose) },
-    row: { value: `$item.${ID_FIELD}`, label: c.key(cc?.row) ?? '$item.name' },
+    row: { value: `$item.${ID_FIELD}`, label: c.key(cc?.row) ?? '$item.name', ...rowDetails(cc?.details, c) },
     n,
     ...opt('more', c.key(cc?.more)),
   };

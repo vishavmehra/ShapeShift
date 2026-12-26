@@ -30,10 +30,17 @@ const hotelFile = (rel: string): Record<string, unknown> =>
   JSON.parse(readFileSync(new URL(`../../../../sites/hotel/${rel}`, import.meta.url), 'utf8')) as Record<string, unknown>;
 
 export const hotelCopyFile = { ...en, ...hotelFile('copy/en.json') } as unknown as CopyTableFile;
+/** The hotel's copy as a site without the lean room page has it (no `step.room.title.hold`): lean keeps the room's details screen and its hold button. */
+export const noStayCopy = Object.fromEntries(Object.entries(hotelCopyFile).filter(([k]) => k !== 'step.room.title.hold')) as unknown as CopyTableFile;
 /** The hotel's own spec file (D-69), as parsed. */
 export const specFile = hotelFile('shapeshift-spec.json') as unknown as {
   review: { review: { id: string; step?: string; lines: { term: string; value: string; kind?: string }[] }[] };
 } & Record<string, unknown>;
+/**
+ * The same spec without its teach-back entry: the fixtures' default, so a one-step booking goes straight from Book to the runtime's dialog. The question is covered
+ * where it is the subject (teachback-run.test.ts brings `teachBack` itself, and asks with the hotel's own `specFile`).
+ */
+export const specNoTeach = Object.fromEntries(Object.entries(specFile).filter(([k]) => k !== 'teachBack')) as typeof specFile;
 export const contracts: readonly ActionContract[] = hotelActions;
 export const realContracts = contracts;
 export const glossary = hotelFile('glossary.json') as unknown as Glossary;
@@ -61,17 +68,31 @@ export class FakeSurface implements Surface {
   /** `roomName` is what the room read had put in the DataStore when the screen was drawn (undefined: none yet). */
   readonly shown: { plan: ScreenPlan; io: ScreenIO; roomName: unknown }[] = [];
   readonly statuses: (SafeText | null)[] = [];
+  /** What the assertive region was told, in order (null clears it). */
+  readonly alerts: (SafeText | null)[] = [];
   readonly root = {
     setAttribute: (n: string, v: string) => void this.attrs.set(n, v),
     removeAttribute: (n: string) => void this.attrs.delete(n),
     style: { setProperty: (n: string, v: string) => void this.styles.set(n, v) },
   };
+  /** The page's own root element (<html>), where the real surface also receives the mode's look (T-721). */
+  readonly pageAttrs = new Map<string, string>();
+  readonly pageStyles = new Map<string, string>();
+  readonly page = {
+    setAttribute: (n: string, v: string) => void this.pageAttrs.set(n, v),
+    removeAttribute: (n: string) => void this.pageAttrs.delete(n),
+    style: { setProperty: (n: string, v: string) => void this.pageStyles.set(n, v), removeProperty: (n: string) => this.pageStyles.delete(n) },
+  };
   show(plan: ScreenPlan, io: ScreenIO): Promise<void> {
     this.shown.push({ plan, io, roomName: io.data.at('get_room_details.name') });
+    io.committed?.({ plan, source: { lines: () => [] } }); // a real surface says so once the screen is on show
     return Promise.resolve();
   }
   status(text: SafeText | null): void {
     this.statuses.push(text);
+  }
+  alert(text: SafeText | null): void {
+    this.alerts.push(text);
   }
   originals = 0;
   showOriginal(): void {
@@ -95,12 +116,15 @@ export interface SiteBehaviour {
   readonly hold?: Run;
   readonly release?: Run;
   readonly details?: Run;
+  readonly quote?: Run;
 }
 
 export const ROOMS = [
   { id: 'garden', name: 'Garden room', pricePerNight: 2700, maxGuests: 2 },
   { id: 'lake', name: 'Lake room', pricePerNight: 3600, maxGuests: 3 },
 ];
+/** The lean list reads each listed room's details before it is drawn (room-details.ts): one read per room, ahead of the chosen room's own. */
+export const LISTED = ROOMS.map(() => 'get_room_details');
 
 export function registerHotel(engine: FakeEngine, b: SiteBehaviour = {}): void {
   const reply: Record<string, Run> = {
@@ -110,14 +134,14 @@ export function registerHotel(engine: FakeEngine, b: SiteBehaviour = {}): void {
     hold_room: b.hold ?? (() => ({ holdId: 'H-1', expiresAt: '2027-01-01T10:15:00Z' })),
     release_hold: b.release ?? (() => ({ ok: true })),
     // The quote is worked out here, as the site does (D-89), from the room, the nights and the fee.
-    quote_stay: (a) => {
+    quote_stay: b.quote ?? ((a) => {
       const night = ROOMS.find((r) => r.id === a['room'])?.pricePerNight ?? 0;
       const roomCost = night * Number(a['nights']);
       return { roomCost, cleaningFee: 300, total: roomCost + 300, currency: 'INR', nights: a['nights'], checkIn: a['checkIn'], guests: a['guests'] };
-    },
+    }),
     extend_hold: () => ({ expiresAt: '2027-01-01T10:30:00Z' }),
     book_room: b.book ?? (() => ({ bookingId: 'SB-1234', total: 5700, status: 'confirmed' })),
-    find_booking: b.findBooking ?? (() => ({ found: true, bookingId: 'SB-1234' })),
+    find_booking: b.findBooking ?? (() => ({ found: true, bookingId: 'SB-1234', total: 5700, status: 'confirmed' })),
   };
   for (const c of hotelActions) {
     const run = reply[c.name];
@@ -145,7 +169,7 @@ export function siteOptions(surface: Surface, host: FakeHost, over: Partial<Site
     flows: hotelJson,
     validateGraph: graphValidator,
     contracts,
-    spec: specFile,
+    spec: specNoTeach,
     validateSpec: specValidator,
     copyFile: hotelCopyFile,
     glossary,
@@ -160,8 +184,8 @@ export function siteOptions(surface: Surface, host: FakeHost, over: Partial<Site
   };
 }
 
-export async function makeSite(over: { mode?: Mode; behaviour?: SiteBehaviour; options?: Partial<SiteOptions> } = {}): Promise<TestSite> {
-  const engine = new FakeEngine();
+export async function makeSite(over: { mode?: Mode; behaviour?: SiteBehaviour; options?: Partial<SiteOptions>; engine?: FakeEngine } = {}): Promise<TestSite> {
+  const engine = over.engine ?? new FakeEngine();
   // R2: a tap never reaches a model. Any call is recorded and throws, which fails the flow.
   engine.streamTurn = (text: string) => {
     engine.streamCalls.push({ text, options: undefined });
@@ -196,13 +220,31 @@ export async function makeSite(over: { mode?: Mode; behaviour?: SiteBehaviour; o
   return t;
 }
 
-/** dates, nights, guests, the room, the hold: the visitor is at the guest details. */
+/**
+ * Arrival, nights and guests. Lean asks all three on one screen (D-156), large-simple the arrival with the nights and then
+ * the guests (design-doc §28), one-step a question a screen: whatever fields the screen shown holds are sent with Continue.
+ */
+export async function enterStay(t: TestSite, stay: { checkIn: string; nights: number | string; guests: number | string } = STAY): Promise<void> {
+  for (let i = 0; i < 3 && ['dates', 'nights', 'guests'].includes(t.at()); i++) {
+    const asked = fieldsOf(t.surface.last.plan);
+    await t.tap('$flow.continue', Object.fromEntries(asked.map((f) => [f, stay[f as keyof typeof stay]])));
+  }
+}
+
+/** The actions the buttons of a plan fire. */
+export const buttonsOf = (plan: ScreenPlan): string[] => plan.nodes.flatMap((n) => (n.c === 'ss-button' && n.bind?.action !== undefined ? [n.bind.action] : []));
+
+/**
+ * dates, nights, guests, the room, the hold: the visitor is at the guest details. Lean holds from the list of rooms
+ * (the room page, D-156); large-simple holds with the button of the room's details (D-125); one-step asks the hold alone
+ * on the screen after the details (design-doc §28).
+ */
 export async function toGuest(t: TestSite): Promise<void> {
-  await t.tap('$flow.continue', { checkIn: STAY.checkIn });
-  await t.tap('$flow.continue', { nights: STAY.nights });
-  await t.tap('$flow.continue', { guests: STAY.guests });
+  await enterStay(t);
+  if (buttonsOf(t.surface.last.plan).includes('$flow.hold_room')) return void (await t.tap('$flow.hold_room', { room: 'garden' }));
   await t.tap('$flow.choose', { room: 'garden' });
-  await t.tap('$flow.hold_room'); // the room's details have a button that holds it (D-125)
+  if (!buttonsOf(t.surface.last.plan).includes('$flow.hold_room')) await t.tap('$flow.continue'); // one-step: on to the screen that asks for the hold
+  await t.tap('$flow.hold_room');
 }
 
 /** ...and the guest details given on one page: the visitor is at the review. */

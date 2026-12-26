@@ -57,6 +57,12 @@ describe('runDirect: D-34 every non-read action goes through onActionConfirm (R3
       expect(receipt.status).toBe('succeeded');
     });
 
+    it(`${effect}: the confirm call says it is the model-free flow's (D-158), so a model-proposed button can be told apart`, async () => {
+      const t = setup({ effect });
+      await t.runDirect('act', { room: 'garden' });
+      expect((t.confirm.mock.calls[0] as unknown[])[1]).toEqual({ direct: true });
+    });
+
     it(`${effect}: No means the site's code never runs and the receipt is cancelled`, async () => {
       const t = setup({ effect });
       t.confirm.mockResolvedValue(false);
@@ -277,7 +283,7 @@ describe('runDirect with an earlier action (D-67, D-91): one plan, one dialog', 
     expect(t.confirm).toHaveBeenCalledTimes(1);
     const [items, opts] = t.confirm.mock.calls[0] as unknown as [{ action: string }[], { disclosed?: number }];
     expect(items.map((i) => i.action)).toEqual(['release_hold', 'hold_room']);
-    expect(opts).toEqual({ disclosed: 1 });
+    expect(opts).toEqual({ disclosed: 1, direct: true }); // D-158: only the direct port says so
     expect(t.execute).toHaveBeenCalledTimes(1);
     expect(t.engine.actions.ran.map((r) => r.name)).toEqual(['release_hold', 'hold_room']);
     expect(out.receipt).toMatchObject({ action: 'hold_room', status: 'succeeded' });

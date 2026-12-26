@@ -23,6 +23,7 @@ export interface Validators {
   readonly auditRecord: ValidateFn;
   readonly flowGraph: ValidateFn;
   readonly siteSpec: ValidateFn;
+  readonly profile: ValidateFn;
 }
 
 export type Checked<T> =

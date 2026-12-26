@@ -1,6 +1,8 @@
 {
-  // ponytail: no @types/node yet (not in docs/dependencies.md for this stub). Add it, with a
-  // dependencies.md row, when the first src file imports node:*.
+  // CLI is Node-only. `types: ["node"]` resolves the hoisted @types/node (dependencies.md section 5
+  // proposal, not yet declared in this package). DOM lib: the core files this package imports
+  // (audit/attest.ts, compile/plan-hash.ts) name SubtleCrypto and DOMException, which Node provides at run time.
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": ["node"] },
   "include": ["src", "test"]
 }

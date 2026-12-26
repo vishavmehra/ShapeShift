@@ -5,7 +5,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { mapPeer } from '../../src/cruse/mapper';
 import type { MappedPeer } from '../../src/cruse/types';
-import { PEER_TOTAL_MAX_CHARS } from '../../src/config/thresholds';
+import { PEER_OPTIONS_MAX, PEER_TOTAL_MAX_CHARS } from '../../src/config/thresholds';
 import { PAYLOAD, arbCruse } from './arb-cruse';
 import { violations } from './oracle';
 import type { Mapper } from './oracle';
@@ -38,6 +38,7 @@ describe('PR-14 negative: each wrong mapper is caught', () => {
     'renders a component outside the catalog': retouch((m) => withNodes(m, [...m.plan.nodes, { c: 'ss-marquee' } as never])),
     'forgets the unadapted heading': retouch((m) => withNodes(m, m.plan.nodes.filter((n) => n.text !== 'peer.couldNotAdapt'))),
     'shows more than the total allows': retouch((m) => ({ ...m, data: { ...m.data, more: [...m.data.more, 'x'.repeat(PEER_TOTAL_MAX_CHARS)] } })),
+    'shows more options than the limit': retouch((m) => ({ ...m, data: { ...m.data, options: [...m.data.options, ...Array.from({ length: PEER_OPTIONS_MAX + 1 }, (_, i) => ({ id: `x${i}`, label: 'x', title: 'x', value: '' }))] } })),
     'invents text': retouch((m) => ({ ...m, data: { ...m.data, blocks: [...m.data.blocks, 'zzz'] } })),
     'loses the last piece of long text without listing it': retouch((m) => ({ ...m, data: { ...m.data, more: m.data.more.slice(0, -1) } })),
     'lists nothing for junk': (i, c) => ({ ...mapPeer(i, c), unadapted: [] }),

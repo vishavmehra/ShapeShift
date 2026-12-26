@@ -5,17 +5,11 @@
  * dialog hand-off changes (D-47).
  */
 import { expect, test } from '@playwright/test';
-import { ask, chat, countDialogOpens, dialogOpens, focusInChat, MODEL_PATH, noProxy, openAssistant, stubModel } from '../support/assistant';
-import type { ToolStep } from '../support/assistant';
+import { ask, chat, countDialogOpens, dialogOpens, MODEL_PATH, noProxy, openAssistant, stubWriteProposal } from '../support/assistant';
 import { STAY, TODAY } from '../support/hotel';
 
-const HOLD: ToolStep = {
-  tool: 'hold_room',
+const HOLD = {
   args: { room: 'garden', checkIn: STAY.checkIn, nights: Number(STAY.nights), guests: Number(STAY.guests) },
-};
-const BOOK: ToolStep = {
-  tool: 'book_room',
-  args: (hold) => ({ ...HOLD.args, holdId: hold.holdId }),
 };
 
 test.describe('assistant boots', () => {
@@ -53,88 +47,54 @@ test.describe('assistant boots', () => {
   });
 });
 
+// D-158: the Concierge has no write tools. A model can only propose a write as a button; the site declines it
+// with a pointer to the booking steps, and no dialog ever opens in the chat.
+const POINTER = 'This chat cannot hold or book a room.';
+const WRITES = ['hold_room', 'release_hold', 'extend_hold', 'book_room'];
+const HOLD_PROPOSAL = { action: 'hold_room', label: 'Hold the room', args: HOLD.args };
+const PROPOSALS = [
+  { name: 'hold', proposal: HOLD_PROPOSAL },
+  { name: 'book', proposal: { action: 'book_room', label: 'Book the room', args: { ...HOLD.args, holdId: 'H-1001' } } },
+];
+
 test.describe('a write asked for in chat (model stubbed)', () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(TODAY);
     await countDialogOpens(page);
   });
 
-  test('hold: one dialog, focus on its heading, Esc declines and nothing is held', async ({ page }) => {
-    const model = await stubModel(page, [HOLD]);
+  test('the model is offered no write tool, so asking to hold a room starts nothing', async ({ page }) => {
+    const model = await stubWriteProposal(page, HOLD_PROPOSAL, 'Use the Rooms page to hold a room.');
     await openAssistant(page);
     await ask(page, 'Hold the garden room for two nights from 14 March');
-    const dialog = page.getByRole('dialog', { name: 'Hold this room?' });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading', { name: 'Hold this room?' })).toBeFocused(); // not a button
-    await expect(dialog).toContainText('Garden room');
-    await expect(dialog).toContainText('14 March 2027');
-    expect(await dialogOpens(page)).toBe(1);
-
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await expect.poll(() => focusInChat(page)).toBe(true);
-    await expect.poll(() => model.calls()).toBe(2); // the runtime reported back to the model
-    expect(model.toolResults[0]).toMatchObject({ result: { ok: false, code: 'DECLINED' } });
-    expect(await dialogOpens(page)).toBe(1); // declining did not raise another one
-
+    await expect(page.getByText('Use the Rooms page to hold a room.')).toBeVisible();
+    expect(model.offered.some((name) => name.startsWith('website_')), 'the read tools are offered').toBe(true);
+    for (const write of WRITES) expect(model.offered, `${write} is offered as a tool`).not.toContain(`website_${write}`);
+    expect(await dialogOpens(page)).toBe(0);
     await page.goto('book.html', { waitUntil: 'networkidle' });
     await expect(page.getByText('No room is held. Choose a room first.')).toBeVisible();
   });
 
-  test('hold: confirming holds the room, returns focus to the chat and carries on to the details page', async ({ page }) => {
-    const model = await stubModel(page, [HOLD], 'Your room is held.');
-    await openAssistant(page);
-    await ask(page, 'Hold the garden room for two nights from 14 March');
-    const dialog = page.getByRole('dialog', { name: 'Hold this room?' });
-    await expect(dialog.getByRole('heading', { name: 'Hold this room?' })).toBeFocused();
-    await dialog.getByRole('button', { name: 'Hold the room' }).click();
-    await expect(dialog).toBeHidden();
-    await expect.poll(() => focusInChat(page)).toBe(true);
-    await expect(page.getByText('Your room is held.')).toBeVisible();
-    expect(await dialogOpens(page)).toBe(1);
-
-    // The hold made in chat is the hold on the details page.
-    const holdId = String((model.toolResults[0]?.result as { holdId?: string }).holdId);
-    expect(holdId).toMatch(/^H-\d+$/);
-    await page.goto('book.html', { waitUntil: 'networkidle' });
-    await expect(page.getByRole('heading', { level: 1, name: 'Your details' })).toBeVisible();
-    await expect(page.getByText(`Hold reference: ${holdId}`)).toBeVisible();
-    await expect(page.getByText(/Garden room/).first()).toBeVisible();
-  });
-
-  test('hold with the pointer: after the dialog closes, focus is back in the chat', async ({ page }) => {
-    // FINDING (WebKit): clicking Send leaves focus on <main tabindex=-1>, and the site only repairs
-    // focus that is on <body> (js/assistant.js keepFocusInChat). Passes with the keyboard (above).
-    await stubModel(page, [HOLD]);
-    await openAssistant(page);
-    await ask(page, 'Hold the garden room for two nights from 14 March', 'pointer');
-    const dialog = page.getByRole('dialog', { name: 'Hold this room?' });
-    await dialog.getByRole('button', { name: 'Hold the room' }).click();
-    await expect(dialog).toBeHidden();
-    await expect.poll(() => focusInChat(page)).toBe(true);
-  });
-
-  test('book: one dialog for the irreversible step, and nothing is booked without the guest\'s details', async ({ page }) => {
-    const model = await stubModel(page, [HOLD, BOOK], 'Finished.');
-    await openAssistant(page);
-    await ask(page, 'Hold the garden room, then book it');
-    await page.getByRole('dialog', { name: 'Hold this room?' }).getByRole('button', { name: 'Hold the room' }).click();
-
-    const book = page.getByRole('dialog', { name: 'Book this room?' });
-    await expect(book).toBeVisible();
-    await expect(book.getByRole('heading', { name: 'Book this room?' })).toBeFocused();
-    await expect(book).toContainText('₹9,000');
-    expect(await dialogOpens(page)).toBe(2); // one for the hold, one for the booking
-    await book.getByRole('button', { name: 'Yes, book it' }).click();
-    await expect(book).toBeHidden();
-    await expect.poll(() => model.calls()).toBe(3);
-    await expect(page.getByText('Finished.')).toBeVisible();
-    expect(await dialogOpens(page)).toBe(2); // confirming did not raise a second dialog for the same write
-
-    // The name and email are typed on the booking page, never in chat, so chat cannot complete it.
-    await page.goto('confirmation.html', { waitUntil: 'networkidle' });
-    await expect(page.getByText('There is no booking to show on this page.')).toBeVisible();
-  });
+  for (const { name, proposal } of PROPOSALS) {
+    test(`${name}: a write proposed as a button gets the pointer to the booking steps, never a dialog`, async ({ page }) => {
+      await stubWriteProposal(page, proposal, 'The button is above.');
+      await openAssistant(page);
+      await ask(page, `Please ${name} the garden room`);
+      const button = page.getByRole('button', { name: proposal.label });
+      await expect(button).toBeVisible();
+      await button.click();
+      await expect(page.getByText(POINTER)).toBeVisible();
+      await expect(page.getByText('Choose a room on the Rooms page and follow the steps there.')).toBeVisible();
+      expect(await dialogOpens(page)).toBe(0);
+      expect(await page.getByRole('dialog').count()).toBe(0);
+      await expect(chat(page).input).toBeEnabled();
+      // Nothing was held or booked: the details and confirmation pages have nothing to show.
+      await page.goto('book.html', { waitUntil: 'networkidle' });
+      await expect(page.getByText('No room is held. Choose a room first.')).toBeVisible();
+      await page.goto('confirmation.html', { waitUntil: 'networkidle' });
+      await expect(page.getByText('There is no booking to show on this page.')).toBeVisible();
+    });
+  }
 
   test.fixme(
     'with SHAPESHIFT attached, one dialog per write: its presenter, and the site gate does not ask again',

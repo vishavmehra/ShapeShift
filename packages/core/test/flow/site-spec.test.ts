@@ -309,3 +309,39 @@ describe('loadSiteSpec: a review line may show a vault field (D-111, SC 3.3.4)',
     for (const input of bad) expect(loadSiteSpec(input).ok).toBe(false);
   });
 });
+
+describe('loadSiteSpec: More details entries, a path alone or with its label (D-98)', () => {
+  type Fields = { info: { room_details: { details: { fields: unknown } } } };
+  const withFields = (fields: unknown): Record<string, unknown> => {
+    const s = clone() as unknown as Fields;
+    s.info.room_details.details.fields = fields;
+    return s as unknown as Record<string, unknown>;
+  };
+  const NAMED = { path: 'get_room_details.accessibility', term: 'step.details.moreCount' };
+
+  it('accepts a path alone, a path with a term, and a mix, and returns them as written', () => {
+    for (const fields of [['get_room_details.accessibility'], [NAMED], [NAMED, 'get_room_details.floor']]) {
+      const input = withFields(fields);
+      expect(loadSiteSpec(input, ctx())).toEqual({ ok: true, spec: input });
+    }
+  });
+
+  it.each([
+    ['an entry with no term', { path: 'get_room_details.accessibility' }],
+    ['an entry with no path', { term: 'step.details.moreCount' }],
+    ['a term that is not a copy key', { ...NAMED, term: 'Not A Key' }],
+    ['a path that is not a data path', { ...NAMED, path: 'accessibility' }],
+    ['an unknown key in an entry', { ...NAMED, colour: 'red' }],
+    ['an entry that is a number', 7],
+  ])('refuses %s', (_name, entry) => {
+    expect(loadSiteSpec(withFields([entry])).ok).toBe(false);
+  });
+
+  it('refuses a term the copy table lacks, naming the key and no value (negative)', () => {
+    expect(errorsOf(withFields([{ ...NAMED, term: 'no.such.term' }]))).toMatch(/no\.such\.term/);
+  });
+
+  it('reads the path of a named entry like a plain one: an action that does not exist is refused', () => {
+    expect(errorsOf(withFields([{ path: 'no_such_action.list', term: 'step.details.moreCount' }]))).toMatch(/no_such_action/);
+  });
+});

@@ -1,0 +1,88 @@
+# PROPOSAL, for main to move to .github/workflows/sr-macos.yml. It lives here so that tests/sr/** is the only
+# place this work edits.
+#
+# The VoiceOver checks (docs/testing.md §8). workflow_dispatch ONLY: the repository is private, and macOS runner
+# minutes count for more than Linux ones (docs/constraints.md F-08), so this never runs on a push or a pull request. Start it by
+# hand from the Actions tab (or `gh workflow run sr-macos.yml`) before a release, or after the repository is public.
+#
+# Needs, once, on main: the three Guidepup packages in package.json and the lock file
+#   npm i -D @guidepup/guidepup @guidepup/playwright @guidepup/virtual-screen-reader
+# Actions are pinned by full commit SHA like ci.yml (docs/dependencies.md §7). actions/upload-artifact has no row
+# in docs/dependencies.md, so transcripts are printed to the job log and the summary instead of uploaded.
+#
+# VERIFY IN GITHUB ACTIONS: the macOS runner lets Guidepup control VoiceOver without the manual permission steps
+# (Guidepup's own setup action does this; here `npx @guidepup/setup` is the unapproved shortcut, see the step below),
+# and `--update` is not used: a CI run only compares with transcripts a person has already listened to.
+name: sr-macos
+
+on:
+  workflow_dispatch:
+    inputs:
+      update:
+        description: "Record transcripts instead of comparing (only after a person has listened; they are in the job log, not committed)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sr-macos
+  cancel-in-progress: false
+
+jobs:
+  voiceover:
+    name: VoiceOver + WebKit (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/ms-playwright
+          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('package-lock.json') }}
+
+      - run: npx playwright install webkit
+
+      # The hotel's engine bundle is generated and gitignored: build it before the server starts (as ci.yml's e2e job).
+      - name: Fetch the pinned agentic-web commit
+        run: |
+          bash tools/fetch-upstream.sh "$RUNNER_TEMP/agentic-web"
+          echo "AGENTIC_WEB_CLONE=$RUNNER_TEMP/agentic-web" >> "$GITHUB_ENV"
+      - run: npm run sites:build
+
+      # VoiceOver needs permission to be controlled. DECISION NEEDED: `@guidepup/setup` is not an approved dependency
+      # (docs/dependencies.md) and edits system settings from a downloaded package. Until a row exists there, this step
+      # stays off: set the repository variable SR_SETUP_APPROVED to "true" only after that row is added, or replace the
+      # step with the manual `defaults` and TCC steps from Guidepup's documentation.
+      - name: VoiceOver setup
+        if: ${{ vars.SR_SETUP_APPROVED == 'true' }}
+        run: npx --yes @guidepup/setup --ci
+        # VERIFY IN GUIDEPUP: the flag for a non-interactive CI run
+
+      - name: VoiceOver specs
+        env:
+          SR_UPDATE: ${{ inputs.update && '1' || '' }}
+        run: npx playwright test -c tests/sr/playwright.sr.config.ts --project=voiceover
+
+      # Without upload-artifact, the transcripts this run spoke go to the job summary (read them, then decide
+      # whether any change is intended; commit it from a Mac with run-on-mac.sh --update).
+      - name: Transcripts of this run
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "### VoiceOver transcripts of this run"
+            for f in $(find .cache/sr -name '*.actual.txt' 2>/dev/null | sort); do
+              echo "<details><summary>$f</summary>"; echo; echo '```'; cat "$f"; echo '```'; echo "</details>"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

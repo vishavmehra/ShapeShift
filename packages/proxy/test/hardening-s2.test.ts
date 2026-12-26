@@ -82,7 +82,7 @@ describe('S2-2 the body cap is enforced while streaming', () => {
   });
 
   it('the same through the handler: 413 after reading about 64 KB', async () => {
-    const r = rig({ gemini: okProvider().call });
+    const r = rig({ nebius: okProvider().call });
     const { st, body } = endless(4 * 1024 * 1024);
     const req = new Request('https://site.test/llm/v1/chat/completions', {
       method: 'POST', body, duplex: 'half',
@@ -110,7 +110,7 @@ describe('S2-2 the body cap is enforced while streaming', () => {
 
 describe('S2-3 IPv6 clients share one per-IP bucket per /64', () => {
   const run = async (ips: string[], env = { SS_PER_VISITOR_MIN: '1', SS_PER_IP_MULT: '1' }) => {
-    const r = rig({ gemini: okProvider().call }, env);
+    const r = rig({ nebius: okProvider().call }, env);
     const out: number[] = [];
     for (const ip of ips) {
       const res = await handleChat(await chatRequest(r.clock, undefined, { cookie: await cookie(r.clock.t), ip }), r.deps);
@@ -139,7 +139,7 @@ describe('S2-4 provider error text never reaches the visitor', () => {
   it('503 after every provider fails carries only our copy, and no upstream header', async () => {
     const a = fake(() => new Response(`${LEAK} key=AIzaSyFAKE`, { status: 500, headers: { 'X-Upstream-Secret': LEAK, 'Set-Cookie': 'p=1' } }));
     const b = fake(() => new Response(JSON.stringify({ error: { message: LEAK } }), { status: 429, headers: { 'Content-Type': 'application/json' } }));
-    const r = rig({ gemini: a.call, 'workers-ai': b.call });
+    const r = rig({ nebius: a.call, 'workers-ai': b.call });
     const res = await handleChat(await chatRequest(r.clock), r.deps);
     const text = await res.text();
     expect(res.status).toBe(503);
@@ -150,7 +150,7 @@ describe('S2-4 provider error text never reaches the visitor', () => {
   });
 
   it('a successful fallback answer after a failed primary shows no trace of the primary failure', async () => {
-    const r = rig({ gemini: fake(() => new Response(LEAK, { status: 500, headers: { 'X-Upstream-Secret': LEAK } })).call, 'workers-ai': okProvider('fine').call });
+    const r = rig({ nebius: fake(() => new Response(LEAK, { status: 500, headers: { 'X-Upstream-Secret': LEAK } })).call, 'workers-ai': okProvider('fine').call });
     const res = await handleChat(await chatRequest(r.clock), r.deps);
     expect(await res.text()).not.toContain(LEAK);
     expect([...res.headers.entries()].join('|')).not.toContain(LEAK);
@@ -163,13 +163,13 @@ describe('S2-4 provider error text never reaches the visitor', () => {
       res.headers.set('Set-Cookie', 'p=1');
       return res;
     });
-    const r1 = rig({ gemini: ok.call });
+    const r1 = rig({ nebius: ok.call });
     const res1 = await handleChat(await chatRequest(r1.clock), r1.deps);
     await res1.text();
     expect([...res1.headers.entries()].join('|')).not.toContain(LEAK);
     expect(res1.headers.get('Set-Cookie')).toBeNull();
 
-    const r2 = rig({ gemini: midStreamFailProvider().call });
+    const r2 = rig({ nebius: midStreamFailProvider().call });
     const res2 = await handleChat(await chatRequest(r2.clock), r2.deps);
     let text = '';
     try { text = await res2.text(); } catch { /* the stream errors after the frame */ }
@@ -181,7 +181,7 @@ describe('S2-4 provider error text never reaches the visitor', () => {
   });
 
   it('a provider that errors with text still yields only the copy through the 429 path', async () => {
-    const r = rig({ gemini: statusProvider(500).call });
+    const r = rig({ nebius: statusProvider(500).call });
     const res = await handleChat(await chatRequest(r.clock), r.deps);
     expect(await res.text()).not.toContain('upstream says no');
   });
@@ -234,7 +234,7 @@ describe('S2-6 log fields come from closed sets', () => {
       outcome: 'stream_error', reason: 'visitor-min', attempts: 2, providerStatus: 503, tokensIn: 10, tokensOut: null,
     };
     expect(sanitize(good)).toEqual(good);
-    for (const p of ['gemini', 'workers-ai', 'nebius', 'nvidia', 'mock']) expect(dirty('provider', p)['provider']).toBe(p);
+    for (const p of ['anthropic', 'workers-ai', 'nebius', 'nvidia', 'mock']) expect(dirty('provider', p)['provider']).toBe(p);
     for (const o of ['ok', 'stream_error', 'client_abort']) expect(dirty('outcome', o)['outcome']).toBe(o);
     for (const r of ['origin', 'cookie', 'size', 'json', 'alias', 'messages', 'tools', 'stream', 'visitor-min', 'visitor-day', 'ip', 'global', 'limiter', 'queue', 'providers']) {
       expect(dirty('reason', r)['reason']).toBe(r);

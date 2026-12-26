@@ -34,6 +34,8 @@ function render(q) {
   set("#q-pickup", t("fmt.pickupAt", { D1: fmt.date(q.pickupDate), D2: q.pickupTime }));
   set("#q-passengers", tn("count.passengers", q.passengers, { N1: q.passengers }));
   set("#q-vehicle", q.vehicle);
+  // Decorative: the vehicle is named in the row above, so the picture has no alternative text.
+  $("#q-vehicle-img").src = q.stepFree ? "img/vehicle-stepfree.svg" : "img/vehicle-standard.svg";
   set("#slip-base", fmt.money(q.baseFare));
   set("#slip-distance-label", t("slip.distance", { N1: q.distanceKm, N2: fmt.money(q.perKm) }));
   set("#slip-distance", fmt.money(q.distanceFare));

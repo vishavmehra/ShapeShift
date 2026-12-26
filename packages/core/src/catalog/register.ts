@@ -4,19 +4,25 @@
  * import the engine (docs/architecture.md §4.3).
  */
 import { defineSsButton } from './ss-button';
+import { defineSsChart } from './ss-chart';
 import { defineSsChoiceCards } from './ss-choice-cards';
 import { defineSsChoiceList } from './ss-choice-list';
 import { defineSsDate } from './ss-date';
 import { defineSsDialogPresenter } from './ss-dialog-presenter';
 import { defineSsErrorSummary } from './ss-error-summary';
 import { defineSsHeading } from './ss-heading';
+import { defineSsHelp } from './ss-help';
 import { defineSsModeSwitch } from './ss-mode-switch';
 import { defineSsMoreDetails } from './ss-more-details';
+import { defineSsProgress } from './ss-progress';
 import { defineSsReview } from './ss-review';
+import { defineSsSpeakToggle } from './ss-speak-toggle';
 import { defineSsStatus } from './ss-status';
 import { defineSsStepper } from './ss-stepper';
 import { defineSsText } from './ss-text';
 import { defineSsTextBlock } from './ss-text-block';
+import { defineSsTrust } from './ss-trust';
+import { defineSsUndo } from './ss-undo';
 import { defineSsWhy } from './ss-why';
 
 export interface CatalogOptions {
@@ -44,5 +50,11 @@ export function registerCatalog(options: CatalogOptions): void {
   defineSsChoiceCards();
   defineSsErrorSummary();
   defineSsModeSwitch();
+  defineSsSpeakToggle();
   defineSsWhy();
+  defineSsProgress();
+  defineSsUndo();
+  defineSsHelp();
+  defineSsTrust();
+  defineSsChart();
 }

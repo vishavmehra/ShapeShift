@@ -1,6 +1,7 @@
 // Version migration entry point (technical-doc §3.4, CLAUDE.md §4.6). Pure.
-// Every versioned contract has a chain of `up` steps from older versions. Today every chain is
-// empty, so v1 to v1 is the identity. A breaking change bumps the version and adds a step here.
+// Every versioned contract has a chain of `up` steps from older versions. A breaking change bumps
+// the version and adds a step here; a contract with no step is still at its first version.
+import { AUDIT_RECORDS_VERSION, PLAN_VERSION } from '../types';
 import type { SsError } from '../types';
 
 export interface MigrationStep {
@@ -25,8 +26,20 @@ interface Contract {
 export const FLOW_GRAPH_CONTRACT: Contract = { name: 'FlowGraph', field: 'version', current: 1, steps: [] };
 /** SiteSpec (sites/<site>/shapeshift-spec.json, D-69): old versions are rejected, the owner updates the file. */
 export const SITE_SPEC_CONTRACT: Contract = { name: 'SiteSpec', field: 'version', current: 1, steps: [] };
+/**
+ * ScreenPlan (D-98): v1 listed `moreDetails` as data paths only; v2 also allows `{ path, term }`. Every v1 entry is
+ * still a valid v2 entry, so the step changes nothing but the version: a cached v1 plan loads as it is.
+ */
+export const PLAN_CONTRACT: Contract = { name: 'ScreenPlan', field: 'v', current: PLAN_VERSION, steps: [{ from: 1, up: (plan) => ({ ...plan }) }] };
 /** NeedsProfile: a future version is ignored and onboarding is offered (flow.md F-09). */
 export const PROFILE_CONTRACT: Contract = { name: 'NeedsProfile', field: 'v', current: 1, steps: [] };
+
+/**
+ * Audit records file (`attest/records.json`, F01 R2). v1 records were signed over catalogHash = SHA-256(JCS(schema)); v2 folds the chrome contract in
+ * (audit/chrome-contract.ts). No step: a signature covers catalogHash, so an old record cannot be rewritten without the signing key. A v1 file is refused
+ * ("regenerate it": `shapeshift attest`), and the browser meanwhile treats it as no records, so every screen is audited live (fail closed, I5).
+ */
+export const AUDIT_RECORDS_CONTRACT: Contract = { name: 'AuditRecords', field: 'v', current: AUDIT_RECORDS_VERSION, steps: [] };
 
 const fail = (c: Contract, reason: 'future' | 'unsupported' | 'invalid', detail: string): MigrationResult => ({
   ok: false,
@@ -50,3 +63,5 @@ export function migrate(contract: Contract, input: unknown): MigrationResult {
 
 export const migrateFlowGraph = (input: unknown): MigrationResult => migrate(FLOW_GRAPH_CONTRACT, input);
 export const migrateProfile = (input: unknown): MigrationResult => migrate(PROFILE_CONTRACT, input);
+export const migratePlan = (input: unknown): MigrationResult => migrate(PLAN_CONTRACT, input);
+export const migrateAuditRecords = (input: unknown): MigrationResult => migrate(AUDIT_RECORDS_CONTRACT, input);

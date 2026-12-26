@@ -122,7 +122,7 @@ describe('tool turns', () => {
     expect(m[2]?.content).toEqual([{ type: 'tool_result', tool_use_id: 't1' }]);
   });
 
-  it('never forwards a Gemini signature field or any other unknown message field', () => {
+  it('never forwards a provider signature field or any other unknown message field', () => {
     expect(JSON.stringify(body({ messages: turn }))).not.toContain('thought_signature');
   });
 });

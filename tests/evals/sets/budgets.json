@@ -1,0 +1,12 @@
+{
+  "about": "Prompt size budgets (docs/prompts.md 9B, 1.3). docTokens is the documented instruction budget; ceilingExpandedChars is a regression ceiling on the prompt the model gets once the shared rules are expanded (about 5% above the size on 2026-12-22): a prompt may not grow past it without this file changing in the same diff. Token counts are an estimate (characters / charsPerToken); the provider's own counter at freeze replaces it (T-655, needs the user).",
+  "charsPerToken": 4,
+  "agents": {
+    "hotel/seabreeze_assistant": { "docTokens": 380, "ceilingExpandedChars": 5050 },
+    "hotel/rates_desk": { "docTokens": null, "ceilingExpandedChars": 2420 },
+    "steward/steward_assistant": { "docTokens": 180, "ceilingExpandedChars": 5000 },
+    "steward/directory_desk": { "docTokens": null, "ceilingExpandedChars": 2000 },
+    "taxi/taxi_dispatcher": { "docTokens": 150, "ceilingExpandedChars": 4970 },
+    "taxi/fare_agent": { "docTokens": 150, "ceilingExpandedChars": 3070 }
+  }
+}

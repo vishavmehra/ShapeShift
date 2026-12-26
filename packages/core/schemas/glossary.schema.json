@@ -5,6 +5,7 @@
   "description": "Names stay as written; locked terms render only from here (invariant I4). Neither may contain a placeholder bracket.",
   "type": "object",
   "properties": {
+    "version": { "type": "integer", "const": 1 },
     "names": {
       "type": "object",
       "propertyNames": { "pattern": "^[A-Za-z][A-Za-z0-9_]*$" },
@@ -16,7 +17,7 @@
       "additionalProperties": { "$ref": "#/$defs/strings" }
     }
   },
-  "required": ["names", "locked"],
+  "required": ["version", "names", "locked"],
   "additionalProperties": false,
   "$defs": {
     "text": { "type": "string", "pattern": "^[^\\u27e6\\u27e7]+$" },

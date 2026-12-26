@@ -1,0 +1,84 @@
+{
+  "lockVersion": 1,
+  "about": "Model and WASM files the engine loads on opt-in, pinned by SHA-256. tools/fetch-models.mjs downloads each url at BUILD time, fails on any mismatch, and copies the files into the sites listed. At runtime the page only ever fetches them from its own origin (CLAUDE.md §3 rule 4, models.md §6). Add a feature here for each lazy model; the head-pointer chunk bakes the face-landmarker hash in at build time (packages/core/head-entry/build.mjs).",
+  "features": {
+    "head": {
+      "about": "Head pointer: MediaPipe Face Landmarker. The WASM must come from the same @mediapipe/tasks-vision version as the JavaScript in the chunk, so `requires` pins that version and fetch-models.mjs fails if a different one is installed. Sources: the model is Google's published float16 face_landmarker.task (https://storage.googleapis.com/mediapipe-models/...), the WASM is the npm package's own wasm/ folder as served by jsDelivr, byte-identical to the npm tarball (checked 2026-12-21). Only the non-module variant is shipped: FilesetResolver.forVisionTasks(base) uses vision_wasm_internal.* unless useModule is true.",
+      "requires": { "@mediapipe/tasks-vision": "1.5.0" },
+      "sites": ["hotel", "taxi"],
+      "into": "shapeshift/models",
+      "files": [
+        {
+          "path": "face_landmarker.task",
+          "url": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+          "sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+          "bytes": 3758596,
+          "licence": "Apache-2.0"
+        },
+        {
+          "path": "wasm/vision_wasm_internal.js",
+          "url": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm/vision_wasm_internal.js",
+          "sha256": "67b4ad679449712b3711f2979a580f893980e05e6ccec74c89149094387ed8b4",
+          "bytes": 345233,
+          "licence": "Apache-2.0"
+        },
+        {
+          "path": "wasm/vision_wasm_internal.wasm",
+          "url": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm/vision_wasm_internal.wasm",
+          "sha256": "19a52123f13011bc106556d5c40f5deda922e01220ebb9acca9b2c7292bd0122",
+          "bytes": 13793926,
+          "licence": "Apache-2.0"
+        }
+      ]
+    },
+    "voice": {
+      "about": "Voice fallback for browsers with no on-device Web Speech: Moonshine tiny (English) run by onnxruntime-web in a Worker. Weights: onnx-community/moonshine-tiny-ONNX at the pinned commit (MIT), the int8 'quantized' encoder and merged decoder plus tokenizer.json. Runtime: the ORT wasm and its loader script, byte-identical to the npm tarball (checked 2026-12-21). The voice chunk (packages/core/voice-entry/build.mjs) bakes these hashes and sizes in; the worker checks the weights and the wasm before ORT sees them, and `meta` is the model's own data (token ids, decoder shape, sample rate) from its config.json. The loader script is our own same-origin script: it is pinned here and checked by `fetch-models.mjs --check`, not hashed at run time.",
+      "requires": { "onnxruntime-web": "1.31.1" },
+      "sites": ["hotel", "taxi"],
+      "into": "shapeshift/models",
+      "meta": {
+        "model": "moonshine-tiny",
+        "tokens": { "sos": 1, "eos": 2 },
+        "decoder": { "heads": 8, "headDim": 36 },
+        "sampleRate": 16000
+      },
+      "files": [
+        {
+          "path": "moonshine/encoder_model_quantized.onnx",
+          "url": "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/a6da1241cd305dcd64eab1edbd615f2bb9aabb95/onnx/encoder_model_quantized.onnx",
+          "sha256": "c6fc4b7bc5af75c0591fd157a1f3829b533d18e9769a888fd95a62e470dd4f4a",
+          "bytes": 7937661,
+          "licence": "MIT"
+        },
+        {
+          "path": "moonshine/decoder_model_merged_quantized.onnx",
+          "url": "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/a6da1241cd305dcd64eab1edbd615f2bb9aabb95/onnx/decoder_model_merged_quantized.onnx",
+          "sha256": "eed87831c3a6103534aae7d47a5d485025c659a1323901513961c39fe8a1a367",
+          "bytes": 20243286,
+          "licence": "MIT"
+        },
+        {
+          "path": "moonshine/tokenizer.json",
+          "url": "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/a6da1241cd305dcd64eab1edbd615f2bb9aabb95/tokenizer.json",
+          "sha256": "7b913404bdd039af4756783218af4440bc07fb7d6d8258d677e34f95b3ec416f",
+          "bytes": 3761754,
+          "licence": "MIT"
+        },
+        {
+          "path": "ort/ort-wasm-simd-threaded.wasm",
+          "url": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.wasm",
+          "sha256": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
+          "bytes": 14848852,
+          "licence": "MIT"
+        },
+        {
+          "path": "ort/ort-wasm-simd-threaded.mjs",
+          "url": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.mjs",
+          "sha256": "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3",
+          "bytes": 24738,
+          "licence": "MIT"
+        }
+      ]
+    }
+  }
+}

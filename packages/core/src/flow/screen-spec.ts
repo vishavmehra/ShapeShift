@@ -3,6 +3,7 @@
 // the data, not how a person reads it. What the original shows is checked here (I6, "simpler, never
 // less") so a spec that says too little fails at build time, not on a visitor's screen.
 import type { ButtonSpec, InfoSpec, ReviewSpec } from '../layout/spec';
+import { pathOf } from '../types';
 import type { CopyKey, FlowStep, PlanParams, ReviewGroup, StepId } from '../types';
 import { originalFields } from './original-fields';
 import { Collector, SPEC_KEYS, flow, opt, primaryOf } from './spec-copy';
@@ -55,12 +56,16 @@ export function buildInfo(step: Extract<FlowStep, { kind: 'info' | 'result' }>, 
   const shown = new Set([
     ...Object.values(common.titleParams ?? {}),
     ...source.blocks.flatMap((b) => [...Object.values(b.params ?? {}), ...(isBinding(b.text) ? [b.text] : [])]),
-    ...(details?.fields ?? []),
+    ...(details?.fields ?? []).map(pathOf),
   ].map(leaf));
   const original = originalFields(step.id, ctx);
   if (!original.ok) original.errors.forEach((e) => c.bad(e.detail));
   else for (const f of original.fields) if (!shown.has(f)) c.bad(`${step.id}: ${f} is neither shown nor under details`);
-  if (details) c.key(details.text);
+  if (details) {
+    c.key(details.text);
+    // D-98: the label of a named detail is a copy key too, so it is checked against the table with the rest.
+    for (const d of details.fields) if (typeof d !== 'string') c.key(d.term);
+  }
   // A result is terminal: nothing to continue to.
   const submit = step.kind === 'info' ? primaryOf(step, ctx, c) : undefined;
   return {

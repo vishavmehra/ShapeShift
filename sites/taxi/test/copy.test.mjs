@@ -34,7 +34,9 @@ test("money and commitment copy is flagged noModel (D-92): the policy prefixes, 
   for (const key of ["assistant.label.baseFare", "assistant.label.distanceFare", "assistant.label.total", "slip.base", "slip.total"]) {
     assert.equal(copy[key]?.noModel, true, key);
   }
-  for (const [key, entry] of entries) if (entry.boundTo) assert.ok(contracts[entry.boundTo], `${key} is bound to an unknown action`);
+  // A button of the shaped flow is bound to an action of this site or to one of the flow's own words (shapeshift-flows.json).
+  const FLOW_WORDS = new Set(["continue", "choose"]);
+  for (const [key, entry] of entries) if (entry.boundTo) assert.ok(contracts[entry.boundTo] || FLOW_WORDS.has(entry.boundTo), `${key} is bound to an unknown action`);
   for (const action of ["book_ride", "cancel_booking"]) assert.equal(copy[`action.${action}.label`].boundTo, action);
 });
 

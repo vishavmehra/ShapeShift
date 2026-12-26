@@ -1,0 +1,8 @@
+/* The mode chooser on the home page (src/shaped-section.js). Only index.html loads this file.
+   It uses the site's own tokens, so the pairs test/contrast.test.js already checks are the ones used here. */
+.shaped { margin-block: 2rem; }
+.shaped-modes { list-style: none; padding: 0; display: grid; gap: 1rem; max-width: 40rem; }
+.shaped-modes li { display: grid; gap: 0.25rem; justify-items: start; }
+.shaped-modes .hint { margin: 0; }
+/* Screens the engine draws in place of the page (#ss-root): headings in the site's display face. The colour stays the engine's. */
+#ss-root ss-heading > h1 { font-family: var(--display); }

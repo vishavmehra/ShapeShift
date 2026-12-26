@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { countDialogOpens } from '../support/assistant';
-import { HOLD_ARGS, holdAndBook, openSeams, SEAMS_PATH, slowModel } from '../support/seams';
+import { answer, HOLD_ARGS, holdAndBook, openSeams, SEAMS_PATH, slowModel } from '../support/seams';
 
 const RESERVED = ['http_headers', 'backend_token'];
 const SITE_ACTIONS = {
@@ -219,7 +219,7 @@ test.describe('(g) Trusted Types', () => {
     test.skip(!(await report(page)).supported, 'this engine has no window.trustedTypes, so the CSP is not enforced here');
     await page.evaluate(() => window.__seams.attach());
     const run = page.evaluate((args) => window.__seams.ports.runDirect('hold_room', args), HOLD_ARGS);
-    await page.getByRole('dialog', { name: 'Hold this room?' }).getByRole('button', { name: 'Not now', exact: true }).click();
+    await answer(page, 'Hold this room?', 'Not now'); // waits for the dialog and its arm window (NEW-16) first
     expect((await run).receipt.status).toBe('cancelled');
     expect(await report(page)).toEqual({ violations: [], policies: ['agentify-website:ok'], supported: true });
     expect(errors).toEqual([]);

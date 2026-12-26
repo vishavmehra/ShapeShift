@@ -57,7 +57,9 @@ function liveHold(graph: FlowGraph, flow: FlowState): { readonly write: WriteSte
   const ix = indexGraph(graph);
   const here = ix.byId.get(flow.step)?.kind;
   // Booking has begun, finished or is unknown: the hold no longer matters, and nothing may run (R3).
-  if (flow.unresolved !== null || flow.step === RECONCILE || here === 'result' || here === 'irreversible') return null;
+  // A booking the site refused (phase failed, nothing unknown) is the exception: the hold is watched again, so a hold that
+  // ran out while the dialog was open gives its way out (choose the room again, hold again) the moment the refusal lands.
+  if (flow.unresolved !== null || flow.step === RECONCILE || here === 'result' || (here === 'irreversible' && flow.phase !== 'failed')) return null;
   for (const id of ix.extendFor.values()) {
     const write = ix.byId.get(id);
     if (write?.kind !== 'write') continue;

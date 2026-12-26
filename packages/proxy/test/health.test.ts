@@ -10,15 +10,15 @@ const get = async (r: ReturnType<typeof rig>) => {
 
 describe('GET /llm/health (env.template.md §10B)', () => {
   it('reports env, per-provider config, breaker and cap, in the documented shape', async () => {
-    const r = rig({ gemini: okProvider().call, 'workers-ai': okProvider().call });
+    const r = rig({ nebius: okProvider().call, 'workers-ai': okProvider().call });
     const out = await get(r);
     expect(out.status).toBe(200);
     expect(out.headers.get('Cache-Control')).toBe('no-store');
     expect(JSON.parse(out.text)).toEqual({
       ok: true,
       env: 'local',
-      providers: { gemini: 'ok', 'workers-ai': 'ok', nebius: 'unconfigured', nvidia: 'unconfigured', anthropic: 'unconfigured' },
-      breaker: { gemini: 'closed', 'workers-ai': 'closed' },
+      providers: { nebius: 'ok', 'workers-ai': 'ok', nvidia: 'unconfigured', anthropic: 'unconfigured' },
+      breaker: { nebius: 'closed', 'workers-ai': 'closed' },
       capRemainingPct: 100,
     });
   });
@@ -31,13 +31,13 @@ describe('GET /llm/health (env.template.md §10B)', () => {
   });
 
   it('shows an open breaker and the remaining cap as a percentage only', async () => {
-    const r = rig({ gemini: okProvider().call, 'workers-ai': okProvider().call }, { SS_GLOBAL_DAILY_CAP: '10' });
+    const r = rig({ nebius: okProvider().call, 'workers-ai': okProvider().call }, { SS_GLOBAL_DAILY_CAP: '10' });
     const limits = r.deps.cfg.limits;
     await r.core.begin({ visitor: 'a'.repeat(16), ip: 'b'.repeat(16), limits });
     await r.core.begin({ visitor: 'c'.repeat(16), ip: 'd'.repeat(16), limits });
-    for (let i = 0; i < 3; i++) await r.core.report({ provider: 'gemini', ok: false, limits });
+    for (let i = 0; i < 3; i++) await r.core.report({ provider: 'nebius', ok: false, limits });
     const body = JSON.parse((await get(r)).text) as { breaker: Record<string, string>; capRemainingPct: number };
-    expect(body.breaker['gemini']).toBe('open');
+    expect(body.breaker['nebius']).toBe('open');
     expect(body.breaker['workers-ai']).toBe('closed');
     expect(body.capRemainingPct).toBe(80);
   });
@@ -53,7 +53,7 @@ describe('GET /llm/health (env.template.md §10B)', () => {
     const noKeys = await get(rig({}));
     expect(noKeys.status).toBe(503);
     expect(JSON.parse(noKeys.text)).toMatchObject({ ok: false });
-    const r = rig({ gemini: okProvider().call });
+    const r = rig({ nebius: okProvider().call });
     r.deps.limiter = { ...r.deps.limiter, health: () => Promise.reject(new Error('down')) };
     const down = JSON.parse((await get(r)).text) as { ok: boolean; capRemainingPct: number | null };
     expect(down).toMatchObject({ ok: false, capRemainingPct: null });
@@ -65,7 +65,7 @@ describe('GET /llm/health in production and preview (D-65, S4)', () => {
   const prod = (providers: Parameters<typeof rig>[0]) => rig(providers, { SS_ENV: 'production' });
 
   it('returns exactly {"ok":true} and no detail', async () => {
-    const out = await get(prod({ gemini: okProvider().call, 'workers-ai': okProvider().call }));
+    const out = await get(prod({ nebius: okProvider().call, 'workers-ai': okProvider().call }));
     expect(out.status).toBe(200);
     expect(out.headers.get('Cache-Control')).toBe('no-store');
     expect(JSON.parse(out.text)).toEqual({ ok: true });
@@ -75,31 +75,31 @@ describe('GET /llm/health in production and preview (D-65, S4)', () => {
     const noKeys = await get(prod({}));
     expect(noKeys.status).toBe(503);
     expect(JSON.parse(noKeys.text)).toEqual({ ok: false });
-    const r = prod({ gemini: okProvider().call });
+    const r = prod({ nebius: okProvider().call });
     r.deps.limiter = { ...r.deps.limiter, health: () => Promise.reject(new Error('down')) };
     expect(JSON.parse((await get(r)).text)).toEqual({ ok: false });
   });
 
   it('preview is trimmed like production: exactly {"ok":bool}, no env, providers, breaker or cap', async () => {
     const pv = (providers: Parameters<typeof rig>[0]) => rig(providers, { SS_ENV: 'preview' });
-    const up = await get(pv({ gemini: okProvider().call, 'workers-ai': okProvider().call }));
+    const up = await get(pv({ nebius: okProvider().call, 'workers-ai': okProvider().call }));
     expect(up.status).toBe(200);
     expect(JSON.parse(up.text)).toEqual({ ok: true });
     const down = await get(pv({}));
     expect(down.status).toBe(503);
     expect(JSON.parse(down.text)).toEqual({ ok: false });
-    for (const word of ['env', 'providers', 'breaker', 'capRemainingPct', 'gemini', 'preview']) expect(up.text + down.text).not.toContain(word);
+    for (const word of ['env', 'providers', 'breaker', 'capRemainingPct', 'nebius', 'preview']) expect(up.text + down.text).not.toContain(word);
   });
 
   it('local still shows the full detail for the maintainer', async () => {
-    const body = JSON.parse((await get(rig({ gemini: okProvider().call, 'workers-ai': okProvider().call }, { SS_ENV: 'local' }))).text);
-    expect(body).toMatchObject({ ok: true, env: 'local', providers: { gemini: 'ok' }, breaker: { gemini: 'closed' }, capRemainingPct: 100 });
+    const body = JSON.parse((await get(rig({ nebius: okProvider().call, 'workers-ai': okProvider().call }, { SS_ENV: 'local' }))).text);
+    expect(body).toMatchObject({ ok: true, env: 'local', providers: { nebius: 'ok' }, breaker: { nebius: 'closed' }, capRemainingPct: 100 });
   });
 });
 
 // D-96: ok means a visitor's question can be answered, so a provider with an open breaker does not count.
 describe('GET /llm/health: usable providers only (D-96)', () => {
-  const trip = async (r: ReturnType<typeof rig>, provider: 'gemini' | 'workers-ai') => {
+  const trip = async (r: ReturnType<typeof rig>, provider: 'nebius' | 'workers-ai') => {
     for (let i = 0; i < r.deps.cfg.limits.breakerFails; i++) await r.core.report({ provider, ok: false, limits: r.deps.cfg.limits });
   };
   const prod = (providers: Parameters<typeof rig>[0]) => rig(providers, { SS_ENV: 'production' });
@@ -109,36 +109,36 @@ describe('GET /llm/health: usable providers only (D-96)', () => {
   };
 
   it('production: the only provider with an open breaker gives 503 and exactly {"ok":false}', async () => {
-    const r = prod({ gemini: okProvider().call }); // the alias fallback has no key
+    const r = prod({ nebius: okProvider().call }); // the alias fallback has no key
     expect(await body(r)).toEqual({ status: 200, json: { ok: true } });
-    await trip(r, 'gemini');
+    await trip(r, 'nebius');
     expect(await body(r)).toEqual({ status: 503, json: { ok: false } });
   });
 
   it('production: an open primary with a usable fallback is still ok:true', async () => {
-    const r = prod({ gemini: okProvider().call, 'workers-ai': okProvider().call });
-    await trip(r, 'gemini');
+    const r = prod({ nebius: okProvider().call, 'workers-ai': okProvider().call });
+    await trip(r, 'nebius');
     expect(await body(r)).toEqual({ status: 200, json: { ok: true } });
   });
 
   it('production: both providers open is ok:false', async () => {
-    const r = prod({ gemini: okProvider().call, 'workers-ai': okProvider().call });
-    await trip(r, 'gemini');
+    const r = prod({ nebius: okProvider().call, 'workers-ai': okProvider().call });
+    await trip(r, 'nebius');
     await trip(r, 'workers-ai');
     expect(await body(r)).toEqual({ status: 503, json: { ok: false } });
   });
 
   it('a breaker whose cool-off ended (half-open, one probe allowed) counts as usable', async () => {
-    const r = prod({ gemini: okProvider().call });
-    await trip(r, 'gemini');
+    const r = prod({ nebius: okProvider().call });
+    await trip(r, 'nebius');
     r.clock.t += r.deps.cfg.limits.breakerMs + 1;
     expect(await body(r)).toEqual({ status: 200, json: { ok: true } });
   });
 
   it('local shows the breaker next to ok', async () => {
-    const r = rig({ gemini: okProvider().call });
-    await trip(r, 'gemini');
-    expect(await body(r)).toMatchObject({ status: 503, json: { ok: false, env: 'local', breaker: { gemini: 'open' } } });
+    const r = rig({ nebius: okProvider().call });
+    await trip(r, 'nebius');
+    expect(await body(r)).toMatchObject({ status: 503, json: { ok: false, env: 'local', breaker: { nebius: 'open' } } });
   });
 });
 

@@ -1,0 +1,7 @@
+# prompt: writer-plain v2 (2026-12-21)
+Rewrite each string in plain English for a website.
+- One idea per sentence. At most 15 words per sentence.
+- Keep every token like ⟦N1⟧, ⟦D1⟧, ⟦P1⟧, ⟦T1⟧ exactly, the same number of times.
+- Do not add or remove facts. Do not add warnings or marketing words.
+- Do not use: simply, just, easy.
+Return JSON: {"<key>": "<rewritten>"} for the keys given.

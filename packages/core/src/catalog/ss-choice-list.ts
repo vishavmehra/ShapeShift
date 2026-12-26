@@ -15,8 +15,10 @@
  * The immediate <ul> carries role="list": list-style: none makes Safari drop list semantics.
  * VERIFY IN SCREEN READER: VoiceOver + Safari still announces "list, n items".
  *
- * `items` is set as a property by the renderer: [{ value, label }] with `label` already
- * resolved text (R4: nodes are built with textContent only). `value` (attribute or property)
+ * `items` is set as a property by the renderer: [{ value, label, details? }] with `label` already
+ * resolved text (R4: nodes are built with textContent only). A row with `details` (either mode) is followed by a
+ * native <details> (summary + list), in a div (radio) or the same li (immediate) with the row, so the label stays one
+ * control and Tab reaches the summary after its radio (catalog 0.4.0, design-doc §28: room facts in the lean list). `value` (attribute or property)
  * is the checked radio; "" when none. Native `change` bubbles from the radios; immediate mode
  * fires CustomEvent('ss-choose', { detail: { value }, bubbles: true }) (field-parts.ts).
  *
@@ -44,6 +46,8 @@ export interface ChoiceOption {
   readonly value: string;
   /** Resolved text. */
   readonly label: string;
+  /** A disclosure under a radio row (catalog 0.4.0): resolved summary and lines. Ignored in immediate mode. */
+  readonly details?: { readonly text: string; readonly lines: readonly string[] };
 }
 
 export class SsChoiceList extends HTMLElement {
@@ -140,12 +144,39 @@ export class SsChoiceList extends HTMLElement {
     if (immediate) container.setAttribute('role', 'list'); // keeps list semantics, see header
     const group = this.getAttribute('name') ?? this.#id;
     for (const item of this.#items) {
-      container.append(immediate ? this.#button(item) : this.#radio(item, group));
+      container.append(immediate ? this.#button(item) : this.#row(item, group));
     }
     container.className = 'ss-options';
     this.#options.replaceWith(container);
     this.#options = container;
     this.#check(this.value);
+  }
+
+  /** The radio row; with details, a native disclosure beside it (never inside the label: a control in a label is not allowed). */
+  #row(item: ChoiceOption, group: string): HTMLElement {
+    const label = this.#radio(item, group);
+    const disclosure = this.#disclosure(item);
+    if (disclosure === undefined) return label;
+    const row = document.createElement('div');
+    row.className = 'ss-row';
+    row.append(label, disclosure);
+    return row;
+  }
+
+  /** A row's "More about ..." (native details, text only), or none. The same in both modes: what the plan counts as shown is shown (I6). */
+  #disclosure(item: ChoiceOption): HTMLDetailsElement | undefined {
+    if (item.details === undefined) return undefined;
+    const disclosure = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = item.details.text;
+    const list = document.createElement('ul');
+    for (const line of item.details.lines) {
+      const li = document.createElement('li');
+      li.textContent = line;
+      list.append(li);
+    }
+    disclosure.append(summary, list);
+    return disclosure;
   }
 
   #radio(item: ChoiceOption, group: string): HTMLLabelElement {
@@ -170,7 +201,12 @@ export class SsChoiceList extends HTMLElement {
     button.setAttribute('label', item.label);
     button.setAttribute('full-width', '');
     button.addEventListener('click', () => dispatchChoose(this, item.value));
-    li.append(button);
+    const disclosure = this.#disclosure(item);
+    if (disclosure === undefined) li.append(button);
+    else {
+      li.className = 'ss-row';
+      li.append(button, disclosure);
+    }
     return li;
   }
 }

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Head pointer control proof page</title>
+<link rel="stylesheet" href="/shapeshift/shapeshift.css">
+<style>
+  /* Stands in for the host page: paints the theme colours and spaces its children by the mode gap. */
+  body { margin: 0; background: var(--ss-bg); color: var(--ss-fg); font-family: var(--ss-font); font-size: var(--ss-text-base); line-height: var(--ss-line-height); }
+  main { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ss-gap); padding: var(--ss-gap); }
+  p { margin: 0; max-width: var(--ss-max-line); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Head pointer control proof page</h1>
+  <ss-button label="Book this room" data-ss-action="next"></ss-button>
+  <ss-head-control id="head"></ss-head-control>
+  <ss-dialog-presenter id="presenter"></ss-dialog-presenter>
+</main>
+<script type="module" src="/dist/control.js"></script>
+</body>
+</html>

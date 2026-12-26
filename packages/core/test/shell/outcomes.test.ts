@@ -11,9 +11,7 @@ const bookRuns = (t: TestSite): number => t.engine.actions.ran.filter((r) => r.n
 describe('a declined dialog', () => {
   it('changes nothing for a hold, says so, and the visitor can try again', async () => {
     const t = await makeSite();
-    await t.tap('$flow.continue', { checkIn: '2027-01-20' });
-    await t.tap('$flow.continue', { nights: 2 });
-    await t.tap('$flow.continue', { guests: 1 });
+    await t.tap('$flow.continue', { checkIn: '2027-01-20', nights: 2, guests: 1 });
     await t.tap('$flow.choose', { room: 'garden' });
     t.host.answer = 'decline';
     await t.tap('$flow.hold_room');
@@ -45,8 +43,11 @@ describe('a declined dialog', () => {
 describe('a refusal from the site', () => {
   const refuse = () => ({ ok: false, code: 'HOLD_ENDED', reason: 'The hold ended.' });
 
+  // A code the site has no words for: the generic line (the hotel's own reasons, such as HOLD_ENDED, are tested below).
+  const unmapped = () => ({ ok: false, code: 'NOT_IN_THE_SITES_COPY', reason: 'No.' });
+
   it('does not advance to the result and does not say "booked"', async () => {
-    const t = await makeSite({ behaviour: { book: refuse } });
+    const t = await makeSite({ behaviour: { book: unmapped } });
     await toReview(t);
     await t.tap('$flow.book_room');
     expect(t.at()).not.toBe('result');
@@ -65,10 +66,8 @@ describe('a refusal from the site', () => {
   });
 
   it('a refused read stops the flow too', async () => {
-    const t = await makeSite({ behaviour: { search: () => ({ ok: false, code: 'DATE_RANGE', reason: 'out of range' }) } });
-    await t.tap('$flow.continue', { checkIn: '2027-01-20' });
-    await t.tap('$flow.continue', { nights: 2 });
-    await t.tap('$flow.continue', { guests: 1 });
+    const t = await makeSite({ behaviour: { search: () => ({ ok: false, code: 'NOT_IN_THE_SITES_COPY', reason: 'out of range' }) } });
+    await t.tap('$flow.continue', { checkIn: '2027-01-20', nights: 2, guests: 1 });
     expect(t.at()).toBe('search');
     expect(t.site.store.state().phase).toBe('failed');
     expect(t.surface.status_).toBe(said(t, 'status.failed'));
@@ -105,13 +104,17 @@ describe('an unknown outcome', () => {
   it('is looked up at 3 s, found, and shown as booked without running book_room again', async () => {
     clock();
     const at: number[] = [];
-    const t = await makeSite({ behaviour: { book: lost, findBooking: readTimes(() => ({ found: true, bookingId: 'SB-1234' }), at) } });
+    const t = await makeSite({ behaviour: { book: lost, findBooking: readTimes(() => ({ found: true, bookingId: 'SB-1234', total: 5700, status: 'confirmed' }), at) } });
     const t0 = await bookAndWait(t, () => t.at() === 'result');
     expect(t.at()).toBe('result');
     expect(reads(t)).toBe(1);
     expect(at[0]! - t0).toBeGreaterThanOrEqual(RECONCILE_FIRST_MS);
     expect(at[0]! - t0).toBeLessThan(RECONCILE_FIRST_MS + 1000);
     expect(bookRuns(t)).toBe(1);
+    // The result screen binds $data.book_room.bookingId: a booking the check found is stored as the booking's own output.
+    expect(t.site.data.at('book_room.bookingId')).toBe('SB-1234');
+    expect(t.site.data.at('book_room.total')).toBe(5700); // and what the result screen shows beside it, as the site stored it (D-160)
+    expect(t.site.data.at('book_room.status')).toBe('confirmed');
   });
 
   it('is looked up again at 15 s when the first read finds nothing, then returns to the review', async () => {

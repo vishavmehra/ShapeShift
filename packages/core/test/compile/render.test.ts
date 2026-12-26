@@ -88,7 +88,7 @@ describe('render: a screen with cards and a counted overflow', () => {
     expect(shown?.attrs['data-ss-action']).toBe('choose');
     const items = (t: Tree | undefined) => (t?.props?.['items'] ?? []) as { value: string; title: string; lines: string[]; button: string }[];
     expect(items(shown).map((i) => i.title)).toEqual(['Room 1', 'Room 2', 'Room 3']);
-    expect(items(shown)[0]).toEqual({ value: 'r1', title: 'Room 1', lines: ['₹4,200.00 a night'], button: 'Choose' });
+    expect(items(shown)[0]).toEqual({ value: 'r1', title: 'Room 1', lines: ['₹4,200 a night'], button: 'Choose' });
     expect(details?.attrs).toMatchObject({ text: 'More rooms (2)', count: '2' });
     expect(items(details?.children?.[0]).map((i) => i.title)).toEqual(['Room 4', 'Room 5']);
     expect(status?.tag).toBe('ss-status');
@@ -172,7 +172,7 @@ describe('render: values from data stay data', () => {
     const tree = render(planOf([node({ c: 'ss-heading', level: 1, text: 'review.title' }), review], { step: 'review' }), env);
     const r = tags(tree, 'ss-review')[0];
     const lines = (r?.props?.['groups'] as { lines: { term: string; value: string }[]; changeLabel: string }[])[0];
-    expect(lines?.lines.map((l) => l.value)).toEqual(['Non-refundable', '14 Mar 2027', '₹600.00']);
+    expect(lines?.lines.map((l) => l.value)).toEqual(['Non-refundable', '14 March', '₹600']);
     expect(lines?.changeLabel).toBe('Change');
     expect(r?.attrs['data-ss-change']).toBe('{"stay":"change"}');
   });
@@ -327,7 +327,7 @@ describe('render: booleans, missing values and lists (D-99)', () => {
 
   it('a list item goes through the same path as a string: a locked term from the glossary, a date for the locale', () => {
     const tree = render(room(), envWith({ room: { stepFree: true, shower: 'x', access: ['T.nonRefundable', '2027-03-14'] } }));
-    expect(lineRows(tree).slice(1).map((l) => l.value)).toEqual(['Non-refundable', '14 Mar 2027']);
+    expect(lineRows(tree).slice(1).map((l) => l.value)).toEqual(['Non-refundable', '14 March']);
   });
 
   it('a value named like an Object member is text, never a glossary term', () => {

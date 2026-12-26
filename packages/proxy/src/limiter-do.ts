@@ -8,13 +8,16 @@
 // SQLite-backed class and survives a restart of the Worker.
 // VERIFY IN CLOUDFLARE: the deployed Pages project binds to ss-limiter through script_name in wrangler.toml
 // (env.preview / env.production), and the new_sqlite_classes migration applies on `wrangler deploy`.
-import type { DurableObjectNamespaceLike, DurableObjectStateLike } from './cf-types';
+import type { DurableObjectNamespaceLike, DurableObjectStateLike, LocationHint } from './cf-types';
 import { PROVIDER_IDS } from './config';
 import { LimiterCore, realClock } from './limiter-core';
 import type { Clock, LimiterState } from './limiter-core';
 import type { Limits, LimiterPort, ProviderId } from './types';
 
 const KEY = 'state';
+// T-539: the one object ("global") is created near India and its counters answer every request, so the hint is Asia-Pacific.
+// Only the first creation is placed; an object that already exists keeps its place (see cf-types.ts).
+export const LIMITER_LOCATION_HINT: LocationHint = 'apac';
 const HEX_ID = /^[0-9a-f]{16}$/; // ids reach us pre-hashed; refuse anything else
 const bad = () => new Response(null, { status: 400 });
 // Providers are a closed set, so the per-provider maps in the state stay bounded.
@@ -50,7 +53,7 @@ export class Limiter {
     let out: unknown;
     if (url.pathname === '/begin') {
       if (!HEX_ID.test(String(a['visitor'])) || !HEX_ID.test(String(a['ip']))) return bad();
-      out = await this.core.begin({ visitor: String(a['visitor']), ip: String(a['ip']), limits });
+      out = await this.core.begin({ visitor: String(a['visitor']), ip: String(a['ip']), test: a['test'] === true, limits });
     } else if (url.pathname === '/slot') {
       if (!p) return bad();
       out = await this.core.slot({ provider: p, queueMs: Number(a['queueMs']), limits });
@@ -76,7 +79,7 @@ export class Limiter {
 // Pages Function side: same LimiterPort as the in-memory limiter, over stub.fetch.
 export function doLimiter(ns: DurableObjectNamespaceLike, limits: Limits): LimiterPort {
   const call = async <T>(path: string, body: Record<string, unknown>): Promise<T> => {
-    const stub = ns.get(ns.idFromName('global'));
+    const stub = ns.get(ns.idFromName('global'), { locationHint: LIMITER_LOCATION_HINT });
     const res = await stub.fetch(`https://limiter${path}`, { method: 'POST', body: JSON.stringify({ ...body, limits }) });
     if (!res.ok) throw new Error(`limiter ${path} ${res.status}`);
     return (await res.json()) as T;

@@ -52,10 +52,11 @@ test("the dialog shows every fare line and the real call; only its confirm butto
     assert.deepEqual(dialogDetails(dialog), [
       [label("pickup"), "Harbour Airport"],
       [label("dropoff"), "Seabreeze Hotel"],
-      [label("pickupAt"), "10 February 2027 at 14:30"],
+      [label("pickupAt"), "10 February at 14:30"],
       [label("passengers"), "2 passengers"],
       [label("vehicle"), "Standard car"],
       [label("baseFare"), "₹150"],
+      [label("perKm"), "₹22"],
       [label("distanceFare"), "₹396 (18 km at ₹22 a km)"],
       [label("total"), "₹546"],
       [label("cancellation"), site.backend.helpers.termOf("T.freeCancel1h")],
@@ -188,7 +189,7 @@ test("each dialog action has its own words, and shows the details its contract l
     [label("bookingId"), bookingId],
     [label("pickup"), "Harbour Airport"],
     [label("dropoff"), "Seabreeze Hotel"],
-    [label("pickupAt"), "10 February 2027 at 14:30"],
+    [label("pickupAt"), "10 February at 14:30"],
     [label("cancellation"), site.backend.helpers.termOf("T.freeCancel1h")],
   ]);
   assert.equal(storedState(), before, "building a dialog changed the state");

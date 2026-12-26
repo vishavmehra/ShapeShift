@@ -39,6 +39,12 @@ export interface CopyEntry {
    * a swap of two same-kind tokens (`⟦N1⟧` and `⟦N2⟧`) passes the token check but changes meaning.
    */
   readonly noModel?: boolean;
+  /**
+   * The language of this entry when it is not the table's own: set only by `text/fallback.ts` on an English entry
+   * that stands in for a missing key of another language, so the renderer can mark the part (WCAG 3.1.2). Never
+   * written in a copy file, and a table built from a file never has it.
+   */
+  readonly lang?: string;
 }
 
 export interface CopyTableMeta {
@@ -69,6 +75,8 @@ export type TermId = `T.${string}`;
 
 /** `sites/<site>/glossary.json`. Locked terms render only from here (invariant I4). */
 export interface Glossary {
+  /** Contract version (CLAUDE.md section 4.6, D-162): glossary.schema.json requires exactly 1. */
+  readonly version: 1;
   /** Brand and room names that stay as written. */
   readonly names: Readonly<Record<string, GlossaryStrings>>;
   readonly locked: Readonly<Record<TermId, GlossaryStrings>>;

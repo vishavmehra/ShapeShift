@@ -45,10 +45,16 @@ const SPECS: readonly FixtureSpec[] = [
 
 const DIALOG = 'ss-dialog-presenter > dialog';
 
+/** Opens the dialog and waits until its buttons answer: they ignore presses in the first DIALOG_ARM_MS (NEW-16). */
 async function open(page: Page, request: PlainRequest): Promise<void> {
   await page.evaluate((r) => window.ssFixture.present(r), request);
   await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForFunction(() => document.querySelector('ss-dialog-presenter')?.armed === true);
 }
+
+/** Presses the dialog's own button from the page, in the same task as the call before it (no actionability wait, no delay). */
+const press = (page: Page, which: 'accept' | 'decline'): Promise<void> =>
+  page.evaluate((w) => document.querySelector<HTMLElement>(`ss-dialog-presenter dialog ss-button${w === 'accept' ? '[data-ss-no-dwell]' : ':not([data-ss-no-dwell])'}`)?.click(), which);
 
 const decisions = (page: Page): Promise<string[]> => page.evaluate(() => window.ssFixture.decisions);
 
@@ -537,4 +543,80 @@ test('a review line whose value is false or undefined is refused, and never prin
     const body = (await page.locator('body').textContent()) ?? '';
     expect(body, label).not.toMatch(/\b(false|undefined)\b/);
   }
+});
+
+// ---- NEW-16: the arming window (DIALOG_ARM_MS = 500) -----------------------------------------------------------
+// A tremor or a double tap on "Book this room" must not act on a dialog the visitor has not seen. The same rule is
+// proven on the hotel in tests/fault/fx04-duplicate-tap.spec.ts, and for voice and head in tests/voice and tests/head.
+test.describe('arming window', () => {
+  test('presses on either button in the first moment are ignored, not queued: the dialog stays and nothing resolves', async ({ page }, testInfo) => {
+    await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+    await page.evaluate((r) => {
+      window.ssFixture.present(r);
+      for (const which of ['accept', 'decline', 'accept']) {
+        document.querySelector<HTMLElement>(`ss-dialog-presenter dialog ss-button${which === 'accept' ? '[data-ss-no-dwell]' : ':not([data-ss-no-dwell])'}`)?.click();
+      }
+    }, CONFIRM);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.waitForFunction(() => document.querySelector('ss-dialog-presenter')?.armed === true);
+    await page.waitForTimeout(100); // a queued press would have landed by now
+    expect(await decisions(page)).toEqual([]);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await press(page, 'accept'); // armed now: one press works, once
+    await expectDecisions(page, ['accept']);
+  });
+
+  test('a tap at 200 ms is ignored, a tap at 600 ms works (fake clock: no race)', async ({ page }, testInfo) => {
+    await page.clock.install();
+    await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+    await page.clock.pauseAt(new Date(Date.now() + 60_000));
+    await page.evaluate((r) => window.ssFixture.present(r), CONFIRM);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.clock.runFor(200);
+    await press(page, 'accept');
+    await press(page, 'decline');
+    expect(await decisions(page)).toEqual([]);
+    expect(await page.evaluate(() => document.querySelector('ss-dialog-presenter')?.armed)).toBe(false);
+    await page.clock.runFor(400);
+    expect(await page.evaluate(() => document.querySelector('ss-dialog-presenter')?.armed)).toBe(true);
+    await press(page, 'accept');
+    await expectDecisions(page, ['accept']);
+  });
+
+  test('the window is the same for "No": a decline at 200 ms is ignored too, at 600 ms it works', async ({ page }, testInfo) => {
+    await page.clock.install();
+    await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+    await page.clock.pauseAt(new Date(Date.now() + 60_000));
+    await page.evaluate((r) => window.ssFixture.present(r), CONFIRM);
+    await page.clock.runFor(200);
+    await press(page, 'decline');
+    expect(await decisions(page)).toEqual([]);
+    await page.clock.runFor(400);
+    await press(page, 'decline');
+    await expectDecisions(page, ['decline']);
+  });
+
+  test('a held key is never a press: an auto-repeat keydown on the dialog is cancelled, a first press is not', async ({ page }, testInfo) => {
+    await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+    await open(page, CONFIRM);
+    const cancelled = (repeat: boolean): Promise<boolean> =>
+      page.evaluate((r) => {
+        const target = document.querySelector('ss-dialog-presenter dialog ss-button button') as HTMLElement;
+        const event = new KeyboardEvent('keydown', { key: 'Enter', repeat: r, bubbles: true, cancelable: true });
+        target.dispatchEvent(event);
+        return event.defaultPrevented;
+      }, repeat);
+    expect(await cancelled(true)).toBe(true);
+    expect(await cancelled(false)).toBe(false);
+  });
+
+  test('nothing else changes: no focus change (still the heading), Esc still closes at once, no extra element or attribute', async ({ page }, testInfo) => {
+    await openFixture(page, testInfo, { mode: 'lean', theme: 'light', specs: SPECS });
+    await page.evaluate((r) => window.ssFixture.present(r), CONFIRM);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    expect((await activeInfo(page)).text).toBe('Book this room?'); // the h2, never a button
+    expect(await page.locator('ss-dialog-presenter dialog').evaluate((d) => d.getAttributeNames().sort())).toEqual(['aria-describedby', 'aria-labelledby', 'open']);
+    await page.keyboard.press('Escape'); // not a button press: a refusal is always allowed
+    await expectDecisions(page, ['decline']);
+  });
 });

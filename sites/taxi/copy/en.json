@@ -11,6 +11,9 @@
       "site"
     ]
   },
+  "meta.og.alt": {
+    "text": "A yellow taxi seen from the side."
+  },
   "a11y.skip": {
     "text": "Skip to main content"
   },
@@ -26,12 +29,87 @@
   "nav.assistant": {
     "text": "Ask the assistant"
   },
+  "header.help": {
+    "text": "Help"
+  },
+  "help.title": {
+    "text": "Help"
+  },
+  "help.lede": {
+    "text": "Short answers about booking a ride with ⟦P1⟧.",
+    "params": [
+      "taxis"
+    ]
+  },
+  "help.book.title": {
+    "text": "Book a ride"
+  },
+  "help.book.1": {
+    "text": "Choose where you start and where you are going."
+  },
+  "help.book.2": {
+    "text": "Choose the day, the time and how many passengers."
+  },
+  "help.book.3": {
+    "text": "Check the fare. Every line of the fare is shown before you book."
+  },
+  "help.book.4": {
+    "text": "Book the ride. You get a booking reference."
+  },
+  "help.rules.title": {
+    "text": "Notice and cancelling"
+  },
+  "help.rules.stepFree": {
+    "text": "⟦T1⟧.",
+    "params": [
+      "term"
+    ]
+  },
+  "help.rules.cancel": {
+    "text": "⟦T1⟧.",
+    "params": [
+      "term"
+    ]
+  },
+  "help.wrong.title": {
+    "text": "If something goes wrong"
+  },
+  "help.wrong.text": {
+    "text": "If a page says it could not finish, do not book again. Look up your booking first."
+  },
+  "help.wrong.link": {
+    "text": "Find a booking"
+  },
+  "help.trust.title": {
+    "text": "Ask someone you trust"
+  },
+  "help.trust.text": {
+    "text": "Not sure about something? You can ask someone you trust to look at this with you."
+  },
+  "home.lede.plain": {
+    "text": "Rides between ⟦N1⟧ stops around the harbour. The fare is set by the distance. You see the full price before you book.",
+    "params": [
+      "placeCount"
+    ]
+  },
+  "assistant.note.plain": {
+    "text": "Your messages go to an AI service run for this site. You can add your own AI key in AI model settings. Then your messages go to that provider. The assistant is not given your name or phone number. Do not type them in this chat. The fare page asks for them and does not keep them."
+  },
+  "assistant.greeting.plain": {
+    "text": "I can work out a fare between 2 stops. I can explain the rules and look up a booking. I ask before I book or cancel anything. You enter your name and phone number on the fare page, not here."
+  },
   "footer.fiction": {
     "text": "⟦P1⟧ is a fictional taxi service made for a demonstration. No real rides are booked.",
     "params": [
       "taxis"
     ]
   },
+  "assistant.note.privacy": { "text": "Read the privacy notice." },
+  "footer.nav.label": { "text": "About this site" },
+  "footer.conformance": { "text": "Conformance and evidence" },
+  "footer.accessibility": { "text": "Accessibility statement" },
+  "footer.privacy": { "text": "Privacy" },
+  "footer.licenses": { "text": "Licences and notices" },
   "noscript": {
     "text": "This demonstration needs JavaScript to show fares and book rides. Turn it on, then reload this page."
   },
@@ -134,7 +212,7 @@
     "noModel": true
   },
   "know.title": {
-    "text": "Good to know"
+    "text": "Before you book"
   },
   "know.cancel": {
     "text": "⟦T1⟧.",
@@ -169,6 +247,12 @@
   },
   "know.find.link": {
     "text": "Find a booking"
+  },
+  "know.help": {
+    "text": "If you are not sure how to book, there is a short guide."
+  },
+  "know.help.link": {
+    "text": "Read the help"
   },
   "quote.title": {
     "text": "Your fare"
@@ -451,6 +535,18 @@
   "error.cancel.failed": {
     "text": "We couldn't cancel the ride. Check the booking before you try again."
   },
+  "shaped.title": {
+    "text": "Book your ride in your own way"
+  },
+  "shaped.intro": {
+    "text": "Choose how the booking steps look. Each choice asks the same questions and shows the same fare before you book. The menu above takes you back to the normal pages at any time."
+  },
+  "shaped.status.starting": {
+    "text": "Starting your booking steps."
+  },
+  "shaped.status.unavailable": {
+    "text": "The booking steps could not start. The normal pages still work."
+  },
   "assistant.title": {
     "text": "Ask the assistant"
   },
@@ -458,22 +554,28 @@
     "text": "The assistant can work out a fare, explain the rules and look up a booking. It asks you before it books or cancels a ride."
   },
   "assistant.note": {
-    "text": "Your messages go to an AI service, either the one run for this site or the provider whose key you add in the assistant's settings. The assistant is not given your name or phone number. Do not type them in this chat. The fare page asks for them and does not keep them."
+    "text": "Your messages go to an AI service, either the one run for this site or the provider whose key you add in AI model settings. The assistant is not given your name or phone number. Do not type them in this chat. The fare page asks for them and does not keep them."
   },
   "assistant.status.loading": {
     "text": "Connecting the assistant. If this message stays, the assistant could not load. You can still use the page directly."
   },
   "assistant.status.needsKey": {
-    "text": "The assistant needs an AI key to answer. Add yours in the assistant's settings, or use the page directly."
+    "text": "The assistant needs an AI key to answer. Add yours in AI model settings, or use the page directly."
   },
   "assistant.status.ready": {
     "text": "The assistant is connected to this page."
+  },
+  "assistant.status.applied": {
+    "text": "Your AI settings are saved in this tab. The assistant is connected to this page."
+  },
+  "assistant.settings.summary": {
+    "text": "AI model settings"
   },
   "assistant.status.failed": {
     "text": "The assistant could not load. You can still use the page directly."
   },
   "assistant.greeting": {
-    "text": "I can work out a fare between two stops, explain the rules and look up a booking. I ask before I book or cancel anything. You enter your name and phone number on the fare page, not here."
+    "text": "I can work out a fare between 2 stops, explain the rules and look up a booking. I ask before I book or cancel anything. You enter your name and phone number on the fare page, not here."
   },
   "assistant.bundle": {
     "text": "Nothing ran. \"⟦P1⟧\" needs its own confirmation, so ask the assistant to do that on its own.",
@@ -616,5 +718,142 @@
   },
   "reason.DECLINED": {
     "text": "The visitor chose not to do this. Nothing changed."
+  },
+  "status.reason.VALIDATION": { "text": "That did not go through. Check your answers, then try again." },
+  "status.reason.PLACE_UNKNOWN": { "text": "That stop is no longer listed. Go back and choose a stop." },
+  "status.reason.SAME_PLACE": { "text": "Pickup and drop-off are the same stop. Choose a different drop-off." },
+  "status.reason.DATE_RANGE": { "text": "That pickup day is not available. Choose another day." },
+  "status.reason.TOO_SOON": { "text": "That pickup time is too soon. Choose a later time." },
+  "status.reason.TOO_SOON_STEP_FREE": { "text": "A wheelchair-accessible vehicle needs more notice. Choose a later time." },
+  "status.reason.QUOTE_CHANGED": { "text": "The ride or the fare changed, so nothing was booked. Go back and check them." },
+  "status.reason.QUOTE_USED": { "text": "That fare was already used for a booking. Nothing more was booked." },
+  "status.reason.DETAILS_INVALID": { "text": "Your name or phone number is missing. Go back, enter them, then try again." },
+  "status.reason.BOOKING_UNKNOWN": { "text": "We could not find a booking with that reference. Check it and try again." },
+  "status.reason.ALREADY_CANCELLED": { "text": "That booking is already cancelled." },
+  "status.reason.CANCEL_TOO_LATE": { "text": "Free cancellation has ended, so this booking cannot be cancelled here." },
+  "conv.suggest.review": { "text": "Check your booking" },
+  "conv.suggest.choose_pickup": { "text": "Choose a pickup" },
+  "flow.book_ride.title": {
+    "text": "Book a ride"
+  },
+  "step.choose_pickup.title": {
+    "text": "Where do we pick you up?"
+  },
+  "step.choose_dropoff.title": {
+    "text": "Where are you going?"
+  },
+  "step.ask_pickupDate.title": {
+    "text": "Which day do you need the ride?"
+  },
+  "step.ask_pickupDate.title.plain": {
+    "text": "Which day?"
+  },
+  "step.ask_pickupTime.title": {
+    "text": "What time should we pick you up?"
+  },
+  "step.ask_pickupTime.title.plain": {
+    "text": "What time?"
+  },
+  "step.ask_passengers.title": {
+    "text": "How many people are travelling?"
+  },
+  "step.ask_passengers.title.plain": {
+    "text": "How many people?"
+  },
+  "step.ask_details.title": {
+    "text": "Your name and phone number"
+  },
+  "step.review.title": {
+    "text": "Check your ride"
+  },
+  "result.title": {
+    "text": "Ride booked",
+    "noModel": true
+  },
+  "step.place.row": {
+    "text": "⟦P1⟧",
+    "params": [
+      "name"
+    ],
+    "noModel": true
+  },
+  "step.place.more": {
+    "text": "More stops (⟦N1⟧)",
+    "params": [
+      "count"
+    ]
+  },
+  "action.place.choose.label": {
+    "text": "Choose ⟦P1⟧",
+    "params": [
+      "name"
+    ],
+    "boundTo": "choose"
+  },
+  "action.fare.label": {
+    "text": "Show the fare",
+    "boundTo": "continue"
+  },
+  "action.review.label": {
+    "text": "Check your ride",
+    "boundTo": "continue"
+  },
+  "action.book_ride.commit": {
+    "text": "Book this ride",
+    "boundTo": "book_ride",
+    "noModel": true
+  },
+  "review.group.ride": {
+    "text": "Your ride",
+    "noModel": true
+  },
+  "review.group.fare": {
+    "text": "The fare",
+    "noModel": true
+  },
+  "review.group.passenger": {
+    "text": "Your details",
+    "noModel": true
+  },
+  "review.total": {
+    "text": "Total: ⟦N1⟧",
+    "params": [
+      "total"
+    ],
+    "noModel": true
+  },
+  "result.ref": {
+    "text": "Your reference is ⟦P1⟧.",
+    "params": [
+      "bookingId"
+    ],
+    "noModel": true
+  },
+  "result.ref.plain": {
+    "text": "Reference: ⟦P1⟧",
+    "params": [
+      "bookingId"
+    ],
+    "noModel": true
+  },
+  "result.status": {
+    "text": "Status: ⟦P1⟧",
+    "params": [
+      "status"
+    ],
+    "noModel": true
+  },
+  "assistant.label.pickupTime": {
+    "text": "Time"
+  },
+  "assistant.label.perKm": {
+    "text": "Rate per km",
+    "noModel": true
+  },
+  "assistant.label.passengerName": {
+    "text": "Name"
+  },
+  "assistant.label.passengerPhone": {
+    "text": "Phone"
   }
 }

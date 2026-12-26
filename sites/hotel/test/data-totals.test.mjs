@@ -65,7 +65,7 @@ test("book_room totals equal the quoted totals", () => {
     for (const nights of [1, 2, 7, 14]) {
       const stay = { room: id, checkIn: "2027-05-10", nights, guests: max };
       const { holdId } = backend.actions.hold_room(stay);
-      const out = backend.actions.book_room({ holdId, ...stay }, { guestName: "A B", guestEmail: "a@b.co" });
+      const out = backend.actions.book_room({ holdId, ...stay }, { guestName: "A B", guestEmail: "a@example.com" });
       assert.equal(out.total, nights * price + fee, `${id} ${nights}`);
       n += 1;
     }

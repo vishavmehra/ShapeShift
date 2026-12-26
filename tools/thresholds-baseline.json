@@ -1,0 +1,14 @@
+{
+  "about": "R9 ratchet for tools/check-thresholds.mjs. `fixed` is not tunable (a unit or a protocol size), with the reason. `owed` is a tunable that should move to packages/core/src/config/thresholds.ts and docs/config-and-thresholds.md; the list only shrinks.",
+  "fixed": {
+    "packages/core/src/layout/cache.ts:DAY_MS": "milliseconds in a day, a unit; the tunable is PLAN_CACHE_DAYS in thresholds.ts"
+  },
+  "owed": {
+    "packages/core/src/input/controls/calibration-mark.ts:RING_PX": "mark ring size; owner: input/controls",
+    "packages/core/src/input/controls/calibration-mark.ts:DOT_PX": "mark dot size; owner: input/controls",
+    "packages/core/src/input/controls/calibration-mark.ts:BORDER_PX": "mark border width; owner: input/controls",
+    "packages/core/src/input/head/ring.ts:DOT_PX": "head pointer dot size; same sizes as calibration-mark.ts, one pair of constants would do; owner: input/head",
+    "packages/core/src/input/head/ring.ts:RING_PX": "head pointer ring size; owner: input/head",
+    "packages/core/src/ports/consent-port.ts:RUNTIME_CARD_CHARS": "longest peer request shown on a card (140); owner: ports"
+  }
+}

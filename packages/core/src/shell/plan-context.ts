@@ -55,18 +55,28 @@ export function numericFields(b: PlanBasis): ReadonlySet<string> {
   return out;
 }
 
+/** The collect fields whose value lives in the vault: the only fields a `$vault.<field>` review line may show (I2, D-111). */
+export const vaultFieldsOf = (graph: FlowGraph): ReadonlySet<string> =>
+  new Set(graph.steps.flatMap((s) => (s.kind === 'collect' ? s.fields.flatMap((f) => ('vault' in f ? [f.name] : [])) : [])));
+
+/**
+ * `leadsInto` is for a page that stands in for the steps between it and a write (the lean room page, D-156): the
+ * page then belongs to the step that owns the write's button, as the info screen before the hold does (I3 is
+ * unchanged: it still asks that the screen belong to the step that leads into the write).
+ */
 export function planContextFor(
   step: FlowStep,
   originalFields: readonly string[],
   b: PlanBasis,
   pages: PlanContext['pages'],
   review?: PlanContext['review'],
+  leadsInto?: FlowStep,
 ): PlanContext {
   const t = targets(b);
-  const next = 'next' in step ? b.graph.steps.find((s) => s.id === step.next) : undefined;
+  const next = leadsInto ?? ('next' in step ? b.graph.steps.find((s) => s.id === step.next) : undefined);
   return {
     catalog: b.catalog,
-    bindings: { actions: t.actions, intents: FLOW_INTENTS, targets: t.map },
+    bindings: { actions: t.actions, intents: FLOW_INTENTS, targets: t.map, vaultFields: vaultFieldsOf(b.graph) },
     commitment: {
       step,
       ...(next ? { next } : {}),

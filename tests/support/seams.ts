@@ -5,6 +5,7 @@
  */
 import { expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import { waitDialogArmed } from './armed';
 import { MODEL_PATH, sse } from './assistant';
 import { TODAY } from './hotel';
 
@@ -65,9 +66,11 @@ export interface Engine {
 }
 export interface Outcome {
   receipt: { status: string; code?: string; output?: Record<string, unknown> };
+  /** The outcome of the undo that ran first (D-91), when there was one. */
+  first?: Outcome;
 }
 export interface Ports {
-  runDirect(action: string, args: object): Promise<Outcome>;
+  runDirect(action: string, args: object, slyData?: object, first?: { action: string; args: object }): Promise<Outcome>;
   turn: { run(text: string): Promise<{ status: string }> };
   confirmWrite?: unknown;
   detach(): void;
@@ -104,6 +107,38 @@ export async function openSeams(page: Page, path = SEAMS_PATH): Promise<string[]
   return errors;
 }
 
+/** The four writes the hotel's front agent no longer has (D-158). */
+const HOTEL_WRITES = ['hold_room', 'release_hold', 'extend_hold', 'book_room'];
+
+interface NetworkAgent {
+  name: string;
+  tools?: string[];
+  toolbox?: string;
+}
+
+/**
+ * Call before openSeams. D-158 took hold_room, release_hold, extend_hold and book_room out of the hotel's manifest (actions.agentTools) and out of the
+ * front agent's tool list in its network file, so the runtime answers a model's `website_hold_room` with "Error: unknown tool". The specs that call this
+ * prove what the PORTS do when a model does ask for a write (one dialog, D-47; the runtime confirms only the irreversible action), a path the taxi's
+ * dispatcher still has (prompts.md section 4). So this page's copies of those two files list the four writes again. Only this page's responses
+ * change: the hotel's own files and the runtime stay as they are.
+ */
+export async function modelMayWrite(page: Page): Promise<void> {
+  await page.route('**/agent-manifest.json', async (route) => {
+    const response = await route.fetch();
+    const manifest = (await response.json()) as { actions?: { agentTools?: string[] } };
+    const tools = manifest.actions?.agentTools ?? [];
+    await route.fulfill({ response, json: { ...manifest, actions: { ...manifest.actions, agentTools: [...new Set([...tools, ...HOTEL_WRITES])] } } });
+  });
+  await page.route('**/seabreeze_hotel.network.json', async (route) => {
+    const response = await route.fetch();
+    const network = (await response.json()) as { tools: NetworkAgent[] };
+    const names = HOTEL_WRITES.map((write) => `website_${write}`);
+    const tools = network.tools.map((agent) => (agent.name === 'seabreeze_assistant' ? { ...agent, tools: [...(agent.tools ?? []), ...names] } : agent));
+    await route.fulfill({ response, json: { ...network, tools: [...tools, ...names.map((name) => ({ name, toolbox: name }))] } });
+  });
+}
+
 /** The dialog SHAPESHIFT shows (<ss-dialog-presenter>), found by role and name. */
 export const dialog = (page: Page, name: string): Locator => page.getByRole('dialog', { name });
 
@@ -111,6 +146,7 @@ export const dialog = (page: Page, name: string): Locator => page.getByRole('dia
 export async function answer(page: Page, name: string, button: string): Promise<void> {
   const box = dialog(page, name);
   await expect(box).toBeVisible();
+  await waitDialogArmed(page); // the buttons ignore presses for DIALOG_ARM_MS (NEW-16)
   await box.getByRole('button', { name: button, exact: true }).click();
 }
 

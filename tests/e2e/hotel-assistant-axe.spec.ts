@@ -7,8 +7,8 @@
  */
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { expectAxeClean, forcedColorsActive } from '../support/a11y';
-import { ask, noProxy, openAssistant, stubModel } from '../support/assistant';
+import { expectAxeClean, expectAxeCleanWithin, forcedColorsActive } from '../support/a11y';
+import { ask, noProxy, openAssistant, stubModel, stubWriteProposal } from '../support/assistant';
 import { STAY, TODAY } from '../support/hotel';
 
 const CONDITIONS = [
@@ -17,8 +17,10 @@ const CONDITIONS = [
   { name: 'forced-colors', use: { forcedColors: 'active' } },
 ] as const;
 
+// D-158: a write is never a tool of the Concierge; a model can only propose a button, and the site declines it.
 const HOLD = {
-  tool: 'hold_room',
+  action: 'hold_room',
+  label: 'Hold the room',
   args: { room: 'garden', checkIn: STAY.checkIn, nights: Number(STAY.nights), guests: Number(STAY.guests) },
 };
 
@@ -48,12 +50,14 @@ const STATES: State[] = [
     },
   },
   {
-    name: 'the hold dialog open',
+    name: 'a write proposed in chat, declined with the pointer to the booking steps',
     reach: async (page) => {
-      await stubModel(page, [HOLD]);
+      await stubWriteProposal(page, HOLD);
       await openAssistant(page);
       await ask(page, 'Hold the garden room for two nights from 14 March');
-      await expect(page.getByRole('dialog', { name: 'Hold this room?' })).toBeVisible();
+      await page.getByRole('button', { name: HOLD.label }).click();
+      await expect(page.getByText('This chat cannot hold or book a room.')).toBeVisible();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
     },
   },
   {
@@ -89,3 +93,33 @@ for (const condition of CONDITIONS) {
     }
   });
 }
+
+// The panel's warning after "Save and start" with no key. We own its CSS (sites/*/css, under #agent-app),
+// so findings inside the settings panel are asserted here and not tagged "[runtime UI]": the warning's contrast
+// in dark (`#agent-app .ns-hint.warn`), the status role, and the aria-describedby link on the key field.
+test.describe('assistant: key error shown [dark]', () => {
+  test.use({ colorScheme: 'dark' });
+
+  async function showKeyError(page: Page): Promise<void> {
+    await page.clock.setFixedTime(TODAY);
+    await openAssistant(page);
+    await page.getByText('⚙ AI model settings').click();
+    await page.getByRole('button', { name: 'Save and start' }).click(); // empty key: the panel warns and stays
+    await expect(page.getByText(/API key is required/)).toBeVisible();
+  }
+
+  test('the warning in the settings panel passes axe, contrast included', async ({ page }) => {
+    await showKeyError(page);
+    await expectAxeCleanWithin(page, '.ns-settings', 'key error shown [dark]');
+  });
+
+  test('the warning is a status, and the key field is described by it while it shows', async ({ page }) => {
+    await showKeyError(page);
+    await expect(page.getByRole('status').filter({ hasText: /API key is required/ })).toBeVisible();
+    const key = page.getByLabel(/^API key/);
+    const described = await key.getAttribute('aria-describedby');
+    expect(described, 'the key field points at the warning').toBeTruthy();
+    const text = await page.evaluate((ids) => ids.split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' '), described ?? '');
+    expect(text).toMatch(/API key is required/);
+  });
+});

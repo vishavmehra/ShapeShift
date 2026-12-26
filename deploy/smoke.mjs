@@ -3,7 +3,11 @@
 //   node deploy/smoke.mjs <site>                 files, headers, health, origin and session checks (no model call)
 //   node deploy/smoke.mjs <site> --chat          plus one real chat round trip (one provider call)
 //   node deploy/smoke.mjs <site> --ratelimit     plus up to MAX_TRIES real chat calls, to see the first 429 (spends provider calls)
-//   node deploy/smoke.mjs --llm-only --base https://listing-byme.vercel.app [--chat] [--ratelimit]
+//   node deploy/smoke.mjs <site> --stage1        what the judges' Stage 1 does: health 200 {"ok":true} (also means the daily cap is not spent), the
+//                                                 FIRST PAGE response sets ss_sid, then one real chat with that cookie from the listed origin (one provider call)
+//                                                 and the public side (deploy/stage1-checks.mjs, no model call): ACAO on the six public files, a CSP with Trusted Types, no
+//                                                 Cloudflare bot challenge, the .json network, a pinned runtime file, the assistant mount. Needs the site folder (sites/<site>)
+//   node deploy/smoke.mjs --llm-only --base https://shapeshift-listing.vercel.app [--chat] [--ratelimit]
 //                                                 only the /llm/v1 checks, for the listing relay (no staged site to compare)
 //   --base <url> overrides the production origin of <site> (sites/steward/data/peers.json).
 //   --origin <url> is the Origin header the chat and session calls send (default: the base). Only for a rehearsal on localhost,
@@ -16,6 +20,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isTextFile, prodOrigins } from '../tools/lib/dev-origins.mjs';
 import { DEV_ORIGIN, expectedHeaders, isRuntimeFile, parseHeaders, urlPath, walk } from './lib.mjs';
+import { runStage1Public } from './stage1-checks.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_TRIES = 12; // the per-visitor limit is 6 a minute by default (env.template.md section 2); 12 tries find it with room to spare
@@ -149,9 +154,24 @@ async function checkRate() {
   result(false, `rate limit: no 429 in ${MAX_TRIES} calls`);
 }
 
+// Stage 1 (competition-rules.md 12D1): a fresh browser has no cookie, so ss_sid must come from the first PAGE response (a Pages site) or
+// from POST /session (the relay), and the page's first POST must then answer 200, not 401 (no cookie), 403 (origin not listed) or 429 (cap).
+async function checkStage1(fallback) {
+  let ck = fallback;
+  if (!llmOnly) {
+    const page = await fetch(`${base}/`, { headers: { Accept: 'text/html' }, redirect: 'manual' });
+    const set = page.headers.getSetCookie().find((c) => c.startsWith('ss_sid=')) ?? '';
+    result(page.status === 200 && set !== '', 'stage 1: the first page response sets ss_sid, before any POST', `status ${page.status}, cookie ${set ? 'yes' : 'no'}`);
+    ck = set.split(';')[0];
+  }
+  if (!llmOnly) await runStage1Public({ base, site, root: ROOT, result });
+  await checkChat(ck); // one real call, from the listed origin: 401 = no cookie, 403 = origin not listed, 429 = cap or visitor limit
+}
+
 if (!llmOnly) await checkFiles();
 const cookie = await checkLlm();
-if (flag('--chat')) await checkChat(cookie);
+if (flag('--stage1')) await checkStage1(cookie);
+else if (flag('--chat')) await checkChat(cookie);
 if (flag('--ratelimit')) await checkRate();
 console.log(failures === 0 ? `smoke: PASS (${base})` : `smoke: ${failures} FAILED (${base})`);
 process.exit(failures === 0 ? 0 : 1);

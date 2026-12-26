@@ -1,0 +1,56 @@
+/*
+ * ss-calibrate: the optional pointing check. Tokens only (tokens.css). The field is framed with an outline,
+ * not a border, so its inside starts at the pointer's own zero and a tap's distance is measured true.
+ * The target is a ring with a solid centre: a shape and a weight, never colour alone, so it reads in forced
+ * colours. Nothing animates: a target is replaced, never moved or faded (prefers-reduced-motion needs nothing).
+ */
+ss-calibrate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap);
+}
+
+ss-calibrate [hidden] {
+  display: none;
+}
+
+.ss-calibrate-lead,
+.ss-calibrate-progress {
+  margin: 0;
+  max-inline-size: var(--ss-max-line);
+  overflow-wrap: anywhere;
+}
+
+.ss-calibrate-run {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap);
+}
+
+.ss-calibrate-field {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: 100%;
+  outline: calc(var(--ss-border-width) * 2) solid var(--ss-border);
+  outline-offset: calc(var(--ss-border-width) * -2);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
+
+.ss-calibrate-field:focus-visible {
+  outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+  outline-offset: var(--ss-focus-ring);
+}
+
+.ss-calibrate-target {
+  position: absolute;
+  box-sizing: border-box;
+  border: calc(var(--ss-border-width) * 4) solid var(--ss-fg);
+  border-radius: 50%;
+  background: var(--ss-accent);
+  pointer-events: none;
+}

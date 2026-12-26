@@ -88,15 +88,21 @@ test("every page, with and without .html, and the home page get the one page pol
   assert.equal(policies.size, 1, "pages differ in their policy");
 });
 
+/** D-26, D-150, D-151, D-154 (the same as the hotel's): the pages that can mount the engine run WebAssembly (MediaPipe, ONNX Runtime)
+ * and start the head and voice chunks through two more Trusted Types policies. The bridge page runs no engine and keeps the original two. */
+const WASM = "'wasm-unsafe-eval'";
+const INPUT_POLICIES = ["ss-head", "ss-voice"];
+const policyNames = (path) => (path.startsWith("/bridge/") ? ["agentify-website", AUDIT_POLICY] : ["agentify-website", AUDIT_POLICY, ...INPUT_POLICIES]);
+
 test("the page policy fits the runtime and names no other origin", () => {
   const policy = csp("/");
   const directives = new Map(policy.split(";").map((part) => part.trim().split(/\s+/)).map(([name, ...sources]) => [name, sources]));
   // The runtime's own Trusted Types policy name (runtime/trusted-types.js, read only).
   const runtimeName = readText("runtime/trusted-types.js").match(/createPolicy\("([^"]+)"/)?.[1];
   assert.equal(runtimeName, "agentify-website");
-  assert.deepEqual(directives.get("trusted-types"), [runtimeName, AUDIT_POLICY]);
+  assert.deepEqual(directives.get("trusted-types"), [runtimeName, AUDIT_POLICY, ...INPUT_POLICIES]);
   assert.deepEqual(directives.get("require-trusted-types-for"), ["'script'"]);
-  assert.deepEqual(directives.get("script-src"), ["'self'"], "no inline or eval script");
+  assert.deepEqual(directives.get("script-src"), ["'self'", WASM], "no inline or eval script; WebAssembly only for the input chunks");
   assert.deepEqual(directives.get("worker-src"), ["'self'"], "the sandbox worker starts from this origin");
   // D-104a: exactly the seven BYOK provider origins the runtime sends a key or Connect sign-in to, and no other.
   assert.deepEqual(directives.get("connect-src"), ["'self'", ...BYOK_ORIGINS], "/llm/v1 is same-origin; the rest are BYOK providers");
@@ -105,7 +111,7 @@ test("the page policy fits the runtime and names no other origin", () => {
   // ui.js builds a <style> element and style="" attributes, so styles need unsafe-inline, nothing else.
   assert.deepEqual(directives.get("style-src"), ["'self'", "'unsafe-inline'"]);
   assert.deepEqual(policy.match(/https?:\/\/[^\s;]+/g), BYOK_ORIGINS, "an origin other than the BYOK providers is allowed");
-  assert.doesNotMatch(policy, /\*|unsafe-eval/, "a wildcard or eval is allowed");
+  assert.doesNotMatch(policy, /\*|(?<!wasm-)unsafe-eval/, "a wildcard or eval is allowed");
   assert.deepEqual(directives.get("frame-src"), ["'self'"], "no peer is framed from the taxi service's pages");
   assert.deepEqual(directives.get("img-src"), ["'self'", "data:"]);
 });
@@ -118,12 +124,12 @@ test("every rule that enforces Trusted Types lists the runtime's policy and the 
   assert.ok(enforcing.length >= 5, `only ${enforcing.length} rules enforce Trusted Types`);
   for (const rule of enforcing) {
     const names = rule.headers.get("content-security-policy").match(/trusted-types ([^;]+)/)?.[1].trim().split(/\s+/);
-    assert.deepEqual(names, ["agentify-website", AUDIT_POLICY], `${rule.path} lists ${names}`);
+    assert.deepEqual(names, policyNames(rule.path), `${rule.path} lists ${names}`);
   }
 });
 
-test("the pages turn the camera and microphone off, and the bridge sets no Permissions-Policy", () => {
-  for (const url of pageUrls) assert.deepEqual(headersOf(url).get("permissions-policy"), ["camera=(), microphone=()"], url);
+test("the pages allow the camera and microphone for their own origin only (D-150, D-151), and the bridge sets no Permissions-Policy", () => {
+  for (const url of pageUrls) assert.deepEqual(headersOf(url).get("permissions-policy"), ["camera=(self), microphone=(self)"], url);
   assert.equal(headersOf("/bridge/action-bridge.html").has("permissions-policy"), false);
 });
 
@@ -159,4 +165,16 @@ test("CORS is open on the public discovery files and nowhere else", () => {
   }
   for (const url of DISCOVERY) assert.ok(urls.includes(url), `${url} is not a file of the site`);
   assert.equal(headersOf("/data/taxi.json").has("access-control-allow-origin"), false);
+});
+
+// docs/performance.md 9D (T-745's sibling, PF-25-taxi): the plans and attestations may be five minutes old; the engine files are
+// revalidated on every visit; no page gets a Cache-Control rule (Cloudflare Pages' own default revalidates it).
+test("caching: attest/ is public for five minutes, shapeshift/ is revalidated, and no page has a cache rule", () => {
+  const attest = urls.filter((url) => url.startsWith("/attest/"));
+  assert.ok(attest.length >= 2, "the taxi ships plans: attest/build.json and attest/plans.json");
+  for (const url of attest) assert.deepEqual(headersOf(url).get("cache-control"), ["public, max-age=300"], url);
+  const engine = urls.filter((url) => url.startsWith("/shapeshift/"));
+  assert.ok(engine.length > 0, "the engine folder is there");
+  for (const url of engine) assert.deepEqual(headersOf(url).get("cache-control"), ["no-cache"], url);
+  for (const url of pageUrls) assert.equal(headersOf(url).has("cache-control"), false, `${url}: a page has no Cache-Control rule`);
 });

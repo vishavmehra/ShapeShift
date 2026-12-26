@@ -107,12 +107,23 @@ test("source files stay within the size limits (CLAUDE 4.4: 300 soft, 450 hard)"
   }
 });
 
-test("the front agent is told it has no clock and takes dates from get_policies (D-44)", () => {
+test("the front agent is told it has no clock and gets dates from rates_desk, which reads get_policies (D-44, D-106)", () => {
   const manifest = readJson("agent-manifest.json");
-  assert.equal(manifest.actions.agentTools.length, 9);
+  // D-158: the model's tools are the five reads. Hold, extend, release and book are not agent tools.
+  assert.deepEqual([...manifest.actions.agentTools].sort(), ["find_booking", "get_policies", "get_room_details", "quote_stay", "search_rooms"]);
   assert.ok(manifest.actions.agentTools.includes("get_policies"));
   const network = JSON.stringify(readJson("seabreeze_hotel.network.json"));
-  assert.match(network, /You have no clock: take today's date and the bookable dates from website_get_policies/);
+  assert.match(network, /You have no clock: ask rates_desk for today's date and the bookable dates/);
+  assert.match(network, /website_get_policies gives times, whether tax is included, today's date and the first and last check-in dates/);
+});
+
+test("BYOK (D-104, D-105): the manifest names hosted Otari as the key router and keeps the site's own router as default", () => {
+  const manifest = readJson("agent-manifest.json");
+  assert.equal(manifest.llm_router.byok_router, "https://api.otari.ai/api/v1");
+  assert.equal(manifest.llm_router.base_url, "/llm/v1");
+  assert.equal(manifest.llm_router.publisher_funded, true);
+  assert.equal(manifest.deployment.direct_byok, true);
+  assert.match(readText("index.html"), /data-ns-slot="settings"/, "the runtime's key settings have no place on the home page");
 });
 
 test("the flow titles the flow file names exist in the copy table and match the page headings", () => {

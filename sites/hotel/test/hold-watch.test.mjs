@@ -147,3 +147,38 @@ test("one minute left says minute, not minutes", async (t) => {
   later(0);
   assert.equal(status.textContent, "Your room is held for 1 more minute. Choose More time to keep it.");
 });
+
+test("More time on a hold that is already gone takes the same end path as the clock: message, way out, focus handed over (a11y S3)", async (t) => {
+  t.after(() => mock.timers.reset());
+  mock.timers.enable({ apis: ["setInterval"] });
+  const { site, held } = await startedHold();
+  const { doc, status, more, again, out } = block();
+  watchHold(site, held, pageSync(site));
+  clock.now = Date.parse(held.expiresAt) - site.hotel.holdWarnSeconds * 1000;
+  later(0);
+  assert.equal(more.hidden, false);
+  // D-108: the page's own button calls extend_hold with no dialog in between; the click is the consent.
+  site.actions.extend_hold = () => { throw new Error("HOLD_ENDED"); };
+  doc.activeElement = more;
+  const where = [];
+  out.focus = () => where.push({ againHiddenThen: again.hidden });
+  more.dispatch("click");
+  assert.equal(status.textContent, "Your hold on this room has ended.");
+  assert.equal(again.hidden, false);
+  assert.equal(more.hidden, true, "a button that cannot work is not left on the page");
+  assert.deepEqual(where, [{ againHiddenThen: false }], "focus went to the way out before the button went");
+});
+
+test("coming back to a tab re-reads the clock at once, so a late timer does not hide the end (a11y S3)", async (t) => {
+  t.after(() => mock.timers.reset());
+  mock.timers.enable({ apis: ["setInterval"] });
+  const { site, held } = await startedHold();
+  const { doc, status, again } = block();
+  doc.visibilityState = "visible";
+  watchHold(site, held, pageSync(site));
+  clock.now = Date.parse(held.expiresAt) + 1;
+  assert.equal(status.textContent, "", "no timer has fired yet");
+  doc.body.dispatch("visibilitychange");
+  assert.equal(status.textContent, "Your hold on this room has ended.");
+  assert.equal(again.hidden, false);
+});

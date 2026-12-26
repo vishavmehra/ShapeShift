@@ -60,12 +60,13 @@ describe('showFieldErrors', () => {
 });
 
 describe('commit with errors', () => {
-  function setup(opts: { summary: boolean }) {
+  function setup(opts: { summary: boolean; button?: { focus: () => void } }) {
     const h1 = { focus: vi.fn(), hasAttribute: () => true, setAttribute: vi.fn(), addEventListener: vi.fn() };
     const summary = new FakeSummary();
     const field = new FakeField('f');
+    const base = fakeRoot({ guestName: field }, opts.summary ? summary : undefined);
     const inner = {
-      ...fakeRoot({ guestName: field }, opts.summary ? summary : undefined),
+      querySelector: (sel: string) => (sel === 'ss-button[data-ss-action="extend"] button' ? (opts.button ?? null) : base.querySelector(sel)),
       querySelectorAll: (sel: string) => (sel === 'h1' ? [h1] : []),
     };
     const screen = { root: inner, heading: { querySelectorAll: (sel: string) => (sel === 'h1' ? [h1] : []) }, status: {} } as unknown as MountedScreen;
@@ -92,5 +93,49 @@ describe('commit with errors', () => {
     const t = setup({ summary: false });
     t.committer.commit(t.screen, 1, [{ field: 'guestName', text: 'Enter your name.' }]);
     expect(t.h1.focus).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('commit that keeps focus on a control (More time, D-145b)', () => {
+  const setupWith = (button: { focus: () => void } | undefined) => {
+    const h1 = { focus: vi.fn(), hasAttribute: () => true, setAttribute: vi.fn(), addEventListener: vi.fn() };
+    const inner = {
+      querySelector: (sel: string) => (sel === 'ss-button[data-ss-action="extend"] button' ? (button ?? null) : null),
+      querySelectorAll: (sel: string) => (sel === 'h1' ? [h1] : []),
+    };
+    const screen = { root: inner, heading: { querySelectorAll: (sel: string) => (sel === 'h1' ? [h1] : []) }, status: {} } as unknown as MountedScreen;
+    const target = { childNodes: [], hidden: true, replaceChildren: vi.fn() };
+    const committer = createCommitter({ root: target as unknown as HTMLElement, original: { hidden: false, querySelector: () => null } as unknown as HTMLElement });
+    return { committer, screen, h1 };
+  };
+
+  it('focus goes to the control bound to that action, not to the h1', () => {
+    const button = { focus: vi.fn() };
+    const t = setupWith(button);
+    expect(t.committer.commit(t.screen, 1, undefined, 'extend')).toBe('committed');
+    expect(button.focus).toHaveBeenCalledTimes(1);
+    expect(t.h1.focus).not.toHaveBeenCalled();
+  });
+
+  it('the control is gone from the new screen: focus falls back to the h1, so it is never lost', () => {
+    const t = setupWith(undefined);
+    t.committer.commit(t.screen, 1, undefined, 'extend');
+    expect(t.h1.focus).toHaveBeenCalledTimes(1);
+  });
+
+  it('without the option nothing changes: the h1 takes focus', () => {
+    const button = { focus: vi.fn() };
+    const t = setupWith(button);
+    t.committer.commit(t.screen, 1);
+    expect(button.focus).not.toHaveBeenCalled();
+    expect(t.h1.focus).toHaveBeenCalledTimes(1);
+  });
+
+  it('a stale generation touches nothing', () => {
+    const button = { focus: vi.fn() };
+    const t = setupWith(button);
+    t.committer.commit(t.screen, 2);
+    expect(t.committer.commit(t.screen, 1, undefined, 'extend')).toBe('stale');
+    expect(button.focus).not.toHaveBeenCalled();
   });
 });

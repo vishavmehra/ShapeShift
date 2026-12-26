@@ -57,7 +57,7 @@ describe('a press the bus refuses', () => {
   });
 
   it('after the first press is answered the next one is allowed again', async () => {
-    const t = await makeSite();
+    const t = await makeSite({ mode: 'one-step' }); // one question a screen: lean and large-simple ask these together (D-156)
     await t.tap('$flow.continue', { checkIn: STAY.checkIn });
     await t.tap('$flow.continue', { nights: 2 });
     expect(t.at()).toBe('guests');
@@ -74,11 +74,11 @@ describe('the bus the shell exposes', () => {
     let press: () => void = () => undefined;
     const targets: Targets = { activate: () => press, back: () => undefined, more: () => undefined, choice: () => undefined };
     const t = await makeSite({ options: { targets } });
-    press = () => void t.surface.last.io.onTap({ action: '$flow.continue', values: { checkIn: STAY.checkIn } });
+    press = () => void t.surface.last.io.onTap({ action: '$flow.continue', values: { checkIn: STAY.checkIn, nights: STAY.nights, guests: STAY.guests } });
     expect(t.site.bus.emit({ kind: 'activate' }, 'keyboard')).toEqual({ ok: true, tap: true });
     await t.site.idle();
     const answered = t.site.store.events().find((e) => e.type === 'FieldAnswered' && e.field === 'checkIn');
     expect(answered).toMatchObject({ via: 'keyboard' });
-    expect(t.at()).toBe('nights');
+    expect(t.at()).toBe('choose_room'); // lean asks all three questions on one screen (D-156)
   });
 });

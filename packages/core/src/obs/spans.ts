@@ -22,7 +22,7 @@ export const SPAN_ATTRS = {
   'ss.screen': ['step', 'class', 'source'],
   'ss.audit': ['planHash', 'violations'],
   'ss.action': ['action', 'effect', 'outcome'],
-  'ss.turn': ['alias', 'tokensIn', 'tokensOut', 'outcome'],
+  'ss.turn': ['alias', 'tokensIn', 'tokensOut', 'outcome', 'prompt'],
   'ss.fallback': ['tier', 'reason'],
 } as const;
 
@@ -53,12 +53,12 @@ export const SPAN_VALUES = {
   alias: ['ss-concierge', 'ss-writer', 'ss-planner'] as readonly string[], // proxy ALIAS_NAMES
   // `runtime-default`, `consent` and `guard` are the ports' tiers; the rest are architecture §11.
   tier: [
-    'runtime-default', 'consent', 'guard',
+    'runtime-default', 'consent', 'guard', 'model-integrity', // a model file failed its pin: the feature stays off (models.md section 6)
     'T-full', 'T-no-models', 'T-no-signatures', 'T-no-webgpu', 'T-no-peer', 'T-engine-error',
   ] as readonly string[],
   reason: [
     'confirm_presenter_error', 'consent_presenter_error', 'request_vetoed', 'request_too_long',
-    'confirm_bypassed', 'foreign_origin', 'stale_turn',
+    'confirm_bypassed', 'foreign_origin', 'stale_turn', 'model_write', 'copy_key_missing',
   ] as readonly string[],
 };
 
@@ -66,6 +66,8 @@ export const SPAN_VALUES = {
 export interface SpanRegistry {
   readonly actions?: { has(name: string): boolean };
   readonly steps?: { has(name: string): boolean };
+  /** The prompt labels the site shipped ("concierge v3": a name and a version, never the prompt's words). Without it, `prompt` is dropped (T-645). */
+  readonly prompts?: { has(label: string): boolean };
 }
 
 const HASH = /^[0-9a-f]{64}$/;
@@ -77,6 +79,7 @@ function allowed(key: string, v: unknown, known: SpanRegistry): boolean {
   switch (key) {
     case 'action': return known.actions?.has(v) === true;
     case 'step': return known.steps?.has(v) === true;
+    case 'prompt': return known.prompts?.has(v) === true;
     case 'planHash': return HASH.test(v);
     default: return (SPAN_VALUES as Record<string, readonly string[]>)[key]?.includes(v) === true;
   }

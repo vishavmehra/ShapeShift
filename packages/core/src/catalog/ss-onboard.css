@@ -1,0 +1,262 @@
+/*
+ * ss-onboard, ss-personalise-button and the panel shell ss-preferences shares. Tokens only (tokens.css).
+ * Source key as in tokens.css: CT = config-and-thresholds.md, AS = assets.md, A11Y = accessibility.md.
+ *
+ * Picture rules for the previews: a preview is a real, pressable button; the small "screen" inside it is
+ * drawn with borders and text, never colour alone, so it survives forced colours. The miniatures use
+ * rem sizes of their own (not the page's mode tokens): they show how the OTHER layout would look, so
+ * they must not change with the mode the page happens to be in. Nothing here animates.
+ */
+ss-onboard,
+ss-preferences {
+  display: contents;
+}
+
+/* ------------------------------ header strip ------------------------------ */
+ss-personalise-button {
+  display: block;
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+  color: var(--ss-fg);
+}
+
+ss-personalise-button .ss-personalise-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ss-gap);
+}
+
+/* Stays in the accessibility tree even when empty, so a sentence put in it is announced. */
+ss-personalise-button .ss-personalise-status {
+  flex-basis: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------ the dialog shell ------------------------------ */
+.ss-panel-dialog {
+  box-sizing: border-box;
+  inline-size: calc(100% - 2 * var(--ss-gap));
+  max-inline-size: min(56rem, calc(100% - 2 * var(--ss-gap)));
+  max-block-size: calc(100dvh - 2 * var(--ss-gap));
+  margin: auto;
+  padding: calc(var(--ss-gap) * 2);
+  overflow: auto;
+  border: calc(var(--ss-border-width) * 2) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+  color: var(--ss-fg);
+  font-family: var(--ss-font);
+  font-size: var(--ss-text-base);
+  line-height: var(--ss-line-height);
+}
+
+.ss-panel-dialog::backdrop {
+  background: color-mix(in srgb, var(--ss-fg) 55%, transparent);
+}
+
+.ss-panel-dialog [hidden] {
+  display: none;
+}
+
+.ss-onboard-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-gap);
+}
+
+.ss-onboard-lead {
+  margin: 0;
+  max-inline-size: var(--ss-max-line);
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------ the previews ------------------------------ */
+.ss-onboard-previews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--ss-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ss-onboard-preview {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ss-gap);
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: var(--ss-target);
+  padding: var(--ss-gap);
+  border: calc(var(--ss-border-width) * 2) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+  color: var(--ss-fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .ss-onboard-preview:hover {
+    border-color: var(--ss-accent);
+  }
+}
+
+.ss-onboard-preview:focus-visible {
+  outline: var(--ss-focus-ring) solid var(--ss-focus-color);
+  outline-offset: var(--ss-focus-ring);
+}
+
+.ss-onboard-name {
+  font-size: calc(var(--ss-text-base) * var(--ss-step-up));
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.ss-onboard-hint,
+.ss-onboard-note {
+  color: var(--ss-muted);
+  overflow-wrap: anywhere;
+}
+
+.ss-onboard-note {
+  margin: 0;
+}
+
+/* The miniature: a small frame holding the layout the name describes. */
+.ss-onboard-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.625rem;
+  border: var(--ss-border-width) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  background: var(--ss-bg);
+  color: var(--ss-fg);
+  pointer-events: none;
+}
+
+.ss-onboard-mini[data-look="lean"] {
+  gap: 0;
+  padding: 0.375rem 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.ss-onboard-mini[data-look="lean"] .ss-onboard-mini-row {
+  padding-block: 0.25rem;
+  border-block-end: var(--ss-border-width) solid var(--ss-border);
+}
+
+.ss-onboard-mini[data-look="lean"] .ss-onboard-mini-row:last-child {
+  border-block-end: 0;
+}
+
+.ss-onboard-mini[data-look="large"] .ss-onboard-mini-row {
+  padding: 0.75rem;
+  border: calc(var(--ss-border-width) * 2) solid var(--ss-border);
+  border-radius: var(--ss-radius);
+  font-size: 1.0625rem;
+  font-weight: bold;
+}
+
+.ss-onboard-mini-label {
+  font-size: 0.8125rem;
+  font-weight: bold;
+}
+
+.ss-onboard-mini-input {
+  display: block;
+  block-size: 1.375rem;
+  border: calc(var(--ss-border-width) * 2) solid var(--ss-border);
+  border-radius: calc(var(--ss-radius) / 2);
+}
+
+.ss-onboard-mini[data-look="one"] .ss-onboard-mini-input {
+  block-size: 2.25rem;
+}
+
+.ss-onboard-mini[data-look="one"] .ss-onboard-mini-label {
+  font-size: 1.0625rem;
+}
+
+.ss-onboard-mini-step {
+  color: var(--ss-muted);
+  font-size: 0.8125rem;
+}
+
+.ss-onboard-mini-next {
+  align-self: flex-start;
+  padding: 0.125rem 0.75rem;
+  border: calc(var(--ss-border-width) * 2) solid var(--ss-accent);
+  border-radius: var(--ss-radius);
+  color: var(--ss-accent);
+  font-size: 0.8125rem;
+  font-weight: bold;
+}
+
+.ss-onboard-mini[data-look="one"] .ss-onboard-mini-next {
+  padding: 0.25rem 1.25rem;
+  font-size: 1rem;
+}
+
+/* ------------------------------ the summary and the settings list ------------------------------ */
+.ss-onboard-summary,
+.ss-prefs-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.ss-onboard-row,
+.ss-prefs-row {
+  display: grid;
+  gap: calc(var(--ss-gap) / 2);
+  padding-block: var(--ss-gap);
+  border-block-end: var(--ss-border-width) solid var(--ss-border);
+}
+
+.ss-onboard-term,
+.ss-prefs-term {
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.ss-onboard-value,
+.ss-prefs-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--ss-gap) / 2);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ss-onboard-current,
+.ss-prefs-current {
+  font-size: calc(var(--ss-text-base) * var(--ss-step-up));
+}
+
+.ss-prefs-source {
+  color: var(--ss-muted);
+}
+
+/* ------------------------------ actions ------------------------------ */
+.ss-onboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--ss-gap) * 2);
+  margin-block-start: var(--ss-gap);
+}
+
+[data-ss-mode="large-simple"] .ss-onboard-actions,
+[data-ss-mode="one-step"] .ss-onboard-actions {
+  flex-direction: column;
+  align-items: flex-start;
+}
