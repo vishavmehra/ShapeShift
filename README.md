@@ -6,13 +6,13 @@
 
 SHAPESHIFT personalises agentic websites for the person using them, above an accessible baseline. On the [Open Agentic Web](https://github.com/cognizant-ai-labs/agentic-web), a site publishes what it can *do* — typed actions with schemas and effect levels — separately from how it *looks*. SHAPESHIFT computes a presentation for one person from those declarations, checks every screen before showing it, and leaves the site's own actions, validation and confirmation untouched.
 
-> Status: our entry for the Open Agentic Web Challenge (deadline 2027-01-11), submitted [[FILL: submission date]]. This page says what exists, what has been measured, and what has not been done. Where something is not proven by the latest test run, it says "in progress". Nothing is claimed beyond that.
+> Status: our entry for the Open Agentic Web Challenge (deadline 2027-01-11), submitted 2026-12-26. This page says what exists, what has been measured, and what has not been done. Where something is not proven by the latest test run, it says "in progress". Nothing is claimed beyond that.
 
 ---
 
 ## Try it
 
-The rental listing is live: it was deployed on 2026-12-22 from its own repository (commit c75d129), and its home page and agent manifest answered when checked that day. The hotel, taxi and steward are not deployed yet [[FILL after deploy: replace this sentence with the deploy date and commit, or keep it for any site that is not live; check each link below in a fresh browser profile]].
+The rental listing is live: it was deployed on 2026-12-22 from its own repository (commit c75d129), and its home page and agent manifest answered when checked that day. The hotel, taxi and steward were deployed on 2026-12-26 from commit 2eab744. That day each answered its health check, the deploy smoke test (every file served with the bytes and headers it was built with) and the hackathon's Stage 1 check (`check_site.mjs`, run without an Otari key, so its real model request was skipped); one real question through the hotel's model proxy was answered.
 
 | Site | Address | What it is |
 | --- | --- | --- |
@@ -29,12 +29,12 @@ Demo video (under 2 minutes, narrated by us): [[FILL: public YouTube address]]. 
 
 Each demo site serves these pages. They are made by `tools/build-conformance.mjs` from test output, not typed by hand.
 
-- `/conformance` — measured axe results by condition and browser engine, the runtime pin and the hash of every runtime file, the fault tests, model-call counts, and the things not done yet (signed records, screen readers, testing with people).
+- `/conformance` — measured axe results by condition and browser engine, the runtime pin and the hash of every runtime file, the fault tests, model-call counts, and the things not done yet (screen readers, testing with people).
 - `/accessibility` — the accessibility statement, including what does not work yet. The head pointer has no gesture accept, and it has not been verified with a real camera.
 - `/licenses` — the licence of every package that ships, the model files and the vendored runtime. `npm run check:licenses` rebuilds the list (`THIRD_PARTY.txt`) from the lock file and fails if a shipped package has a licence outside the allowed set.
 - `/privacy` — what happens to the information a visitor types.
 
-**Latest results.** CI: [[FILL: CI run link and result]]. Model-free booking test per mode and engine: [[FILL: Chromium, Firefox and WebKit results from the final gate.json; say plainly which engine did not pass]]. Automated axe checks of the original pages: [[FILL: pages and runs from the final /conformance]]. The pages above always show the run they were made from; if this paragraph and a page disagree, the page is right.
+**Latest results.** CI: [[FILL: CI run link and result]]. Model-free booking test (`tests/e2e/gate.spec.ts`, every mode) in the final pass: Chromium 19 of 19, Firefox 19 of 19, WebKit 18 of 19. The WebKit miss was the test driver, not the product (it read a screen while the next one was drawn); after the driver was fixed the WebKit booking tests passed when run alone (9 of 9), but the whole WebKit file has not been run again. Automated axe checks of the original pages: 23 pages, each in Chromium, Firefox and WebKit, light, dark, forced colours, reduced motion and 320 px wide, no violation (run of 2026-12-22). The pages above always show the run they were made from; if this paragraph and a page disagree, the page is right.
 
 ## Screenshots
 
@@ -82,13 +82,13 @@ Real screenshots of the demonstration pages, taken by `tools/make-assets.mjs` in
 
 ## What exists today
 
-- **Site mode** is built for the demo hotel and taxi (the taxi's Site-mode start has not been tried in a browser yet), and the rental listing is deployed with the same three-mode chooser (its own repository carries a browser test for it; this repository does not test it). A flow graph runs every tap with no model call; the site's own confirmation guards each hold and booking. On the hotel's home page a visitor can choose Standard, Large and simple, or One step at a time, and the booking then runs in the engine. The test that counts a full booking's requests to the model proxy, per mode and engine, last gave: [[FILL: Chromium, Firefox and WebKit results from the final pass; WebKit in particular]]. The conformance page on the hotel site shows the current run.
-- **Steward mode** is built as a demo site. The visitor's own agent asks the hotel and the taxi as peers, after a consent card. It is not deployed, and a peer call between deployed sites has not been run yet.
+- **Site mode** is built for the demo hotel and taxi (the taxi's Site-mode start has not been tried in a browser yet), and the rental listing is deployed with the same three-mode chooser (its own repository carries a browser test for it; this repository does not test it). A flow graph runs every tap with no model call; the site's own confirmation guards each hold and booking. On the hotel's home page a visitor can choose Standard, Large and simple, or One step at a time, and the booking then runs in the engine. The test that counts a full booking's requests to the model proxy, per mode and engine, last gave zero requests in every mode in Chromium and Firefox, and in WebKit once its test driver was fixed (see Latest results). The conformance page on the hotel site shows the current run.
+- **Steward mode** is built as a demo site. The visitor's own agent asks the hotel and the taxi as peers, after a consent card. It is deployed (2026-12-26); a peer call between the deployed sites has not been run yet.
 - **Bring your own key** is available now (see below).
-- **Voice and head-pointer input** are in progress. The code is in the engine, with unit tests, and the shaped screens of the hotel and the taxi are set up to offer each as a control at the foot of the screen, off until the visitor turns it on; the Steward does not offer them. A browser test in three engines, run on the hotel only (the taxi's has not been tried in a browser yet), checks that the controls appear, that nothing is downloaded or asked of the browser until a press, and that a first press asks for no microphone or camera ([[FILL: result per engine from the final pass]]). Neither has been tried with a real microphone or camera in a real browser. By design the head pointer has no gesture accept: a smile or a nod cannot accept anything, and holding still on a button can never reach the accept button of a confirmation dialog.
+- **Voice and head-pointer input** are in progress. The code is in the engine, with unit tests, and the shaped screens of the hotel and the taxi are set up to offer each as a control at the foot of the screen, off until the visitor turns it on; the Steward does not offer them. A browser test in three engines, run on the hotel only (the taxi's has not been tried in a browser yet), checks that the controls appear, that nothing is downloaded or asked of the browser until a press, and that a first press asks for no microphone or camera (final pass: Chromium 4 of 4; Firefox and WebKit were not part of the final pass). Neither has been tried with a real microphone or camera in a real browser. By design the head pointer has no gesture accept: a smile or a nod cannot accept anything, and holding still on a button can never reach the accept button of a confirmation dialog.
 - **Read aloud** is built into the screens SHAPESHIFT makes in Large and simple and One step at a time. It is off until the visitor turns it on, never runs in Standard, and speaks only with a voice that is on the device. It has not been checked with people or a screen reader.
 - **The command line tool** (`packages/cli`) has `build` (the mode plans and a seeded layout search), `audit`, `infer`, `lint`, `floor`, `regress`, `report`, `sign`, `verify` and `keygen`, with unit tests. Its output for the hotel is in `sites/hotel/attest/` (screen plans, the audit of each screen, a regression sweep and an owner report). A CI workflow (`build-attest.yml`) is written to rebuild it and to sign on the main branch, but no audit record is signed yet: the signing key is held only as a CI secret, and no signed record exists.
-- **Not built:** signed audit records, runs with real screen readers, and a study with disabled people.
+- **Not built:** runs with real screen readers, and a study with disabled people.
 
 ## Two ways to use it
 
@@ -106,7 +106,7 @@ Real screenshots of the demonstration pages, taken by `tools/make-assets.mjs` in
 - **Ability-based layout.** A solver in the SUPPLE tradition computes screens from a person's pointing ability (Fitts' and Hick–Hyman laws).
 - **A layout search at build time.** The build also runs a small, seeded evolutionary search (MAP-Elites, a method from evolutionary computation that keeps the best layout it finds for each kind of screen, viewport and ability instead of one winner). Every layout it keeps must pass the same compiler checks and browser audit as one the solver wrote, no model proposes a layout, and the build records what the search found; this page does not claim that it beats the solver.
 - **Design rules the code is written to enforce.** Models never write markup, and a model never decides or performs a booking or any other change: the flow graph and the site's own confirmation do. Prices, dates and other commitment text are fixed copy that a model cannot reword, and names and other personal details are kept out of prompts (they stay in an on-device vault and reach actions only as `sly_data`). Eight compiler invariants are checked in code and property-tested, including information parity ("simpler, never less") and honest labels. We have not proved that no path breaks these rules, and the checks cover only the screens SHAPESHIFT builds.
-- **Audited.** Each screen is audited with axe-core in a sandboxed frame before it is shown. Automated tools catch only part of the problems. The audit records are not signed yet.
+- **Audited.** Each screen is audited with axe-core in a sandboxed frame before it is shown. Automated tools catch only part of the problems. The hotel's shipped layouts also carry build-time audit records signed with Ed25519 (110 records, signed and verified on 2026-12-26).
 - **The runtime stays untouched.** SHAPESHIFT uses only public seams of the reference runtime. CI compares every runtime file with the pinned upstream commit (`59efd72`).
 
 ## Privacy
