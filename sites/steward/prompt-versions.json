@@ -1,9 +1,9 @@
 {
   "v": 1,
   "network": "steward",
-  "front": "steward v4",
+  "front": "steward v5",
   "prompts": {
-    "directory_desk": "steward-directory-desk v1",
-    "steward_assistant": "steward v4"
+    "directory_desk": "steward-directory-desk v2",
+    "steward_assistant": "steward v5"
   }
 }
