@@ -15,6 +15,7 @@ import { expectFocusOnScreenHeading } from '../support/focus';
 import { TITLE } from './support/copy';
 import { counts, driveTo, h1Of, openInMode, readStore, screenOf, answerDialog, watchModel } from './support/hotel-flow';
 import { COPY } from './support/copy';
+import { auditLive } from './support/live-audit';
 
 test('FX-08a: offline, a question gets a plain notice and the box stays usable; back online it answers', async ({ page, context }) => {
   let online = false;
@@ -37,6 +38,7 @@ test('FX-08a: offline, a question gets a plain notice and the box stays usable; 
 
 test('FX-08b large-simple: the network drops mid-booking; the original page takes over, and the booking completes once when it is back', async ({ page, context }) => {
   const model = watchModel(page);
+  await auditLive(page); // a screen with a signed record is shown without an audit, so offline it would still show; the claim is about the live audit
   await openInMode(page, 'large-simple');
   await driveTo(page, 'hold');
   await context.setOffline(true);

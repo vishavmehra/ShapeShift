@@ -43,6 +43,12 @@ ss-chart .ss-chart-group {
   gap: 0.25em;
 }
 
+/* The bars' svg has a 300 px intrinsic width; an auto column would take it and push the page sideways at 320 px (WCAG 1.4.10).
+   One column that may shrink to the container keeps the chart inside it in every mode. */
+ss-chart .ss-chart-figure, ss-chart .ss-chart-visual, ss-chart .ss-chart-group {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 ss-chart .ss-chart-label {
   font-weight: bold;
   overflow-wrap: anywhere;

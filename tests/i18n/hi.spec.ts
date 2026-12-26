@@ -54,7 +54,7 @@ const SCREENS = [
   },
   {
     name: 'review with rupees and a locked term',
-    h1: 'सब कुछ जाँच लें',
+    h1: 'अपनी बुकिंग जाँचें', // sites/hotel/copy/hi.json step.review.title (docs/content.md §Hindi still says 'सब कुछ जाँच लें'; wording pending the Hindi reviewer)
     plan: asPlan({
       ...base, step: 'review', class: 'C3',
       nodes: [

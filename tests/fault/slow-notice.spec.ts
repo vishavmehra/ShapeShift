@@ -12,6 +12,7 @@ import { isWebkit } from '../support/clock';
 import { COPY } from './support/copy';
 import { bookAndConfirm, driveTo, expectFocusKept, fillVisible, h1Of, openInMode, screenOf, statusOf, waitsOnLeanRooms, watchModel } from './support/hotel-flow';
 import { calls, injectFaults } from './support/inject';
+import { auditLive } from './support/live-audit';
 
 // packages/core/src/copy/en.json status.slow and status.still
 const SLOW = 'Still working on it. Please wait.';
@@ -46,6 +47,7 @@ interface Watched { focusedInside: boolean; atFocus: boolean | null; afterTurn: 
 type Held = { __axeGate: Promise<void>; __axeRelease?: () => void; __skeleton: Watched };
 
 test('Slow: while a screen is laid out and audited a skeleton with its heading is up: aria-hidden, never focused, gone once the h1 has focus (T-505)', async ({ page }) => {
+  await auditLive(page); // the hotel ships signed records: a screen with one is not audited, so the held axe would never be asked
   await page.route('**/shapeshift/audit-axe.js', (route) => route.fulfill({ contentType: 'text/javascript', body: HELD_AXE }));
   await page.addInitScript(() => {
     if (window.top !== window) return; // the audit frame has its own copy of this script; only the page keeps the record

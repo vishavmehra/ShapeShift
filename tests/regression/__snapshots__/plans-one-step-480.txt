@@ -140,6 +140,7 @@ screen data-ss-page="1/3" data-ss-screen="" data-ss-step="review" lang="en-IN" o
   ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
   ss-button data-ss-action="extend" label="More time" | More time
   ss-review data-ss-change="{"stay":"change"}"
+    ss-heading level="2" text="Your stay" | Your stay
     ss-button label="Change Your stay" | Change Your stay
   ss-button data-ss-action="next" label="Next" variant="primary" | Next
   ss-button data-ss-action="back" label="Back" | Back
@@ -160,6 +161,7 @@ screen data-ss-page="2/3" data-ss-screen="" data-ss-step="review" lang="en-IN" o
   ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
   ss-button data-ss-action="extend" label="More time" | More time
   ss-review data-ss-change="{"price":"change"}"
+    ss-heading level="2" text="Room and price" | Room and price
     ss-button label="Change Room and price" | Change Room and price
   ss-button data-ss-action="next" label="Next" variant="primary" | Next
   ss-button data-ss-action="back" label="Back" | Back
@@ -180,6 +182,7 @@ screen data-ss-page="3/3" data-ss-screen="" data-ss-step="review" lang="en-IN" o
   ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
   ss-button data-ss-action="extend" label="More time" | More time
   ss-review data-ss-change="{"guest":"change"}"
+    ss-heading level="2" text="Your details" | Your details
     ss-button label="Change Your details" | Change Your details
   ss-button data-ss-action="book_room" label="Book this room" variant="primary" | Book this room
   ss-button data-ss-action="back" label="Back" | Back

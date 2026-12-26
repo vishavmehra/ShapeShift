@@ -15,6 +15,7 @@ import { countLiveAudits, learnDigests, serveRecords } from '../redteam/support/
 import { recordAnnouncements } from './support/announce';
 import { COPY } from './support/copy';
 import { counts, h1Of, openInMode, screenOf } from './support/hotel-flow';
+import { auditLive } from './support/live-audit';
 
 const AXE = 'const results = await runAxe(frame);';
 const SHOW = 'await show(plan, io);';
@@ -44,6 +45,7 @@ async function expectOriginalPage(page: Page): Promise<void> {
 
 test('F-03 [audit_fail]: every screen fails its live audit; the visitor gets the original page and the shell says so in its own words', async ({ page }) => {
   const said = await recordAnnouncements(page);
+  await auditLive(page);
   await replaceLine(page, AXE, `const results = ${VIOLATION};`);
   await chooseLean(page);
   await expect.poll(said, { timeout: 20_000, message: 'the shell says it put the original page back' }).toContain(COPY.failOpen);
@@ -52,6 +54,7 @@ test('F-03 [audit_fail]: every screen fails its live audit; the visitor gets the
 
 test('F-03 [audit_fail]: only the first screen fails its audit; the visitor gets another screen or the original page, never the failed one', async ({ page }) => {
   const said = await recordAnnouncements(page);
+  await auditLive(page);
   await replaceLine(page, AXE, `const results = (globalThis.__ssAudits = (globalThis.__ssAudits ?? 0) + 1) === 1 ? ${VIOLATION} : await runAxe(frame);`);
   await chooseLean(page);
   const shaped = screenOf(page).getByRole('heading', { level: 1 });

@@ -591,7 +591,7 @@ test('Esc in the panel lets the running turn go: a visitor stop, no "unavailable
   await page.evaluate((first) => {
     const c = window.ssConcierge;
     c.say('What is the Garden room like?');
-    c.delta(`${first} `);
+    c.delta(`${first}\n`); // a whole line is a finished sentence; a trailing space alone waits for the next sentence to start (sentences.ts)
   }, OK.price);
   await expect(log(page).getByText(OK.price)).toBeVisible();
   await page.getByRole('textbox', { name: 'Ask a question' }).press('Escape');

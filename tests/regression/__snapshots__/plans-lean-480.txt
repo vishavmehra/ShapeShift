@@ -14,7 +14,7 @@ screen data-ss-screen="" data-ss-step="dates" lang="en-IN" overflow-x=no
 ## Your room|
 screen data-ss-screen="" data-ss-step="choose_room" lang="en-IN" overflow-x=no
   ss-heading level="1" text="Your room" | Your room
-  ss-choice-list data-ss-action="choose" data-ss-field="room" legend="Choose a room" name="room" required="" items=[{"value":"garden","label":"Garden room, ₹4,200 a night, sleeps up to 2"},{"value":"seaview","label":"Sea view room, ₹5,800 a night, sleeps up to 3"},{"value":"harbour","label":"Harbour suite, ₹9,500 a night, sleeps up to 4"}] | Choose a room Garden room, ₹4,200 a night, sleeps up to 2 Sea view room, ₹5,800 a night, sleeps up to 3 Harbour suite, ₹9,500 a night, sleeps up to 4
+  ss-choice-list data-ss-action="choose" data-ss-field="room" legend="Choose a room" name="room" required="" items=[{"value":"garden","label":"Garden room, ₹4,200 a night, sleeps up to 2","details":{"text":"More about Garden room","lines":["Breakfast included","Floor 0","Cleaning fee: ₹600 for the whole stay","Non-refundable","Ground floor","Step-free entrance","Roll-in shower"]}},{"value":"seaview","label":"Sea view room, ₹5,800 a night, sleeps up to 3","details":{"text":"More about Sea view room","lines":["Breakfast is extra: ₹450 per person per day. It is not in the total.","Floor 2","Cleaning fee: ₹600 for the whole stay","Free cancellation until 48 hours before arrival","2nd floor","Lift","Grab bars"]}},{"value":"harbour","label":"Harbour suite, ₹9,500 a night, sleeps up to 4","details":{"text":"More about Harbour suite","lines":["Breakfast included","Floor 3","Cleaning fee: ₹900 for the whole stay","Free cancellation until 7 days before arrival","3rd floor","Lift","Visual fire alarm"]}}] | Choose a room Garden room, ₹4,200 a night, sleeps up to 2 More about Garden room Sea view room, ₹5,800 a night, sleeps up to 3 More about Sea view room Harbour suite, ₹9,500 a night, sleeps up to 4 More about Harbour suite
   ss-button data-ss-action="hold_room" label="Hold this room" variant="primary" | Hold this room
   ss-button data-ss-action="back" label="Back" | Back
   ss-status  | 
@@ -63,8 +63,11 @@ screen data-ss-screen="" data-ss-step="review" lang="en-IN" overflow-x=no
   ss-button data-ss-read-block="" hidden="" label="Read aloud" variant="secondary" | Read aloud
   ss-button data-ss-action="extend" label="More time" | More time
   ss-review data-ss-change="{"stay":"change","price":"change","guest":"change"}"
+    ss-heading level="2" text="Your stay" | Your stay
     ss-button label="Change Your stay" | Change Your stay
+    ss-heading level="2" text="Room and price" | Room and price
     ss-button label="Change Room and price" | Change Room and price
+    ss-heading level="2" text="Your details" | Your details
     ss-button label="Change Your details" | Change Your details
   ss-button data-ss-action="book_room" label="Book this room" variant="primary" | Book this room
   ss-button data-ss-action="back" label="Back" | Back

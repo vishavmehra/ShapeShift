@@ -20,11 +20,13 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { HEAD_FPS_TARGET, HEAD_VIDEO_HEIGHT, HEAD_VIDEO_WIDTH } from '../../packages/core/src/config/thresholds';
 import { p95, round1, writeResult } from '../perf/support/results';
+import { gatesTiming, recordUngated } from './timing-gate';
 
 const SETTLE_MS = 3_000; // the model is warm and the camera has started before the frames are counted
 const SAMPLE_MS = 6_000; // about 180 frames at the fake camera's rate
 const QUIET_MS = 1_500; // long enough for dozens of frames if the loop were still running
 const FRAMES_MIN = 30;
+const SLOW_HOST_MS = 60_000; // how long a poll for frames may wait: the count is the bar, the wait is only as long as the host needs to reach it
 const FRAME_BUDGET_MS = Math.floor(1000 / HEAD_FPS_TARGET); // one frame at the target rate
 
 interface Pace {
@@ -90,6 +92,8 @@ test('PF-08 one tracked frame costs at most one frame of the target rate', async
   await page.waitForTimeout(SETTLE_MS);
   const from = await page.evaluate(() => performance.now());
   await page.waitForTimeout(SAMPLE_MS);
+  // The bar is FRAMES_MIN frames, not SAMPLE_MS of them: a slow host (4 to 7 frames a second on the CPU path) gets the time it needs to make them, never a lower bar.
+  await expect.poll(() => page.evaluate((t) => window.__ssHeadPace.frames.filter((f) => f.at >= t).length, from), { timeout: SLOW_HOST_MS, message: 'frames processed after the model was warm' }).toBeGreaterThanOrEqual(FRAMES_MIN);
   await page.evaluate(() => window.ssHead.stopHead());
 
   const times = (await page.evaluate(() => window.__ssHeadPace.frames)).filter((f) => f.at >= from).map((f) => f.ms);
@@ -99,9 +103,12 @@ test('PF-08 one tracked frame costs at most one frame of the target rate', async
   writeResult({
     id: 'PF-08-FRAME', title: 'Head loop, one frame', budget: 'head-tracking frame <= 33 ms', budgetMs: FRAME_BUDGET_MS, unit: 'ms', status: slow <= FRAME_BUDGET_MS ? 'pass' : 'fail', n: times.length, p95: slow, max: worst,
     note: 'wall time of each video frame callback of the loop (landmarker, pipeline, paint), Chromium fake camera with no face, real MediaPipe model, one idle fixture page; p95 after a 3 s warm-up',
+    gated: gatesTiming(),
   });
   info.annotations.push({ type: 'frame ms p95 / max', description: `${slow} / ${worst}` });
-  expect(slow, `p95 of ${times.length} frames, ms (slowest ${worst})`).toBeLessThanOrEqual(FRAME_BUDGET_MS);
+  const said = `p95 of ${times.length} frames, ms (slowest ${worst})`;
+  if (gatesTiming()) expect(slow, said).toBeLessThanOrEqual(FRAME_BUDGET_MS);
+  else recordUngated(info, 'PF-08-FRAME', slow <= FRAME_BUDGET_MS, `${said}: ${slow} (budget ${FRAME_BUDGET_MS})`); // a shared runner: recorded, judged by the release run (timing-gate.ts)
 });
 
 test('the camera is asked for 320 by 240 and says it got them', async ({ page }) => {
@@ -114,7 +121,7 @@ test('the camera is asked for 320 by 240 and says it got them', async ({ page })
 
 test('a hidden tab pauses the loop and releases the camera; back in view it opens again and tracks', async ({ page }) => {
   await startHead(page);
-  await expect.poll(() => frameCount(page), { message: 'frames are being processed' }).toBeGreaterThan(5);
+  await expect.poll(() => frameCount(page), { timeout: SLOW_HOST_MS, message: 'frames are being processed' }).toBeGreaterThan(5);
 
   const setHidden = (hidden: boolean): Promise<void> =>
     page.evaluate((h) => {
@@ -132,6 +139,6 @@ test('a hidden tab pauses the loop and releases the camera; back in view it open
   await setHidden(false);
   await expect.poll(async () => (await page.evaluate(() => window.ssHead.report())).getUserMediaCalls, { message: 'the camera is opened again' }).toBe(2);
   const resumed = await frameCount(page);
-  await expect.poll(() => frameCount(page), { message: 'frames are processed again' }).toBeGreaterThan(resumed + FRAMES_MIN);
+  await expect.poll(() => frameCount(page), { timeout: SLOW_HOST_MS, message: 'frames are processed again' }).toBeGreaterThan(resumed + FRAMES_MIN);
   await page.evaluate(() => window.ssHead.stopHead());
 });

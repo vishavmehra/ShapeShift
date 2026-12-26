@@ -8,6 +8,9 @@
  * Lean stops at the rooms screen while the lean rooms bug stands (LEAN_ROOMS_BUG in the fault suite's hotel-flow.ts): its first
  * four screens are pinned and the file says where it stopped. When the bug is fixed the run differs, and that is the cue to
  * flip the flag and rewrite with REGRESSION_UPDATE=1.
+ *
+ * Refreshed 2026-12-26 for two documented changes, each read in the diff: every review group has its own h2 (accessibility.md
+ * §9A, SC 2.4.10; all modes), and the lean room list carries "More about <room>" with the room's facts (D-156, design-doc §28).
  */
 import { expect, test } from '@playwright/test';
 import { COPY } from '../fault/support/copy';

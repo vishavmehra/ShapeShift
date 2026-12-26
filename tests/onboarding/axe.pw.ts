@@ -212,7 +212,7 @@ test.describe('aria snapshots', () => {
           - button "Change How this page looks"
         - term: Language
         - definition:
-          - text: English The language the pages are shown in. It is your choice: it is not read from your browser.
+          - text: "English The language the pages are shown in. It is your choice: it is not read from your browser."
           - button "Change Language"
         - term: Share my look
         - definition:

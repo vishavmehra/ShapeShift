@@ -27,7 +27,8 @@ test('a held Enter on a screen button makes exactly one click', async ({ page })
   await page.keyboard.up('Enter');
   const s = await state(page);
   expect(s.clicks.shaped).toBe(1);
-  expect(s.taps).toEqual([{ action: '$flow.continue', via: 'keyboard', values: {} }]);
+  // A radio list with no row checked reports '' (valuesIn, D-129: the shell can then say the page needs an answer); the fixture's `floor` list is one.
+  expect(s.taps).toEqual([{ action: '$flow.continue', via: 'keyboard', values: { floor: '' } }]);
 });
 
 test('the same held Enter on a button outside the adapter clicks again and again (the baseline the guard removes)', async ({ page }) => {

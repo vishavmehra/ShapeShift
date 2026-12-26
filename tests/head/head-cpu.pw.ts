@@ -17,6 +17,7 @@ import { existsSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { CPU_MAX_SHARE } from '../perf/support/budgets';
 import { writeResult } from '../perf/support/results';
+import { gatesTiming, recordUngated } from './timing-gate';
 
 const RUN_MS = 60_000; // performance.md 9.2 PF-08: "Head loop 60 s"
 const SETTLE_MS = 3_000; // the model is warm and the camera has started before the clock starts
@@ -55,8 +56,10 @@ test('PF-08 the head loop for 60 s uses at most 30% of one core', async ({ page,
   writeResult({
     id: 'PF-08', title: 'Head loop, 60 s', budget: 'head loop <= 30% of one core', unit: 'count', budgetCount: CPU_MAX_SHARE * 100, status: pass ? 'pass' : 'fail', n: 1, p95: percent, max: percent,
     note: 'p95 and max are percent of one core: renderer main-thread task time over wall time (CDP TaskDuration), Chromium fake camera with no face, real MediaPipe model; an upper bound for the loop alone, not GPU or other processes',
-    statuses: [...new Set(statuses)].join(','),
+    statuses: [...new Set(statuses)].join(','), gated: gatesTiming(),
   });
   info.annotations.push({ type: 'main-thread CPU, percent of one core', description: String(percent) });
-  expect(share, `the head loop used ${percent}% of one core over ${RUN_MS / 1000} s`).toBeLessThanOrEqual(CPU_MAX_SHARE);
+  const said = `the head loop used ${percent}% of one core over ${RUN_MS / 1000} s`;
+  if (gatesTiming()) expect(share, said).toBeLessThanOrEqual(CPU_MAX_SHARE);
+  else recordUngated(info, 'PF-08', pass, `${said} (budget ${CPU_MAX_SHARE * 100}%)`); // a shared runner: recorded, judged by the release run (timing-gate.ts)
 });
