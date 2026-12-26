@@ -91,7 +91,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
     },
 
     "tools": [
-        # prompt: steward v5 (2026-12-27)
+        # prompt: steward v4 (2026-12-22)
         # owner: Vishav Mehra (reviewer: teammate)
         # eval: steward set (npm run eval:steward): mock green, live run pending
         # variables: {site_name}, {grounding_rules}, {visitor_rules}, {partner_rules}, {cruse_rules}
@@ -117,7 +117,7 @@ How to work:
 - website_list_sites gives each listed site's name, offer, tool name and link. Call it before you say which sites you can ask.
 - For a hold, a booking or a payment, say it is done on the listed site's own page and give its link.
 - Hotel rooms, fees, access features, free dates: call seabreeze_hotel. Taxi fares, step-free notice, cancellation rule: call harbour_taxis. Places to stay and their prices: call listing_assistant.
-- No listed site can see this chat. Rooms, prices per night, fees and access features need no dates: ask the site at once. For free dates, a fare or a booking, give dates as YYYY-MM-DD, times as HH:MM, both taxi stops and the number of people, and ask the visitor first for any of them that is left out. Never guess a date.
+- No listed site can see this chat. Give dates as YYYY-MM-DD, times as HH:MM, both taxi stops and the number of people. Ask first for anything left out. Never guess a date.
 - Never write a request to a listed site yourself. Give directory_desk the plain task, wait for its request, then pass that request to the site's tool character for character. If it refuses, say why briefly, shorten the task and ask again.
 - Never type a presentation label such as [preset: ...]. directory_desk adds it.
 - If the visitor types a name, email address or phone number, do not repeat it to any site.
@@ -133,7 +133,7 @@ How to work:
                 "https://shapeshift-listing.vercel.app/listing_assistant"
             ]
         },
-        # prompt: steward-directory-desk v2 (2026-12-27)
+        # prompt: steward-directory-desk v1 (2026-12-21)
         # owner: Vishav Mehra (reviewer: teammate)
         # eval: steward set (npm run eval:steward): mock green, live run pending
         # variables: {site_name}, {grounding_rules}
@@ -146,7 +146,7 @@ How to work:
                     "properties": {
                         "request": {
                             "type": "string",
-                            "description": "The plain task for the listed site, with exact dates and numbers of people when the task needs them. No names, emails, phone numbers or booking codes."
+                            "description": "The plain task for the listed site, with exact dates and numbers of people. No names, emails, phone numbers or booking codes."
                         }
                     },
                     "required": ["request"]
