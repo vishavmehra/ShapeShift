@@ -76,7 +76,8 @@ async function checkFiles() {
     if (res.status !== 200) return void bad.status.push(`${f} ${res.status}`);
     const local = readFileSync(join(dir, f));
     if (sha(body) !== sha(local)) bad.bytes.push(f);
-    for (const [name, want] of expectedHeaders(rules, urlPath(f))) if (res.headers.get(name) !== want) bad.headers.push(`${f} ${name}`);
+    // A page's Cache-Control is the middleware's (it sets ss_sid, so the page is private, no-cache), not a _headers rule's: checked on the home page below.
+    for (const [name, want] of expectedHeaders(rules, urlPath(f))) if (!(isPage && name === 'cache-control') && res.headers.get(name) !== want) bad.headers.push(`${f} ${name}`);
     if (!isPinnedFile(f) && isTextFile(f) && DEV_ORIGIN.test(body.toString('utf8'))) bad.devOrigin.push(f);
   });
   const list = (a) => `${a.length}: ${a.slice(0, 5).join(', ')}`;

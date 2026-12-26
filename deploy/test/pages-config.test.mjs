@@ -118,6 +118,7 @@ describe('deploy/lib.mjs', () => {
   });
   it('maps files to the URL Pages serves', () => {
     assert.equal(urlPath('index.html'), '/');
+    assert.equal(urlPath('attest/report/index.html'), '/attest/report/');
     assert.equal(urlPath('rooms.html'), '/rooms');
     assert.equal(urlPath('data/peers.json'), '/data/peers.json');
   });

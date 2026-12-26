@@ -50,7 +50,7 @@ export function expectedHeaders(rules, path) {
 
 /** The URL path Pages serves a file at: /index.html is /, /rooms.html is /rooms, anything else is itself. */
 export function urlPath(file) {
-  if (file === 'index.html') return '/';
+  if (file === 'index.html' || file.endsWith('/index.html')) return `/${file.slice(0, -'index.html'.length)}`; // Pages serves a folder's index.html at the folder (308 otherwise)
   return `/${file.endsWith('.html') ? file.slice(0, -'.html'.length) : file}`;
 }
 
