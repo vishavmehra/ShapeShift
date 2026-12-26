@@ -261,7 +261,8 @@ test.describe('flags and partner windows', () => {
     }
     await expect(dialog(page)).toBeVisible();
     expect(await runtime(page)).toMatchObject({ booked: 0, decisions: [], taps: [] });
-    // the real tap still works: the visitor presses the dialog's own button
+    // the real tap still works: the visitor presses the dialog's own button, once it is armed (NEW-16: a press in the first moments is ignored)
+    await armed(page);
     await dialog(page).getByRole('button', { name: 'Open it' }).click();
     await expect(dialog(page)).toBeHidden();
     await expect.poll(async () => (await runtime(page)).decisions).toEqual(['window:accept']);
@@ -358,7 +359,7 @@ test.describe('accessibility', () => {
     }],
     ['dialog open', async (page) => void (await say(page, 'book this room'), await expect(dialog(page)).toBeVisible())],
     ['dialog open, listening', async (page) => void (await talkInDialog(page).click(), await expect(dialog(page).getByRole('status')).toHaveText('Listening…'))],
-    ['dialog closed', async (page) => void (await page.evaluate(() => window.ssVoiceTest.hear('no')), await expect(dialog(page)).toBeHidden(), await expect(status(page)).toContainText('Voice is on'))],
+    ['dialog closed', async (page) => void (await armed(page), await page.evaluate(() => window.ssVoiceTest.hear('no')), await expect(dialog(page)).toBeHidden(), await expect(status(page)).toContainText('Voice is on'))],
     ['listening', async (page) => void (await button(page, 'Talk').click(), await expect(status(page)).toHaveText('Listening…'))],
     ['blocked', async (page) => void (await page.evaluate(() => window.ssVoiceTest.fail('denied')), await expect(status(page)).toContainText('blocked'))],
   ];
@@ -433,8 +434,7 @@ test.describe('Meera (Deaf): no audio-only path, no sound made (T-142)', () => {
     await say(page, 'book this room');
     await expect(dialog(page)).toBeVisible();
     seen.push(await written());
-    await armed(page);
-    await page.evaluate(() => window.ssVoiceTest.hear('confirm'));
+    await sayInDialog(page, 'confirm'); // the dialog's own Talk, then the words, once armed (NEW-1, NEW-16)
     await expect(dialog(page)).toBeHidden();
     seen.push(await written());
     for (const text of seen) expect(text, 'each state says what is happening in words').not.toBe('');

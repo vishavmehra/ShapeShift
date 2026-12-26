@@ -27,7 +27,7 @@ jobs:
   check:
     name: check (Node 22)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20 # was 15: the packages/cli suite now runs its Chromium tests and the job installs Chromium (2026-12-26)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,6 +48,15 @@ jobs:
 
       # `npm ci`, never `npm install`: exact versions from package-lock.json (dependencies.md §12D).
       - run: npm ci
+
+      # The packages/cli tests (audit, floor, pipeline, report, warm-equality) drive a real Chromium; the other
+      # jobs' Chromium-only cache and install, copied. Downloads are cached; the system libraries are installed every run.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('package-lock.json') }}
+
+      - run: npx playwright install --with-deps chromium
 
       # The standalone Ajv validators the browser loads are generated (the page CSP has no
       # 'unsafe-eval'). A schema or catalog change must ship with the regenerated files:

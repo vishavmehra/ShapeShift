@@ -17,8 +17,6 @@ import { holdOnRoomsPage } from './support/lean';
 import { nameProblems } from './support/names';
 
 type Mode = (typeof MODES)[number];
-/** B-126 (docs/bugs.md): in WebKit the live audit fails, the first shaped screen is refused (I5) and the original page stays, so these walks cannot start. Kept as expected failures: when the bug is fixed they fail as "passed", and this line goes. */
-const WEBKIT_REFUSES = 'B-126: WebKit refuses the first shaped screen (live audit fails, I5)';
 /** The fewest screens a booking shows (docs/design-doc.md 6.3: lean about 4 since D-156, a typical booking 6 to 8, one-step 10 to 14). */
 const SCREENS_IN_A_BOOKING: Record<Mode, number> = { lean: 4, 'large-simple': 6, 'one-step': 10 };
 
@@ -50,8 +48,7 @@ async function changeWithoutSending(page: Page, key: string, model: { paths: () 
 }
 
 for (const mode of MODES) {
-  test(`${mode}: every screen of the booking has one status region, named controls, and changes that are not sends (T-483, T-390, T-463)`, async ({ page, browserName }) => {
-    test.fail(browserName === 'webkit', WEBKIT_REFUSES);
+  test(`${mode}: every screen of the booking has one status region, named controls, and changes that are not sends (T-483, T-390, T-463)`, async ({ page }) => {
     test.slow();
     const model = watchModel(page);
     await openInMode(page, mode);
@@ -83,8 +80,7 @@ for (const mode of MODES) {
     expect.soft(found['T-463'], 'T-463 change is not send').toEqual([]);
   });
 
-  test(`${mode}: the booking under forced colours completes; each screen is axe-clean, controls keep an edge, the first Tab stop shows a ring (T-472)`, async ({ page, browserName }) => {
-    test.fail(browserName === 'webkit', WEBKIT_REFUSES);
+  test(`${mode}: the booking under forced colours completes; each screen is axe-clean, controls keep an edge, the first Tab stop shows a ring (T-472)`, async ({ page }) => {
     test.slow();
     await page.emulateMedia({ forcedColors: 'active' });
     const model = watchModel(page);
@@ -126,8 +122,7 @@ for (const mode of MODES) {
     expect(problems).toEqual([]);
   });
 
-  test(`${mode}: the first screen is the same in portrait and landscape, nothing asks the visitor to turn the device, nothing locks it (T-462)`, async ({ page, browserName }) => {
-    test.fail(browserName === 'webkit', WEBKIT_REFUSES);
+  test(`${mode}: the first screen is the same in portrait and landscape, nothing asks the visitor to turn the device, nothing locks it (T-462)`, async ({ page }) => {
     await page.addInitScript(() => {
       const calls: string[] = [];
       Reflect.set(window, 'lockCalls', calls);

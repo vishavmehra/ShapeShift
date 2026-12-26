@@ -5,13 +5,25 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeSite, macrotask, toReview } from './fake-site';
 import type { TestSite } from './fake-site';
 
-/** Lets the press finish while the clock is fake: crypto.subtle answers on a real macrotask, so the clock moves a little after each one. */
+/**
+ * Lets the press finish while the clock is fake. crypto.subtle answers on a real thread, so how many real hops it needs depends on the machine: the loop waits for the
+ * press itself (a count of hops ran out first on a slow CI runner, the 3 s sleep was then set with nobody left to move the clock). The clock moves only while something
+ * waits on it, at most FAKE_LIMIT_MS in all (the same 40 s as before); the real-time bound stays under the 5 s test timeout so a stuck press fails here, with a reason.
+ */
+const FAKE_STEP_MS = 500;
+const FAKE_LIMIT_MS = 40_000;
+const REAL_LIMIT_MS = 4_000;
 async function finish(press: Promise<unknown>): Promise<void> {
   let done = false;
   void press.then(() => (done = true), () => (done = true));
-  for (let i = 0; i < 80 && !done; i += 1) {
+  const start = performance.now(); // not faked: toFake below lists only setTimeout, clearTimeout and Date
+  for (let moved = 0; !done; ) {
+    if (performance.now() - start > REAL_LIMIT_MS) throw new Error(`the press did not finish in ${REAL_LIMIT_MS} ms of real time (fake clock moved ${moved} ms)`);
     await macrotask();
-    await vi.advanceTimersByTimeAsync(500);
+    if (moved < FAKE_LIMIT_MS && vi.getTimerCount() > 0) {
+      await vi.advanceTimersByTimeAsync(FAKE_STEP_MS);
+      moved += FAKE_STEP_MS;
+    }
   }
   await press;
 }

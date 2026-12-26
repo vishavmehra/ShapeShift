@@ -135,3 +135,12 @@ ss-choice-list .ss-row details ul {
   margin: 0;
   padding-inline-start: 1.25em;
 }
+
+/* Forced colours (T-472): an underlined line is not a drawn edge, and the summary has no marker. The disclosure gets the
+   frame ss-more-details has, in ButtonText through --ss-border, so the control is still found when colours are the user's. */
+@media (forced-colors: active) {
+  ss-choice-list .ss-row details {
+    border: var(--ss-border-width) solid var(--ss-border);
+    border-radius: var(--ss-radius);
+  }
+}
