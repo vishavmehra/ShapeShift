@@ -74,8 +74,11 @@ describe('PR concierge-1: nothing the data does not hold is shown', () => {
         const answer = createAnswer({ glossary, locale: 'en-IN', evidence: () => evidence, maxEvidenceNodes: 5_000, allowed: () => [] });
         const whole = `${sentences.join(' ')}`;
         const pieces: Piece[] = [];
-        for (let i = 0, k = 0; i < whole.length; i += cuts[k++ % cuts.length] ?? 1) {
-          const delta = whole.slice(i, i + (cuts[(k - 1) % cuts.length] ?? 1));
+        // The pieces tile the text: each is as long as the step to the next (before 2026-12-27 they were offset by one, so they overlapped and skipped).
+        for (let i = 0, k = 0; i < whole.length; ) {
+          const n = cuts[k++ % cuts.length] ?? 1;
+          const delta = whole.slice(i, i + n);
+          i += n;
           pieces.push(...answer.push({ type: 'agent.output.delta', visibility: 'user', delta } as unknown as RuntimeStreamEvent));
         }
         pieces.push(...answer.finish({}));

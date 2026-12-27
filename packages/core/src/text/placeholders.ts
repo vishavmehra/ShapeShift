@@ -44,10 +44,12 @@ export function hasStrayBrackets(text: string): boolean {
 
 const MONTH =
   '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+// The numeric forms do not end inside a digit run: "2026-12-312" is no date followed by a 2 (it reads as numbers, which the check then holds to
+// the data). No lookbehind (older Safari cannot parse one): scanning left to right, a digit run is taken whole by NUMBER before a date could start inside it.
 const DATE = [
-  '[0-9]{4}-[0-9]{2}-[0-9]{2}(?:[T ][0-9]{2}:[0-9]{2}(?::[0-9]{2})?Z?)?',
-  '[0-9]{1,2}[/.][0-9]{1,2}[/.][0-9]{2,4}',
-  '[0-9]{1,2}:[0-9]{2}(?:\\s?[ap]\\.?m\\.?)?',
+  '[0-9]{4}-[0-9]{2}-[0-9]{2}(?:[T ][0-9]{2}:[0-9]{2}(?::[0-9]{2})?Z?)?(?![0-9])',
+  '[0-9]{1,2}[/.][0-9]{1,2}[/.][0-9]{2,4}(?![0-9])',
+  '[0-9]{1,2}:[0-9]{2}(?![0-9])(?:\\s?[ap]\\.?m\\.?)?',
   `\\b[0-9]{1,2}(?:st|nd|rd|th)?\\s(?:of\\s)?${MONTH}\\b(?:,?\\s[0-9]{4})?`,
   `\\b${MONTH}\\s[0-9]{1,2}(?:st|nd|rd|th)?\\b(?:,?\\s[0-9]{4})?`,
 ].join('|');

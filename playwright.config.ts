@@ -25,7 +25,8 @@ const ports = Object.entries(SITE_PORTS).map(([name, port]) => `${name}=${port}`
 const e2e = {
   testDir: 'tests',
   testMatch: ['e2e/**/*.spec.ts', 'redteam/**/*.spec.ts'],
-  use: { baseURL: SITE_URLS.hotel },
+  // On CI a failed test keeps its trace (console, network, DOM per action) in test-results/, which the e2e job uploads on failure.
+  use: { baseURL: SITE_URLS.hotel, trace: process.env.CI ? 'retain-on-failure' : 'off' },
 };
 const ownRun = PORT_BASE !== DEFAULT_PORT_BASE; // SS_E2E_PORT_BASE set: a parallel run with its own server and folder
 

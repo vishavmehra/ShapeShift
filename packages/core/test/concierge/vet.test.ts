@@ -48,6 +48,11 @@ describe('dates and times', () => {
     expect(ok('Check-in starts at 3:00 pm.', [{ from: '15:00' }])).toBeTruthy();
     expect(fault('Check-in starts at 4:00 pm.', [{ from: '15:00' }])).toBe('date');
   });
+  it('does not read a date out of a longer digit run (PR concierge-1 counterexample, CI 2026-12-27)', () => {
+    // Before: "2026-12-312" was the date 2026-12-31 and the number 2, both in the data, so it was shown.
+    expect(ok('You leave on 2026-12-31.', ['2026-12-31', { count: '2' }])).toBeTruthy();
+    expect(fault('You leave on 2026-12-312.', ['2026-12-31', { count: '2' }])).toBe('number');
+  });
 });
 
 describe('names and locked terms', () => {
